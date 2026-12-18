@@ -55,6 +55,17 @@ Para comparar o herói dentro do jogo sem mexer no save, use
 desenvolvimento. Troque `motion` por `idle` ou `attack`, e `form` por
 `mage` ou `ranger` para inspecionar outras poses e classes.
 
+### GitHub Pages
+O workflow publica o build do Vite em `dist/`, que continua sendo o caminho
+recomendado. Se o Pages estiver em **Deploy from a branch** usando a raiz da
+`main`, o jogo e o estúdio também funcionam: os HTMLs têm um mapa de imports
+para o Three.js local em `vendor/three/`. Esse fallback não usa CDN. O Vite
+remove o mapa e usa a dependência normal de npm em seu próprio build.
+
+Ao atualizar Three.js, rode `npm ci` e `node scripts/vendor-three.mjs` para
+regenerar os módulos e o mapa a partir da versão do lockfile. A licença MIT
+da biblioteca fica junto dos módulos gerados.
+
 ## Organização
 
 - `src/engine/Game.js`: estado, controles e ciclo da partida.
