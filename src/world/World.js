@@ -24,11 +24,11 @@ export class World {
     const toX = Math.ceil((camX + width) / TILE_SIZE) + 1;
     const toY = Math.ceil((camY + height) / TILE_SIZE) + 1;
     const colors = {
-      sanctuary: ['#22483b','#29523e','#2d5742'],
-      meadow: ['#1a4035','#22503a','#29573d'],
-      grove: ['#173b34','#1d4636','#24513a'],
-      ruins: ['#303f3a','#38483c','#3d4a3d'],
-      blight: ['#252d37','#2b3441','#323a48']
+      sanctuary: ['#223d39','#28413e','#2b4541'],
+      meadow: ['#193733','#1d3d39','#22433e'],
+      grove: ['#172e30','#1a3434','#1c3938'],
+      ruins: ['#2c353a','#333c40','#394246'],
+      blight: ['#272735','#2c2b3c','#333344']
     };
     for (let ty = fromY; ty <= toY; ty++) for (let tx = fromX; tx <= toX; tx++) {
       const {kind, noise, detail} = this.tileAt(tx, ty);
@@ -39,9 +39,9 @@ export class World {
       ctx.save(); ctx.translate(x, y);
       const r = (i) => hash2(tx * 7 + i * 13, ty * 11 - i * 17, this.seed + i);
       // Gravetos e ervas procedurais.
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 5; i++) {
         const px = r(i + 10) * 90 + 3, py = r(i + 25) * 88 + 4;
-        ctx.strokeStyle = kind === 'blight' ? '#6b6b8299' : kind === 'ruins' ? '#85957d55' : '#73a26c88';
+        ctx.strokeStyle = kind === 'blight' ? '#6b658255' : kind === 'ruins' ? '#75908744' : '#659a8466';
         ctx.lineWidth = 1 + r(i + 40) * .7;
         ctx.beginPath(); ctx.moveTo(px, py + 4); ctx.lineTo(px - 3, py - 4); ctx.moveTo(px, py + 3); ctx.lineTo(px + 4, py - 2); ctx.stroke();
       }
@@ -63,11 +63,11 @@ export class World {
     ctx.fillStyle='#060f17aa';ctx.beginPath();ctx.ellipse(3,13,35,13,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#533d32';ctx.fillRect(-5,-24,10,34);ctx.fillStyle='#7c5840';ctx.fillRect(-2,-20,3,22);
     const foliage=[[-18,-34,22],[14,-39,24],[-3,-52,27],[8,-24,20]];
-    foliage.forEach(([a,b,r],i)=>{ctx.fillStyle=['#183f38','#285749','#24644e','#2e7056'][i];ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fill();});
-    ctx.fillStyle='#8bc477a6';ctx.beginPath();ctx.ellipse(-12,-53,10,4,-.6,0,Math.PI*2);ctx.fill();
+    foliage.forEach(([a,b,r],i)=>{ctx.fillStyle=['#102f30','#224741','#275344','#315d4e'][i];ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fill();});
+    ctx.fillStyle='#75ae987a';ctx.beginPath();ctx.ellipse(-12,-53,10,4,-.6,0,Math.PI*2);ctx.fill();
     // Small leaf clusters add highlights without texture downloads.
     for(const [px,py,sz] of [[-26,-44,5],[-14,-60,6],[5,-63,6],[22,-41,5],[8,-29,4]]){
-      ctx.fillStyle='#83bb7388';
+      ctx.fillStyle='#76a99865';
       ctx.beginPath();ctx.ellipse(px,py,sz,sz*.58,-.3,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();

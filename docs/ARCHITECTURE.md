@@ -14,7 +14,12 @@ Frontend Vite + ES Modules, simulação JS no plano X/Y, renderização Three.js
 
 ## Personagem e modelos 3D
 
-`src/render/three/Models.js` define um único corpo humanoide com pivôs comuns para pernas, braços e cabeça. Guerreiro, Arcanista e Andarilho usam esse mesmo corpo com equipamentos e materiais diferentes. Caminhada e ataque são aplicados aos pivôs em tempo real. `HeroPreview.js` apresenta a forma escolhida no menu e gera o retrato da HUD.
+As três formas jogáveis têm silhuetas próprias e compartilham a estrutura de
+pivôs do modelo em `src/render/three/assets/SurvivorHero.js`. A animação aplica
+poses à cadeia dos membros; física, raio de colisão, tempo do ataque e
+progressão não dependem da pose. `HeroPreview.js` apresenta o mesmo herói no
+menu e no retrato do HUD. O GLB detalhado continua disponível no estúdio,
+separado da partida.
 
 Cada espécie de monstro possui anatomia própria. As partes rígidas de cada articulação são fundidas em uma malha com cores por vértice; membros móveis mantêm seus pivôs. Geometrias e materiais de base são compartilhados. Malhas geradas e materiais de texto são descartados ao remover entidades.
 

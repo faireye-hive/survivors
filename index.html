@@ -2,19 +2,26 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#090f1b">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#131321">
   <meta name="description" content="Crônicas do Éter — exploração e sobrevivência em um mundo 3D procedural, com fortalezas, monstros e um herói que assume três formas.">
   <title>Crônicas do Éter • Fronteiras</title>
   <link rel="stylesheet" href="./src/styles.css">
   <link rel="stylesheet" href="./src/hud.css">
+  <link rel="stylesheet" href="./src/visual-ui.css">
 </head>
 <body>
   <div id="app">
-    <canvas id="game" aria-label="Campo de batalha do jogo"></canvas>
+    <canvas id="game" tabindex="-1" aria-label="Campo de batalha do jogo"></canvas>
     <div id="ambient-glow" aria-hidden="true"></div>
 
-    <!-- Desktop survivor HUD: compact, ornamental, automatic combat only. -->
+    <svg class="ui-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="ui-coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.1"/><path d="M12.7 6.8H9.1L7.5 8.4v3.3l1.6 1.5h3.6M7.5 10h3.7"/></symbol>
+      <symbol id="ui-wood" viewBox="0 0 20 20"><path d="m4 15 9.5-9.5M11 5h4v4M3 12l5 5m-.7-8 4.7 4.7"/></symbol>
+      <symbol id="ui-stone" viewBox="0 0 20 20"><path d="m3 13 3-7 6-2 5 4 1 6-5 3H7Zm3-7 4 6-3 5m3-5 7-4m-7 4 3 5"/></symbol>
+    </svg>
+
+    <!-- Compact heads-up interface; combat remains automatic. -->
     <section id="hud" class="survivor-hud" hidden aria-label="Informações da partida">
       <div class="hud-top">
         <div class="hud-left-stack">
@@ -30,7 +37,11 @@
                 <div class="bar hp-bar" role="progressbar" aria-label="Pontos de vida" aria-valuemin="0"><div id="hp-fill"></div></div>
                 <strong id="hp-label">140 / 140</strong>
               </div>
-              <div class="hud-secondary"><span>⬡ ARM. <b id="armor-label">2</b></span><span>⚔ PODER <b id="might-label">100%</b></span><span>➤ MOV. <b id="top-speed">205</b></span></div>
+              <div class="hud-secondary">
+                <span><span aria-hidden="true">⬡</span> <span class="hud-secondary-label">ARM.</span> <b id="armor-label">2</b></span>
+                <span><span aria-hidden="true">⚔</span> <span class="hud-secondary-label">PODER</span> <b id="might-label">100%</b></span>
+                <span><span aria-hidden="true">➤</span> <span class="hud-secondary-label">MOV.</span> <b id="top-speed">205</b></span>
+              </div>
             </div>
           </div>
           <div class="hud-auto-skills panel" aria-label="Habilidades usadas automaticamente">
@@ -48,7 +59,7 @@
         </div>
       <div class="hud-actions">
           <button id="sound-toggle" class="icon-button" aria-label="Ativar ou desativar som" title="Som">♫</button>
-          <button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)">Ⅱ</button>
+          <button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)"><svg viewBox="0 0 24 24" class="ui-pause-icon" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
         </div>
       </div>
       <div id="boss-health" class="boss-health" hidden aria-label="Vida do chefe principal">
@@ -63,10 +74,10 @@
         <span id="boss-health-numbers" class="boss-health-numbers">1000 / 1000 PV</span>
       </div>
       <nav class="hud-rail panel" aria-label="Ferramentas da partida">
-        <button type="button" class="hud-nav-button" id="hud-skills-button" data-hud-panel="skills" aria-expanded="false" title="Habilidades automáticas">✦<span class="sr-only">Habilidades</span></button>
+        <button type="button" class="hud-nav-button" id="hud-skills-button" data-hud-panel="skills" aria-controls="hud-info" aria-expanded="false" title="Habilidades automáticas">✦<span class="sr-only">Habilidades</span></button>
         <button type="button" class="hud-nav-button" id="hud-map-button" title="Ampliar o minimapa" aria-pressed="false">◈<span class="sr-only">Mapa</span></button>
-        <button type="button" class="hud-nav-button" id="hud-records-button" data-hud-panel="records" aria-expanded="false" title="Recordes">♜<span class="sr-only">Recordes</span></button>
-        <button type="button" class="hud-nav-button" id="hud-help-button" data-hud-panel="help" aria-expanded="false" title="Como jogar">?<span class="sr-only">Como jogar</span></button>
+        <button type="button" class="hud-nav-button" id="hud-records-button" data-hud-panel="records" aria-controls="hud-info" aria-expanded="false" title="Recordes">♜<span class="sr-only">Recordes</span></button>
+        <button type="button" class="hud-nav-button" id="hud-help-button" data-hud-panel="help" aria-controls="hud-info" aria-expanded="false" title="Como jogar">?<span class="sr-only">Como jogar</span></button>
       </nav>
       <aside class="hud-popover panel" id="hud-info" hidden aria-label="Informações adicionais">
         <div class="hud-popover-header"><strong id="hud-info-title">Habilidades</strong><button type="button" id="hud-info-close" aria-label="Fechar painel">×</button></div>
@@ -88,23 +99,41 @@
           <span class="hud-stat sr-only"><b id="bottom-armor">2</b><small>ARM</small></span>
           <span class="hud-stat sr-only"><b id="bottom-might">100%</b><small>PODER</small></span>
           <span class="hud-stat sr-only"><b id="bottom-speed">205</b><small>MOVIMENTO</small></span>
-          <span class="hud-day" title="Ouro que ganhará ao terminar esta partida"><span aria-hidden="true">🪙</span> <b id="run-gold-preview">23</b> <small>OURO</small></span>
+          <span class="hud-day" title="Ouro que ganhará ao terminar esta partida"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg> <b id="run-gold-preview">23</b> <small>OURO</small></span>
         </div>
       </div>
       <div class="world-resources panel" aria-label="Recursos carregados">
         <span class="base-overview"><b id="base-name">Bosque do Santuário</b><small id="base-status">Fortaleza íntegra · pronta para defender</small><small id="base-goal">Preparando a próxima fronteira…</small></span>
-        <span>🪙 <b id="world-gold">0</b></span><span>🪵 <b id="world-wood">0</b></span><span>🪨 <b id="world-stone">0</b></span>
+        <div class="world-materials">
+          <span class="material-gold"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span class="ui-sr-only">Ouro:</span> <b id="world-gold">0</b></span>
+          <span class="material-wood"><svg class="ui-icon" aria-hidden="true"><use href="#ui-wood"/></svg><span class="ui-sr-only">Madeira:</span> <b id="world-wood">0</b></span>
+          <span class="material-stone"><svg class="ui-icon" aria-hidden="true"><use href="#ui-stone"/></svg><span class="ui-sr-only">Pedra:</span> <b id="world-stone">0</b></span>
+        </div>
         <span class="base-production" id="base-production">Produção: +0 madeira · +0 pedra/min</span>
       </div>
     </section>
 
     <section id="menu" class="screen menu-screen" aria-label="Menu principal">
       <div class="menu-side">
-        <div class="eyebrow"><span class="eyebrow-line"></span> RPG PROCEDURAL <span class="eyebrow-line"></span></div>
-        <div class="menu-mark">✧</div>
-        <h1>CRÔNICAS <em>DO</em><br><span>ÉTER</span></h1>
-        <p class="menu-subtitle">Explore a fronteira, derrote monstros e reúna recursos. Erga fortalezas automatizadas para proteger o mapa e abrir caminho até novas regiões.</p>
-        <div class="feature-tags"><span>✧ Fronteira em expansão</span><span>♜ Fortalezas automatizadas</span><span>⚔ Combate automático</span></div>
+        <header class="menu-identity">
+          <svg class="menu-atlas" viewBox="0 0 560 560" aria-hidden="true" fill="none">
+            <circle cx="280" cy="280" r="224" stroke-width="1" stroke-dasharray="1 7"/>
+            <circle cx="280" cy="280" r="208" stroke-width="1"/>
+            <circle cx="280" cy="280" r="178" stroke-width=".8"/>
+            <path d="M280 35 525 280 280 525 35 280 280 35ZM280 92l188 188-188 188L92 280 280 92ZM0 280h560M280 0v560M100 100l360 360m0-360L100 460" stroke-width=".65"/>
+            <path d="m280 40 8 8-8 8-8-8 8-8Zm0 464 8 8-8 8-8-8 8-8ZM40 280l8-8 8 8-8 8-8-8Zm464 0 8-8 8 8-8 8-8-8Z" fill="currentColor" stroke-width="0"/>
+          </svg>
+          <div class="eyebrow"><span class="eyebrow-line"></span> OS LIMITES DO MUNDO <span class="eyebrow-line"></span></div>
+          <svg class="menu-sigil" viewBox="0 0 70 70" aria-hidden="true" fill="none">
+            <path d="M35 5 58 19v31L35 65 12 50V19L35 5Z" stroke="currentColor" stroke-width="1.2"/>
+            <path d="m35 11 16 24-16 24-16-24 16-24Zm0 9 9 15-9 14-9-14 9-15Z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M3 35h16m32 0h16M35 5v6m0 48v6" stroke="currentColor"/>
+            <path d="M35 27v16m-8-8h16" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <h1 tabindex="-1">Crônicas <em>do</em><br><span>Éter</span></h1>
+          <p class="menu-subtitle">Sobreviva na fronteira, reúna recursos e erga fortalezas para abrir caminho até novas regiões.</p>
+          <div class="feature-tags"><span>✧ MUNDO PROCEDURAL</span><span>♜ FORTALEZAS</span><span>⚔ COMBATE AUTOMÁTICO</span></div>
+        </header>
         <div class="record panel">
           <span class="micro-heading">MELHOR TEMPO DE EXPEDIÇÃO</span>
           <strong id="best-label">—</strong>
@@ -117,74 +146,88 @@
         </div>
       </div>
       <div class="menu-card panel">
-        <div class="mode-badge">MODO 01 <span>•</span> DISPONÍVEL</div>
-        <h2>Exploração</h2>
-        <div class="hero-preview-stage"><canvas id="hero-preview" aria-label="Herói 3D"></canvas><span>UM HERÓI · TRÊS FORMAS</span></div>
-        <p>Escolha seu herói. Lute, farme ouro e materiais, construa defesas e avance quando estiver preparado.</p>
-        <div class="section-label">ESCOLHA A FORMA DO SEU HERÓI</div>
-        <div class="class-list" id="class-list">
-          <button class="class-option active" data-class="guardian" aria-pressed="true"><span class="class-symbol">⚔</span><span><strong>Guerreiro</strong><small>Espada • resistente</small></span><span class="class-radio"></span></button>
-          <button class="class-option" data-class="mage" aria-pressed="false"><span class="class-symbol">✦</span><span><strong>Arcanista</strong><small>Magia • dano à distância</small></span><span class="class-radio"></span></button>
-          <button class="class-option" data-class="ranger" aria-pressed="false"><span class="class-symbol">➶</span><span><strong>Andarilho</strong><small>Adagas • veloz</small></span><span class="class-radio"></span></button>
+        <div class="menu-expedition-header">
+          <div><div class="mode-badge"><i aria-hidden="true"></i> EXPEDIÇÃO 01</div><h2>Fronteiras</h2></div>
+          <span class="menu-mode-tag">Exploração</span>
+        </div>
+        <div class="hero-preview-stage"><canvas id="hero-preview" aria-label="Herói 3D"></canvas><span>PRÉVIA EM 3D</span></div>
+        <div class="section-label" id="class-pick-label">ESCOLHA UMA FORMA</div>
+        <div class="class-list" id="class-list" role="group" aria-labelledby="class-pick-label">
+          <button type="button" class="class-option active" data-class="guardian" aria-pressed="true"><span class="class-symbol" aria-hidden="true">⚔</span><span><strong>Guerreiro</strong><small>Resistente</small></span><span class="class-radio"></span></button>
+          <button type="button" class="class-option" data-class="mage" aria-pressed="false"><span class="class-symbol" aria-hidden="true">✦</span><span><strong>Arcanista</strong><small>À distância</small></span><span class="class-radio"></span></button>
+          <button type="button" class="class-option" data-class="ranger" aria-pressed="false"><span class="class-symbol" aria-hidden="true">➶</span><span><strong>Andarilho</strong><small>Veloz</small></span><span class="class-radio"></span></button>
         </div>
         <div class="class-readout" id="class-readout" aria-live="polite">
           <div class="class-readout-head"><span>PERFIL INICIAL</span><strong id="class-readout-weapon">Lâmina solar</strong></div>
           <div class="class-readout-stats"><span><b id="class-readout-hp">140</b> PV</span><span><b id="class-readout-armor">2</b> ARM</span><span><b id="class-readout-speed">205</b> MOV</span></div>
         </div>
-        <div class="menu-wallet" aria-label="Moedas acumuladas"><span>🪙 OURO GUARDADO</span><strong id="menu-gold">0</strong></div>
-        <button id="start-button" class="primary-button">INICIAR EXPEDIÇÃO <span>→</span></button>
-        <button type="button" id="open-shop" class="ghost-button shop-open-button">✦ MELHORIAS PERMANENTES · LOJA</button>
-        <p class="card-footnote">WASD para mover, E para interagir. Explore para reunir recursos; trabalhadores produzem offline e as defesas enfrentam incursões enquanto você está em expedição.</p>
+        <button type="button" id="start-button" class="primary-button">Iniciar expedição <span aria-hidden="true">→</span></button>
+        <div class="menu-reserve">
+          <button type="button" id="open-shop" class="ghost-button shop-open-button"><span aria-hidden="true">✦</span> MELHORIAS PERMANENTES</button>
+          <div class="menu-wallet"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span>Ouro</span><strong id="menu-gold">0</strong></div>
+        </div>
+        <div class="menu-control-guide">
+          <p class="guide-keyboard"><kbd>WASD</kbd> Mover <kbd>E</kbd> Interagir <kbd>Esc</kbd> Pausar</p>
+          <p class="guide-touch">Arraste para mover · Toque para interagir quando aparecer</p>
+        </div>
 
       </div>
-      <div class="menu-footer">CRÔNICAS DO ÉTER <span>◆</span> MUNDO EM EXPANSÃO · v0.3</div>
+      <div class="menu-footer">CRÔNICAS DO ÉTER <span>◆</span> MUNDO EM EXPANSÃO</div>
     </section>
 
-    <section id="level-screen" class="screen overlay-screen" hidden aria-label="Escolha uma melhoria" role="dialog" aria-modal="true">
+    <section id="level-screen" class="screen overlay-screen" hidden aria-labelledby="level-title" aria-describedby="level-summary" role="dialog" aria-modal="true">
       <div class="overlay-card level-card panel">
+        <span class="overlay-insignia" aria-hidden="true">✦</span>
         <div class="eyebrow">✦ A ENERGIA DESPERTA ✦</div>
-        <h2>Nível <span id="level-up-number">2</span></h2>
-        <p>O Éter responde ao seu poder. Escolha uma evolução.</p>
+        <h2 id="level-title" tabindex="-1">Nível <span id="level-up-number">2</span></h2>
+        <p id="level-summary">Escolha uma melhoria para esta expedição.</p>
         <div id="upgrade-options" class="upgrade-grid"></div>
-        <small>O tempo fica pausado enquanto você escolhe.</small>
+        <small class="overlay-note">A expedição fica pausada até você escolher.</small>
       </div>
     </section>
 
-    <section id="pause-screen" class="screen overlay-screen" hidden aria-label="Jogo pausado" role="dialog" aria-modal="true">
-      <div class="overlay-card panel">
-        <div class="eyebrow">✧ INTERVALO ✧</div>
-        <h2>Pausado</h2>
-        <p>O mundo aguarda o seu retorno.</p>
-        <button id="resume-button" class="primary-button">CONTINUAR <span>→</span></button>
-        <button id="pause-restart" class="ghost-button">RECOMEÇAR</button>
-        <button id="pause-menu" class="ghost-button">VOLTAR AO MENU</button>
+    <section id="pause-screen" class="screen overlay-screen" hidden aria-labelledby="pause-title" role="dialog" aria-modal="true">
+      <div class="overlay-card pause-card panel">
+        <span class="overlay-insignia" aria-hidden="true"><svg viewBox="0 0 24 24" class="ui-pause-icon"><path d="M8 5v14m8-14v14"/></svg></span>
+        <div class="eyebrow">EXPEDIÇÃO EM PAUSA</div>
+        <h2 id="pause-title" tabindex="-1">Pausado</h2>
+        <p>Os combates e o tempo da expedição estão pausados.</p>
+        <button type="button" id="resume-button" class="primary-button">Continuar <span aria-hidden="true">→</span></button>
+        <div class="overlay-alternatives">
+          <button type="button" id="pause-restart" class="ghost-button">Recomeçar</button>
+          <button type="button" id="pause-menu" class="ghost-button">Voltar ao menu</button>
+        </div>
+        <small class="overlay-note guide-keyboard">Atalho para continuar: <kbd>Esc</kbd></small>
       </div>
     </section>
 
-    <section id="end-screen" class="screen overlay-screen" hidden aria-label="Fim da partida" role="dialog" aria-modal="true">
-      <div class="overlay-card panel">
+    <section id="end-screen" class="screen overlay-screen" hidden aria-labelledby="end-title" aria-describedby="end-description" role="dialog" aria-modal="true">
+      <div class="overlay-card end-card panel">
+        <span class="overlay-insignia" aria-hidden="true">❖</span>
         <div id="end-kicker" class="eyebrow">✧ FIM DA JORNADA ✧</div>
-        <h2 id="end-title">Sua lenda continua</h2>
+        <h2 id="end-title" tabindex="-1">Sua lenda continua</h2>
         <p id="end-description"></p>
         <div class="result-grid"><div><small>TEMPO</small><strong id="end-time">00:00</strong></div><div><small>INIMIGOS</small><strong id="end-kills">0</strong></div><div><small>NÍVEL</small><strong id="end-level">1</strong></div></div>
         <div class="end-gold-reward" aria-live="polite">
-          <div><span>🪙 OURO GANHO NESTA PARTIDA</span><strong>+<span id="end-gold-earned">0</span></strong></div>
+          <div><span>OURO GANHO NESTA PARTIDA</span><strong>+<span id="end-gold-earned">0</span></strong></div>
           <small>Carteira: <b id="end-gold-wallet">0</b> ouro. Quanto maior o nível alcançado, maior a recompensa.</small>
         </div>
-        <button type="button" id="end-shop" class="primary-button gold-shop-button">GASTAR OURO · FICAR MAIS FORTE <span>↗</span></button>
-        <button id="again-button" class="ghost-button">JOGAR NOVAMENTE <span>→</span></button>
-        <button id="end-menu" class="ghost-button">VOLTAR AO MENU</button>
+        <button type="button" id="end-shop" class="primary-button gold-shop-button">Ver melhorias permanentes <span aria-hidden="true">↗</span></button>
+        <div class="overlay-alternatives">
+          <button type="button" id="again-button" class="ghost-button">Jogar novamente</button>
+          <button type="button" id="end-menu" class="ghost-button">Voltar ao menu</button>
+        </div>
       </div>
     </section>
-    <section id="shop-screen" class="screen overlay-screen" hidden aria-label="Loja de melhorias permanentes" role="dialog" aria-modal="true">
+    <section id="shop-screen" class="screen overlay-screen" hidden aria-labelledby="shop-title" role="dialog" aria-modal="true">
       <div class="overlay-card shop-card panel">
         <div class="eyebrow">✦ PROGRESSÃO PERMANENTE ✦</div>
-        <h2>Legado do Herói</h2>
+        <h2 id="shop-title" tabindex="-1">Legado do Herói</h2>
         <p>O ouro é seu mesmo após a derrota. Compre melhorias para começar cada nova partida mais forte.</p>
-        <div class="shop-wallet"><span>🪙 SEU OURO</span><strong id="shop-gold">0</strong><small>Use o ouro conquistado nas partidas</small></div>
+        <div class="shop-wallet"><span>SEU OURO</span><strong id="shop-gold">0</strong><small>Use o ouro conquistado nas partidas</small></div>
         <div id="shop-grid" class="meta-upgrade-grid" aria-label="Melhorias permanentes disponíveis"></div>
         <p id="shop-message" class="shop-feedback" aria-live="polite"></p>
-        <button type="button" id="shop-close" class="ghost-button">← VOLTAR</button>
+        <button type="button" id="shop-close" class="ghost-button">Voltar <span aria-hidden="true">←</span></button>
       </div>
     </section>
       <button id="world-interact" class="world-interact" type="button" hidden></button>

@@ -6,56 +6,152 @@ import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
+const GRID=SPAN+1,VERTICES=GRID*GRID;
 const matrix=new T.Matrix4(),rotation=new T.Quaternion(),position=new T.Vector3(),scale=new T.Vector3();
+const up=new T.Vector3(0,1,0),instanceColor=new T.Color();
+const LAND=Object.fromEntries(Object.entries({
+  sanctuary:'#385048',meadow:'#29453e',grove:'#203b38',ruins:'#3a4247',blight:'#322d43'
+}).map(([name,hex])=>[name,new T.Color(hex)]));
+const WORN_EARTH=new T.Color('#655445');
+const MOON_MOSS=new T.Color('#23494a');
+const LOW_COVER={sanctuary:'#48574b',meadow:'#4c6654',grove:'#355c4b',ruins:'#58605b',blight:'#4c475d'};
+const roadCurve=x=>1.25*Math.sin(x*Math.PI/36);
+const roadMix=(x,z,lastFort)=>Math.max(0,1-Math.abs(z-roadCurve(x))/2.6)*
+  Math.max(0,Math.min(1,(x+4)/5,(lastFort+13-x)/4));
+
 function stamp(mesh,index,x,y,z,sx,sy,sz,angle=0,color){
-  position.set(x,y,z);scale.set(sx,sy,sz);rotation.setFromAxisAngle(new T.Vector3(0,1,0),angle);
+  position.set(x,y,z);scale.set(sx,sy,sz);rotation.setFromAxisAngle(up,angle);
   matrix.compose(position,rotation,scale);mesh.setMatrixAt(index,matrix);
-  if(color)mesh.setColorAt(index,new T.Color(color));
+  if(color)mesh.setColorAt(index,instanceColor.set(color));
 }
-function instances(parent,kind,color,count,shadow=true){
-  const mesh=new T.InstancedMesh(geometry(kind),material(color),count);
+function instances(parent,kind,color,count,shadow=true,glow=false){
+  const mesh=new T.InstancedMesh(geometry(kind),material(color,glow),count);
   mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;parent.add(mesh);return mesh;
+}
+function makeGround(parent){
+  const geo=new T.BufferGeometry(),positions=new Float32Array(VERTICES*3),normals=new Float32Array(VERTICES*3);
+  const colors=new Float32Array(VERTICES*3),uvs=new Float32Array(VERTICES*2),indices=new Uint16Array(COUNT*6);
+  for(let dz=0;dz<GRID;dz++)for(let dx=0;dx<GRID;dx++){
+    const i=dz*GRID+dx;
+    positions[i*3]=(dx-HALF)*TILE;
+    positions[i*3+1]=-.035;
+    positions[i*3+2]=(dz-HALF)*TILE;
+    normals[i*3+1]=1;
+    if(dx<SPAN&&dz<SPAN){
+      const j=(dz*SPAN+dx)*6;
+      indices.set([i,i+GRID,i+1,i+1,i+GRID,i+GRID+1],j);
+    }
+  }
+  geo.setIndex(new T.BufferAttribute(indices,1));
+  geo.setAttribute('position',new T.BufferAttribute(positions,3));
+  geo.setAttribute('normal',new T.BufferAttribute(normals,3));
+  geo.setAttribute('color',new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage));
+  geo.setAttribute('uv',new T.BufferAttribute(uvs,2).setUsage(T.DynamicDrawUsage));
+  geo.computeBoundingSphere();
+  // Repeatable, neutral grit, baked once: no asset download or per-pixel noise shader.
+  const size=64,texels=new Uint8Array(size*size*4);
+  const grit=(x,y)=>hash2((x+size)%size,(y+size)%size,889);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=(y*size+x)*4;
+    const grain=227+16*grit(x,y)+6*grit(x+1,y)+6*grit(x,y+1);
+    texels[i]=texels[i+1]=texels[i+2]=grain;texels[i+3]=255;
+  }
+  const map=new T.DataTexture(texels,size,size,T.RGBAFormat);
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;
+  map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
+  const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:1,metalness:0});
+  const floor=new T.Mesh(geo,mat);floor.receiveShadow=true;parent.add(floor);
+  return floor;
 }
 export class Terrain{
   constructor(scene){
-    this.root=group(scene);this.center='';
-    this.floor=instances(this.root,'box','#ffffff',COUNT,false);
-    this.trunks=instances(this.root,'cylinder','#624b36',COUNT);
-    this.leaves=instances(this.root,'cone','#487951',COUNT*2);
-    this.rocks=instances(this.root,'sphere','#76877a',COUNT);
-    this.grass=instances(this.root,'cone','#5d8b51',COUNT*4,false);
-    this.crystals=instances(this.root,'crystal','#8d80bb',COUNT);
-    this.ruins=instances(this.root,'box','#889081',COUNT);
+    this.root=group(scene);this.root.name='Moonlit frontier';
+    this.center='';
+    this.cells=new Array(VERTICES);
+    this.floor=makeGround(this.root);
+    this.trunks=instances(this.root,'cylinder','#ffffff',COUNT);
+    this.leaves=instances(this.root,'cone','#ffffff',COUNT*3);
+    this.rocks=instances(this.root,'sphere','#ffffff',COUNT*2,false);
+    this.grass=instances(this.root,'cone','#ffffff',COUNT*2,false);
+    this.crystals=instances(this.root,'crystal','#ffffff',COUNT*2,false);
+    this.ruins=instances(this.root,'box','#ffffff',COUNT*4);
+    this.lanterns=instances(this.root,'box','#282632',12,false);
+    this.embers=instances(this.root,'box','#e49d52',12,false,true);
   }
   update(game){
     const px=Math.floor(game.player.x/96/3)*3,py=Math.floor(game.player.y/96/3)*3;
-    const key=px+':'+py+':'+game.campaign.region;if(key===this.center)return;this.center=key;
-    let f=0,t=0,l=0,r=0,g=0,c=0,u=0;
-    const colors={sanctuary:'#456848',meadow:'#3c6143',grove:'#31503e',ruins:'#4e5b50',blight:'#3a414c'};
-    for(let dy=-HALF;dy<=HALF;dy++)for(let dx=-HALF;dx<=HALF;dx++){
-      const tx=px+dx,ty=py+dy,cell=game.world.tileAt(tx,ty),x=(tx+.5)*TILE,z=(ty+.5)*TILE;
-      const rng=i=>hash2(tx*7+i,ty*11-i,173+i);
-      const col=new T.Color(colors[cell.kind]);col.multiplyScalar(.93+rng(1)*.14);
-      stamp(this.floor,f++,x,-.15,z,TILE+.015,.3,TILE+.015,0,col);
-      const inFort=game.campaign.fortresses.some((_,i)=>Math.abs(x-i*36)<6.4&&Math.abs(z)<3.8);
-      if(inFort||Math.hypot(x-(game.campaign.region*36+9),z)<1)continue;
-      for(let i=0;i<3;i++)stamp(this.grass,g++,x+(rng(i+20)-.5)*TILE,.12,z+(rng(i+30)-.5)*TILE,.07,.24+rng(i+10)*.15,.08,rng(i)*6);
-      if(cell.kind==='grove'&&rng(2)>.32){
-        const h=1.6+rng(3)*1.3;
-        stamp(this.trunks,t++,x,h*.35,z,.13,h*.7,.13);
-        stamp(this.leaves,l++,x,h*.75,z,.8,h*.9,.8,0,rng(4)>.5?'#3b7252':'#568557');
-        stamp(this.leaves,l++,x,h*1.02,z,.58,h*.6,.58);
-      }else if(cell.kind==='ruins'&&rng(3)>.55){
-        stamp(this.ruins,u++,x,.35,z,.4,.7+rng(4),.5,rng(5)*6);
-      }else if(cell.kind==='blight'&&rng(3)>.5){
-        stamp(this.crystals,c++,x,.5,z,.23,.7,.23,rng(4)*6);
-      }else if(rng(4)>.87)stamp(this.rocks,r++,x,.2,z,.3+rng(5)*.3,.2+rng(6)*.25,.35,rng(7)*6);
+    const forts=game.campaign.fortresses.length,region=game.campaign.region;
+    const key=px+':'+py+':'+region+':'+forts;if(key===this.center)return;this.center=key;
+    const spacing=FORTRESS_BOUNDS.spacing/UNIT,lastFort=(forts-1)*spacing;
+    const colorAttr=this.floor.geometry.getAttribute('color'),uvAttr=this.floor.geometry.getAttribute('uv');
+    this.floor.position.set(px*TILE,0,py*TILE);
+    for(let dz=0;dz<GRID;dz++)for(let dx=0;dx<GRID;dx++){
+      const tx=px+dx-HALF,ty=py+dz-HALF,i=dz*GRID+dx;
+      const cell=game.world.tileAt(tx,ty),x=tx*TILE,z=ty*TILE;
+      this.cells[i]=cell;
+      instanceColor.copy(LAND[cell.kind]||LAND.meadow);
+      const mottling=.91+cell.noise*.11+.07*Math.sin(tx*.56+ty*.31);
+      instanceColor.multiplyScalar(mottling);
+      if(cell.kind==='meadow'||cell.kind==='grove')instanceColor.lerp(MOON_MOSS,cell.detail*.2);
+      instanceColor.lerp(WORN_EARTH,roadMix(x,z,lastFort)*.7);
+      colorAttr.setXYZ(i,instanceColor.r,instanceColor.g,instanceColor.b);
+      uvAttr.setXY(i,x/3.5,z/3.5);
     }
-    for(const [mesh,count] of [[this.floor,f],[this.trunks,t],[this.leaves,l],[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u]]){
+    colorAttr.needsUpdate=uvAttr.needsUpdate=true;
+    let t=0,l=0,r=0,g=0,c=0,u=0,b=0;
+    for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
+      const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
+      const x=(tx+.5)*TILE,z=(ty+.5)*TILE;
+      const rng=i=>hash2(tx*7+i,ty*11-i,173+i);
+      const nearestFort=Math.round(x/spacing);
+      const inFort=nearestFort>=0&&nearestFort<forts&&Math.abs(x-nearestFort*spacing)<6.65&&Math.abs(z)<3.85;
+      if(inFort||Math.hypot(x-(region*spacing+9),z)<1.45||roadMix(x,z,lastFort)>.065)continue;
+      // Keep the navigable floor clean: clusters of low silhouettes, not a carpet of cones.
+      if(rng(12)>.45){
+        const count=rng(13)>.7?2:1;
+        for(let i=0;i<count;i++)stamp(this.grass,g++,x+(rng(i+20)-.5)*TILE,.09,z+(rng(i+30)-.5)*TILE,
+          .058,.16+rng(i+10)*.18,.07,rng(i)*6,LOW_COVER[cell.kind]);
+      }
+      if(cell.kind==='grove'&&rng(2)>.44){
+        const h=1.48+rng(3)*.96,a=rng(5)*6.28;
+        const xx=x+(rng(17)-.5)*.60,zz=z+(rng(19)-.5)*.60,lean=(rng(18)-.5)*.24;
+        stamp(this.trunks,t++,xx,h*.32,zz,.105,h*.72,.124,a,'#524049');
+        stamp(this.leaves,l++,xx,h*.65,zz,.65,h*.56,.59,a,'#203e3b');
+        stamp(this.leaves,l++,xx+lean,h*.89,zz-.04,.53,h*.62,.51,a+.36,'#385e50');
+        stamp(this.leaves,l++,xx+lean*1.35,h*1.1,zz-.06,.36,h*.48,.35,a+.2,'#567462');
+      }else if(cell.kind==='ruins'&&rng(3)>.74){
+        const a=rng(5)*6.28,h=.55+rng(4)*.63,sx=.27+rng(3)*.12;
+        stamp(this.ruins,u++,x,.065,z,sx*1.52,.13,.50,a,'#4b5861');
+        stamp(this.ruins,u++,x,h*.49,z,sx,h,.31,a,'#63737a');
+        stamp(this.ruins,u++,x,h+.04,z,sx*1.13,.10,.35,a,'#77878b');
+        stamp(this.ruins,u++,x+.42,.10,z-.25,.33,.20,.23,a+.7,'#465661');
+      }else if(cell.kind==='blight'&&rng(3)>.71){
+        stamp(this.crystals,c++,x,.25,z,.23,.35,.22,rng(4)*6,'#695c81');
+        stamp(this.crystals,c++,x-.17,.11,z+.08,.125,.18,.14,rng(5)*6,'#4f526e');
+      }else if(rng(4)>.84){
+        stamp(this.rocks,r++,x,.10,z,.24+rng(5)*.18,.14+rng(6)*.20,.25,rng(7)*6,'#536268');
+        if(rng(6)>.69)stamp(this.rocks,r++,x+.24,.065,z-.13,.14,.12,.16,rng(8)*6,'#657477');
+      }
+    }
+    // Dim amber waymarkers make the gate legible without resembling dropped loot.
+    for(let i=0;i<forts&&b+1<12;i++){
+      const x=i*spacing+7.15;
+      if(Math.abs(x-px*TILE)>50||Math.abs(py*TILE)>50)continue;
+      for(const side of [-1,1]){
+        const z=side*1.55;
+        stamp(this.lanterns,b,x,.38,z,.12,.76,.13);
+        stamp(this.embers,b++,x,.77,z,.18,.13,.19);
+      }
+    }
+    for(const [mesh,count] of [[this.trunks,t],[this.leaves,l],[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
       mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
   }
-  destroy(){for(const mesh of this.root.children)mesh.dispose?.();this.root.removeFromParent();}
+  destroy(){
+    this.floor.geometry.dispose();this.floor.material.map.dispose();this.floor.material.dispose();
+    for(const mesh of this.root.children)if(mesh.isInstancedMesh)mesh.dispose();
+    this.root.removeFromParent();
+  }
 }
 const palette={stone:'#858c81',stoneLight:'#b4b5a1',mortar:'#555d57',wood:'#765039',woodLight:'#ae8250',roof:'#514650',iron:'#343b3a',blueprint:'#9dceb8'};
 function materialPbr(color,roughness=.9,metalness=0){const m=new T.MeshStandardMaterial({color,roughness,metalness,flatShading:true});m.userData.ownMaterial=true;return m;}
@@ -163,8 +259,17 @@ function archGate(parent,x,z,rotation=0){
 export function createFortress(index,fort,label){
   const root=group();root.name='Procedural medieval fortress';root.position.x=index*FORTRESS_BOUNDS.spacing/UNIT;root.userData.assetId='survival-fortress-v2';root.userData.category='fortification';root.userData.units='meters';
   const halfWidth=FORTRESS_BOUNDS.halfWidth/UNIT,halfDepth=FORTRESS_BOUNDS.halfDepth/UNIT;
-  part(root,'box','#827b58',[0,-.12,0],[12.15,.12,6.65]);
-  part(root,'box','#ad9c75',[0,-.045,0],[8.6,.045,4.7]);
+  const paving=group(root);
+  part(paving,'box','#4b5559',[0,-.12,0],[12.15,.12,6.65]);
+  part(paving,'box','#3b4649',[0,-.045,0],[8.6,.045,4.7]);
+  const flags=['#545f61','#5b6262','#555d60','#626865'];
+  for(let row=0;row<4;row++)for(let col=0;col<6;col++){
+    const x=(col-2.5)*1.38+(row%2?.095:-.095),z=(row-1.5)*1.10;
+    part(paving,'box',flags[(row*3+col*7)%flags.length],[x,-.010,z],[1.32,.02,1.04]);
+  }
+  for(const z of [-2.31,2.31])part(paving,'box','#6b7069',[0,-.016,z],[8.53,.028,.055]);
+  for(const x of [-4.28,4.28])part(paving,'box','#636d67',[x,-.016,0],[.055,.028,4.6]);
+  compileModel(paving);
   // Permanent timber palisade and open gateway keep the starting fort legible.
   const palisade=group(root);root.userData.palisade=palisade;
   for(const z of [-halfDepth,halfDepth])for(let x=-halfWidth+.12;x<=halfWidth-.12;x+=.38){
@@ -234,12 +339,52 @@ export function createFortress(index,fort,label){
   return compileModel(root);
 }
 export function createGate(label,next){
-  const root=group();
-  part(root,'cylinder','#728781',[0,.08,0],[.9,.2,.65]);
-  const ring=part(root,'ring','#7ae5d5',[0,1.15,0],[.72,1.1,.72],true);
-  const portal=part(root,'sphere','#183b47',[0,1.15,0],[.61,1,.06],true);
+  const root=group();root.name='Passagem de Éter';
+  const masonry=group(root);masonry.name='Moldura de pedra lavrada';
+  part(masonry,'cylinder','#35454c',[0,.09,0],[1.2,.19,.93]);
+  part(masonry,'cylinder','#546368',[0,.2,0],[1.05,.12,.77]);
+  for(const side of [-1,1]){
+    part(masonry,'box','#495960',[side*.83,.65,0],[.26,.89,.42]);
+    part(masonry,'box','#75827f',[side*.84,.26,.02],[.4,.21,.59]);
+    part(masonry,'box','#637475',[side*.82,1.09,0],[.33,.14,.49]);
+  }
+  for(let i=0;i<7;i++){
+    const angle=Math.PI*(i+.5)/7;
+    const stone=part(masonry,'box',i===3?'#80948d':i%2?'#617476':'#516268',
+      [Math.cos(angle)*.84,1.1+Math.sin(angle)*1.09,0],[.37,.23,.38]);
+    stone.rotation.z=angle+Math.PI/2;
+  }
+  for(const side of [-1,1]){
+    const inset=part(masonry,'crystal','#d7b374',[side*.83,.84,.24],[.082,.15,.045],true);
+    inset.castShadow=false;
+  }
+  compileModel(masonry);
+
+  const ring=group(root,[0,1.13,.13]);ring.name='Contorno rúnico';
+  for(const [color,z,w,h] of [['#315965',0,.69,1.01],['#78daca',.045,.64,.93]]){
+    const edge=part(ring,'ring',color,[0,0,z],[w,h,.65],true);
+    edge.castShadow=false;edge.receiveShadow=false;
+  }
+
+  const portal=group(root,[0,1.13,.135]);portal.name='Véu de Éter';portal.scale.x=.61;
+  const veilGeometry=new T.CircleGeometry(.935,32);
+  const vertexColors=[];
+  for(let i=0;i<veilGeometry.attributes.position.count;i++){
+    const color=new T.Color(i===0?'#62bcae':'#17303f');
+    vertexColors.push(color.r,color.g,color.b);
+  }
+  veilGeometry.setAttribute('color',new T.Float32BufferAttribute(vertexColors,3));
+  const veil=new T.Mesh(veilGeometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  veil.userData.ownMaterial=true;veil.userData.ownGeometry=true;portal.add(veil);
+  for(const [color,radius,angle] of [['#92e0c6',.62,-.62],['#4f9b9d',.44,2.25]]){
+    const arcGeometry=new T.TorusGeometry(radius,.014,4,24,Math.PI*.88);
+    const arc=new T.Mesh(arcGeometry,material(color,true));arc.userData.ownGeometry=true;
+    arc.position.z=.008;arc.rotation.z=angle;portal.add(arc);
+  }
+  const core=part(portal,'crystal','#b2f6d7',[0,-.01,.07],[.13,.2,.08],true);
+  core.castShadow=false;
   const title=label('Passagem · '+next.name,3.6,.27);title.position.set(0,2.95,0);root.add(title);
-  const cost=label(`${next.cost} ouro · ${next.wood} madeira · ${next.stone} pedra`,3.8,.2);cost.position.set(0,2.3,0);root.add(cost);
+  const cost=label(`${next.cost} ouro · ${next.wood} madeira · ${next.stone} pedra`,3.8,.2);cost.position.set(0,2.36,0);root.add(cost);
   root.userData.ring=ring;root.userData.portal=portal;return root;
 }
 export function disposeEnvironment(root){root.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();});}

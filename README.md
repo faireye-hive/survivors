@@ -50,6 +50,11 @@ npm run preview
 
 Abra `http://localhost:3000`. Para validar sem alterar o progresso salvo, use `http://localhost:3000/tests/fixtures/3d-preview.html` durante o desenvolvimento. O workflow do GitHub Pages publica a partir da branch `main`.
 
+Para comparar o herói dentro do jogo sem mexer no save, use
+`/tests/fixtures/3d-preview.html?motion=run&form=guardian` no ambiente de
+desenvolvimento. Troque `motion` por `idle` ou `attack`, e `form` por
+`mage` ou `ranger` para inspecionar outras poses e classes.
+
 ## Organização
 
 - `src/engine/Game.js`: estado, controles e ciclo da partida.
@@ -194,4 +199,4 @@ Os recursos coletáveis de pedra usam um afloramento procedural com fraturas, es
 
 Use `npm run model:export` para gerar o [GLB](public/models/aether-ore.glb) e o manifesto. Durante o desenvolvimento, abra `/tests/fixtures/aether-ore.html` para ajustar e inspecionar o modelo. Veja [API, parâmetros, preview e validação](docs/AETHER_ORE.md).
 
-O Guardião usa o guerreiro detalhado animado no menu e no jogo. O estúdio em `/character.html` também permite conferir os três clipes. Processo reutilizável: [Character 3D Studio](.agents/skills/character-3d-studio/SKILL.md).
+O jogo e a prévia das classes usam os modelos articulados leves. O estúdio em `/character.html` preserva o guerreiro detalhado e seus três clipes, sem carregar o GLB pesado na partida. Processo reutilizável: [Character 3D Studio](.agents/skills/character-3d-studio/SKILL.md).
