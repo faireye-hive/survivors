@@ -47,6 +47,23 @@ if(params.has('ore')){
  game.resourceNodes=[{id:'ore-preview',kind:'stone',x:game.player.x-40,y:game.player.y+300}];
  game.render();
 }
+if(params.has('motion')){
+ const {game,ui}=window.__ETER_DEV__,mode=params.get('motion'),form=params.get('form')||'guardian';
+ game.start(form);cancelAnimationFrame(game.raf);game.paused=true;game.enemies=[];game.resourceNodes=[];
+ game.renderer.zoom=.72;
+ const p=game.player,started=performance.now(),kind=game.weapons[0]?.id||'blade';
+ let previous=started;
+ const pose=now=>{
+   const seconds=(now-started)/1000;
+   game.frameDt=Math.min(.05,Math.max(0,(now-previous)/1000));previous=now;game.elapsed=seconds;
+   p.facing=(Math.floor(seconds/2)%4)*Math.PI/2+Math.PI/4;
+   p.vx=mode==='run'?Math.cos(p.facing)*p.speed:0;p.vy=mode==='run'?Math.sin(p.facing)*p.speed:0;
+   p.attackPose=mode==='attack'?Math.max(0,.27-(seconds%1.1)):0;
+   p.visualAttack=p.attackPose>0?{kind,facing:p.facing}:null;
+   game.render();game.raf=requestAnimationFrame(pose);
+ };
+ ui.update(game,true);game.raf=requestAnimationFrame(pose);
+}
 if(params.has('metrics')){report.hidden=false;report.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;max-width:420px;padding:8px 10px;border-radius:7px;background:#10252be8;color:#f5ead0;font:11px ui-monospace,monospace;pointer-events:none';}
 </script>`;
 const safeHtml=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');

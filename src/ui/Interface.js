@@ -11,7 +11,7 @@ import {HeroPreview} from '../render/three/HeroPreview.js';
 export class Interface {
   constructor(){
     this.el={};
-    const ids=['menu','hud','level-screen','pause-screen','end-screen','best-label','best-kills',
+    const ids=['menu','hud','game','level-screen','pause-screen','end-screen','best-label','best-kills',
       'menu-runs','menu-kills','menu-level','class-readout','class-readout-weapon',
       'class-readout-hp','class-readout-armor','class-readout-speed',
       'hero-name','hero-portrait','level-label','hp-fill','hp-label','armor-label','might-label','top-speed',
@@ -31,7 +31,10 @@ export class Interface {
     this.classId='guardian';this.game=null;this.lastHud=0;this.lastWeapons='';
     const preview=document.getElementById('hero-preview');
     if(preview)this.heroPreview=new HeroPreview(preview);
-    this.currentPanel=null;this.miniExpanded=false;
+    this.currentPanel=null;this.miniExpanded=false;this.shopTrigger=null;
+    for(const id of ['level-screen','pause-screen','end-screen','shop-screen']){
+      this.el[id].addEventListener('keydown',event=>this.handleDialogKeys(event,this.el[id]));
+    }
     this.miniCtx=this.el.minimap.getContext('2d');
     document.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{
       this.classId=btn.dataset.class;
@@ -65,6 +68,9 @@ export class Interface {
       this.renderShop();
       this.el['shop-message'].textContent=result.reason;
       this.el['shop-message'].dataset.success=String(result.ok);
+      const replacement=[...this.el['shop-grid'].querySelectorAll('button[data-meta-upgrade]')]
+        .find(card=>card.dataset.metaUpgrade===button.dataset.metaUpgrade);
+      this.focus(replacement&&!replacement.disabled?replacement:document.getElementById('shop-close'));
     });
     action('sound-toggle',()=>{
       const enabled=game.audio.toggle();
@@ -79,7 +85,14 @@ export class Interface {
     });
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.addEventListener('click',()=>this.toggleInfo(btn.dataset.hudPanel)));
-    action('hud-info-close',()=>this.closeInfo());
+    action('hud-info-close',()=>this.closeInfo(true));
+    this.el['hud-info'].addEventListener('keydown',event=>{
+      // The panel itself is non-modal. Escape returns to its launcher.
+      if(event.key==='Escape'){
+        event.stopPropagation();
+        this.closeInfo(true);
+      }
+    });
     action('hud-map-button',()=>{
       this.miniExpanded=!this.miniExpanded;
       this.el['minimap-panel'].classList.toggle('expanded',this.miniExpanded);
@@ -89,12 +102,41 @@ export class Interface {
     });
     this.showMenu();
   }
+  focus(element){
+    element?.focus({preventScroll:true});
+  }
+  focusDialog(id){
+    const screen=this.el[id];
+    const content=screen.querySelector('.overlay-card');
+    if(content)content.scrollTop=0;
+    this.focus(screen.querySelector('h2'));
+  }
+  handleDialogKeys(event,screen){
+    if(screen.hidden)return;
+    if(event.key==='Escape'&&screen===this.el['shop-screen']){
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeShop();
+      return;
+    }
+    if(event.key!=='Tab')return;
+    const buttons=[...screen.querySelectorAll('button:not([disabled])')]
+      .filter(button=>button.getClientRects().length>0);
+    if(!buttons.length){event.preventDefault();return;}
+    const first=buttons[0],last=buttons.at(-1),active=document.activeElement;
+    if(event.shiftKey&&(active===first||!buttons.includes(active))){
+      event.preventDefault();last.focus();
+    }else if(!event.shiftKey&&active===last){
+      event.preventDefault();first.focus();
+    }
+  }
   hideScreens(){
     for(const id of ['menu','level-screen','pause-screen','end-screen','shop-screen'])
       this.el[id].hidden=true;
   }
   showMenu(){
-    this.hideScreens();this.el.hud.hidden=true;this.el.menu.hidden=false;
+    const returning=this.el.menu.hidden;
+    this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
     this.el['world-interact'].hidden=true;
     this.closeInfo();
     const best=getProfile();
@@ -107,6 +149,10 @@ export class Interface {
     this.el['menu-kills'].textContent=best.bestKills.toLocaleString('pt-BR');
     this.el['menu-level'].textContent=String(best.bestLevel||1);
     this.renderClassReadout();
+    if(returning){
+      this.el.menu.scrollTop=0;
+      this.focus(this.el.menu.querySelector('h1'));
+    }
   }
   renderClassReadout(){
     const hero=CLASSES[this.classId]||CLASSES.guardian;
@@ -123,13 +169,17 @@ export class Interface {
       this.heroPreview.setForm(this.game.player.classId);
       this.el['hero-portrait'].src=this.heroPreview.capture();
     }
-    this.hideScreens();this.el.hud.hidden=false;
+    this.hideScreens();this.el.hud.hidden=false;this.el.hud.inert=false;
     if(this.game)this.update(this.game,true);
+    this.focus(this.el.game);
   }
   showPause(paused){
     this.el['world-interact'].hidden=true;
     this.el['pause-screen'].hidden=!paused;
-    if(!paused)this.showPlaying();
+    if(!paused){this.showPlaying();return;}
+    this.el.hud.inert=true;
+    this.closeInfo();
+    this.focusDialog('pause-screen');
   }
   showLevel(level,choices){
     this.game.currentChoices=choices;
@@ -160,7 +210,10 @@ export class Interface {
       button.append(category,icon,title,effect,desc,tier);box.appendChild(button);
     }
     this.el['level-screen'].hidden=false;this.el['pause-screen'].hidden=true;
+    this.el.hud.inert=true;
+    this.closeInfo();
     this.update(this.game,true);
+    this.focusDialog('level-screen');
   }
   showEnd(game,won){
     this.hideScreens();this.el.hud.hidden=true;this.closeInfo();
@@ -177,16 +230,19 @@ export class Interface {
     this.el['end-level'].textContent=game.player.level;
     this.el['end-gold-earned'].textContent=(game.goldEarned||0).toLocaleString('pt-BR');
     this.el['end-gold-wallet'].textContent=getProfile().gold.toLocaleString('pt-BR');
+    this.focusDialog('end-screen');
   }
   /** Shop can be opened from menu or defeat/victory, never during combat. */
   showShop(){
     if(!['menu','lost','won'].includes(this.game?.state))return;
+    this.shopTrigger=document.getElementById(this.game.state==='menu'?'open-shop':'end-shop');
     this.hideScreens();
     this.el.hud.hidden=true;
     this.closeInfo();
     this.el['shop-screen'].hidden=false;
     this.el['shop-message'].textContent='';
     this.renderShop();
+    this.focusDialog('shop-screen');
   }
   renderShop(){
     const profile=getProfile();
@@ -198,18 +254,24 @@ export class Interface {
     this.el['shop-screen'].hidden=true;
     if(this.game.state==='menu')this.showMenu();
     else this.showEnd(this.game,this.game.state==='won');
+    this.shopTrigger?.focus();
+    this.shopTrigger=null;
   }
   toggleInfo(type){
-    if(this.currentPanel===type){this.closeInfo();return;}
+    if(this.currentPanel===type){this.closeInfo(true);return;}
     this.currentPanel=type;this.el['hud-info'].hidden=false;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded',String(btn.dataset.hudPanel===type)));
     this.renderInfo();
+    this.focus(this.el['hud-info-close']);
   }
-  closeInfo(){
+  closeInfo(returnFocus=false){
+    const launcher=[...document.querySelectorAll('[data-hud-panel]')]
+      .find(button=>button.dataset.hudPanel===this.currentPanel);
     this.currentPanel=null;this.el['hud-info'].hidden=true;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded','false'));
+    if(returnFocus)this.focus(launcher);
   }
   renderInfo(){
     if(!this.currentPanel||!this.game)return;
