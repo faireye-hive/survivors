@@ -1,0 +1,4 @@
+
+# Generated, pinned Three.js fallback; keep upstream shader text intact.
+vendor/three/**/*.js linguist-vendored=true -diff whitespace=-blank-at-eol,-space-before-tab
+vendor/three/*.js linguist-vendored=true -diff whitespace=-blank-at-eol,-space-before-tab

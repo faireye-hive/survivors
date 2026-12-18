@@ -53,7 +53,8 @@ function view(name){
 }
 async function load(){
   const id=++request,quality=document.querySelector('#quality').value;
-  const url=new URL(`models/warrior/fantasy-warrior${quality==='high'?'-high':quality==='game'?'-game':''}.glb`,document.baseURI).href;
+  const sourceRoot=import.meta.env?.BASE_URL?'':'public/';
+  const url=new URL(`${sourceRoot}models/warrior/fantasy-warrior${quality==='high'?'-high':quality==='game'?'-game':''}.glb`,document.baseURI).href;
   loading.hidden=false;error.textContent='';
   try{
     const gltf=await new GLTFLoader().loadAsync(url);
