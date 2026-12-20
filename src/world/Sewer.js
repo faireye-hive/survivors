@@ -14,8 +14,8 @@ export const SEWER_CELLS=Object.freeze([
   '########..#..',
   '..#...#...#..',
   '..#########..',
-  '......#......',
-  '......#......'
+  '..#...#......',
+  '.##...#......'
 ]);
 export const sewerCell=(col,row)=>SEWER_CELLS[row]?.[col]==='#';
 export const SEWER_TILES=Object.freeze(SEWER_CELLS.flatMap((row,y)=>
@@ -30,6 +30,8 @@ export const SEWER_EXITS=Object.freeze([
   opening('north','Pedreiras do Norte','N','#8abdf7',6,0,{x:-345,y:-1870,yaw:0},0,-1),
   opening('east','Trilha do Sudeste','SE','#e6a5d1',12,5,{x:1375,y:1710,yaw:Math.PI*.7},1,0),
 ]);
+export const SEWER_CAVE_LINK=opening('cave','Ramal de terra','C','#c99d6d',1,10,null,0,1);
+export const nearSewerCave=p=>Math.hypot(p.x-SEWER_CAVE_LINK.x,p.y-SEWER_CAVE_LINK.y)<=80;
 const city=SEWER_EXITS[0];
 export const SEWER_START=Object.freeze({x:city.x,y:city.y-23});
 const tileCoord=(v,mid)=>Math.floor(v/SEWER_CELL+mid+.5);

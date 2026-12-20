@@ -155,3 +155,13 @@ Norte ou na Trilha do Sudeste. As saídas externas levam de volta à área
 normal de exploração, sem criar novas regiões ou alterar a campanha.
 Não há inimigos dentro do esgoto neste estágio; a expedição retoma na
 superfície. Não é possível saltar para uma saída sem chegar à escada.
+
+### Ramal de terra, gruta e casa abandonada
+
+Na parte sudoeste do esgoto, o novo ramal curva para uma abertura castanha
+no fim dos tijolos. Aproxime-se e use **Seguir pelo ramal de terra**. Atravesse
+a galeria de terra e a ponte de madeira sobre o lago. No centro da ilha há
+um alçapão que dá acesso a uma casa abandonada. A porta de saída devolve você
+ao mesmo ponto da ilha. A galeria de terra leva de volta ao ramal do esgoto.
+As três escadas que levam à superfície continuam funcionando. A água é um
+limite físico: use a ponte, não há natação. **V** mostra o terreno por cima.

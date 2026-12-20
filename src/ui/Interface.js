@@ -1,4 +1,5 @@
 import {inFarmland} from "../world/Farmland.js";
+import {CAVE_NAMES} from '../world/Cave.js';
 import {SEWER_ID} from '../world/Sewer.js';
 import {DOORS} from '../world/Interiors.js';
 import {FIRST} from '../core/CameraView.js';
@@ -422,8 +423,8 @@ export class Interface {
     this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
     const room=game.interior;
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?DOORS[room.id].name:game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?(DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

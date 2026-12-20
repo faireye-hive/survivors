@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_H,SEWER_TILES,SEWER_W,sewerCell} from '../../../world/Sewer.js';
+import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_H,SEWER_TILES,SEWER_W,sewerCell} from '../../../world/Sewer.js';
 import {villageElevation} from '../../../world/VillageElevation.js';
 
 const unit=50,cell=SEWER_CELL/unit,half=cell/2;
@@ -62,7 +62,7 @@ export function createSewerScene(){
   scene.fog=new T.Fog('#0c1a1c',15,31);
   const room=new T.Group();scene.add(room);
   const stone=batch(),upper=batch(),roof=batch(),water=batch(),iron=batch(),lights=batch();
-  const exitAt=new Map(SEWER_EXITS.map(e=>[e.col+','+e.row,e]));
+  const exitAt=new Map([...SEWER_EXITS,SEWER_CAVE_LINK].map(e=>[e.col+','+e.row,e]));
   const points=[];
   for(const {col,row,x,y} of SEWER_TILES){
     const tx=x/unit,tz=y/unit,seed=row*19+col*13;
@@ -113,7 +113,18 @@ export function createSewerScene(){
         points.push([lx,1.82,lz,0xffb05e,12,7]);
       }
     }
-    if(exit){
+    if(exit===SEWER_CAVE_LINK){
+      // Last bricked cell ends at a collapsed, earth-colored breach.
+      stone.shape(0x615043,tx,.025,tz+.78,2.62,.114,1.6);
+      upper.shape(0x251b15,tx,1.21,tz+1.56,2.4,2.38,.43);
+      for(let j=0;j<11;j++){
+        const a=j*Math.PI/10;
+        upper.shape(tone([0x553d32,0x6b4c36,0x4f362d,0x85664c],j),
+          tx+1.22*Math.cos(a),.16+2.38*Math.sin(a),tz+1.39,.44,.48,.66,0,a*.4);
+      }
+      lights.shape(exit.tint,tx+.99,1.23,tz+.99,.17,.22,.16);
+      points.push([tx+.83,1.33,tz+.73,0xffac60,13,7]);
+    }else if(exit){
       const {dx,dy,tint}=exit,fx=tx+dx*1.34,fz=tz+dy*1.34,angle=dx?Math.PI/2:0;
       const line=(b,c,s,h,w,hh,d,offset=0)=>b.shape(c,fx+s*Math.abs(dy)+dx*offset,h,fz+s*Math.abs(dx)+dy*offset,w,hh,d,angle);
       line(stone,0x52675c,0,.058,1.79,.11,1.38,-.50);
@@ -147,7 +158,7 @@ export function drawSewerMap(ctx,width,actor,yaw){
   ctx.fillText('GALERIAS',left+wide/2,top+15);
   ctx.fillStyle='#657e70';
   for(const tile of SEWER_TILES)ctx.fillRect(ox+(tile.col-.5)*size,oy+(tile.row-.5)*size,size+.3,size+.3);
-  for(const exit of SEWER_EXITS){
+  for(const exit of [...SEWER_EXITS,SEWER_CAVE_LINK]){
     const x=ox+exit.col*size,y=oy+exit.row*size;
     ctx.fillStyle=exit.tint;ctx.fillRect(x-size*.4,y-size*.4,size*.8,size*.8);
   }

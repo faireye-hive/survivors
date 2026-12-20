@@ -1,3 +1,4 @@
+import {CAVE_ID,ABANDONED_ID,CAVE_START,moveInCave} from './Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_START,moveInSewer} from './Sewer.js';
 // All logical coordinates are in existing world pixels, 50 to a render metre.
 // Interior coordinates are separate: no exterior object is moved to enter a room.
@@ -11,8 +12,8 @@ export const DOORS=Object.freeze({
 });
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function roomSession(id,outsideGaze,obstacles=[]){
-  if(!Object.hasOwn(DOORS,id))return null;
-  const start=id===SEWER_ID?SEWER_START:{x:0,y:109};
+  if(!Object.hasOwn(DOORS,id)&&id!==CAVE_ID&&id!==ABANDONED_ID)return null;
+  const start=id===SEWER_ID?SEWER_START:id===CAVE_ID?CAVE_START:{x:0,y:109};
   return {id,actor:{...start,vx:0,vy:0,facing:-Math.PI/2},time:0,
     outsideGaze:{...outsideGaze},obstacles:obstacles.map(o=>({
       left:o.left*ROOM_METRE,right:o.right*ROOM_METRE,top:o.top*ROOM_METRE,bottom:o.bottom*ROOM_METRE
@@ -42,6 +43,7 @@ function slide(p,nx,ny,obstacles,radius){
 
 export function moveInRoom(room,dx,dy,radius=14){
   if(room.id===SEWER_ID)return moveInSewer(room.actor,dx,dy,radius);
+  if(room.id===CAVE_ID)return moveInCave(room.actor,dx,dy,radius);
   const p=room.actor,b=ROOM_BOUNDS,u=ROOM_METRE;
   return slide(p,clamp(p.x+dx,b.left*u+radius,b.right*u-radius),
     clamp(p.y+dy,b.top*u+radius,b.bottom*u-radius),room.obstacles,radius);

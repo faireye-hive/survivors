@@ -12,7 +12,8 @@ import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
 import {getFarm,farmAction} from '../storage/Farm.js';
-import {SEWER_ID,sewerExitNear} from '../world/Sewer.js';
+import {CAVE_ID,ABANDONED_ID,nearCaveLink} from '../world/Cave.js';
+import {SEWER_ID,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
@@ -141,9 +142,30 @@ export class Game {
     this.ui.closeInfo?.();this.ui.update(this,true);
     return true;
   }
+  goDeeper(id){
+    const parent=this.interior;
+    if(!parent||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    const atEntry=id===CAVE_ID
+      ? parent.id===SEWER_ID&&nearSewerCave(parent.actor)
+      : id===ABANDONED_ID&&parent.id===CAVE_ID&&nearCaveLink(parent.actor)==='house';
+    if(!atEntry)return false;
+    parent.actor.vx=parent.actor.vy=0;
+    this.interior=roomSession(id,this.gaze,roomObstacles(id));
+    this.interior.parentRoom=parent;this.interior.hintUntil=8;
+    this.gaze={yaw:0,pitch:id===CAVE_ID?-.013:-.06};
+    this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+    return true;
+  }
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     const room=this.interior;
+    if(room.parentRoom){
+      const atExit=room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
+      if(!atExit)return false;
+      this.interior=room.parentRoom;this.gaze=room.outsideGaze;
+      this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+      return true;
+    }
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
@@ -164,9 +186,14 @@ export class Game {
     const room=this.interior,p=room.actor;
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
-      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}:null;
+      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
+        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
+    } else if(room.id===CAVE_ID){
+      const link=nearCaveLink(p);
+      this.nearbyInteraction=link==='house'?{kind:'room-abandoned',label:'E · Abrir a passagem da ilha'}
+        : link==='sewer'?{kind:'room-exit',label:'E · Voltar às galerias'}:null;
     } else if(nearRoomExit(p)){
-      this.nearbyInteraction={kind:'room-exit',label:'E · Voltar à vila'};
+      this.nearbyInteraction={kind:'room-exit',label:room.id===ABANDONED_ID?'E · Voltar à ilha':'E · Voltar à vila'};
     } else if(room.id==='workshop'&&(Math.hypot(p.x-117,p.y+104)<70||Math.hypot(p.x+165,p.y+88)<70)){
       this.nearbyInteraction={kind:'room-workshop',label:'E · Abrir oficina da vila'};
     }else this.nearbyInteraction=null;
@@ -364,6 +391,8 @@ export class Game {
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='room-exit')return this.leaveRoom();
+    if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
+    if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);
     if(target.kind==='room-workshop'){this.ui.openVillagePanel?.(this.ui.el?.['world-interact']);return true;}
     if(target.kind==='farm-panel'){this.ui.openVillagePanel?.();return true;}
     if(target.kind==='farm'){

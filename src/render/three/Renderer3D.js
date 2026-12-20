@@ -15,6 +15,7 @@ import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
 import {createSurfaceHatches,drawSewerMap} from './assets/SewerScenery.js';
 import {buildInteriorScene} from './InteriorScenes.js';
@@ -104,19 +105,25 @@ export class Renderer3D{
     if(setting.sewer){
       setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
     }
-    const x=actor.x/UNIT,z=actor.y/UNIT;
+    if(setting.cave){
+      setting.scene.fog.near=first?31:140;setting.scene.fog.far=first?64:210;
+      setting.update(time,first,Boolean(this.motionPreference?.matches));
+    }
+    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.cave?caveGround(x,z):0;
     let camera=this.camera;
     if(first){
-      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=1.87;
+      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      if(id===SEWER_ID){
-        const aspect=Math.max(.20,this.camera.aspect),height=Math.max(43,49/aspect),width=height*aspect;
+      if(id===SEWER_ID||id===CAVE_ID){
+        const center=setting.cave?1:0;
+        const span=setting.cave?69:43,horizontal=setting.cave?61:49;
+        const aspect=Math.max(.20,this.camera.aspect),height=Math.max(span,horizontal/aspect),width=height*aspect;
         camera=this.sewerOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,150);
         Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2});
-        camera.up.set(0,0,-1);camera.position.set(0,55,0);camera.lookAt(0,0,0);
+        camera.up.set(0,0,-1);camera.position.set(0,setting.cave?76:55,center);camera.lookAt(0,0,center);
         camera.updateProjectionMatrix();
       }else{
         this.camera.position.set(.75,height,6.9);this.camera.lookAt(0,.25,0);
@@ -127,7 +134,7 @@ export class Renderer3D{
         this.roomHeroForm=game.player.classId;
       }
       if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
-      this.roomHero.position.set(x,0,z);
+      this.roomHero.position.set(x,ground,z);
       animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
     }
     if(this.roomHero)this.roomHero.visible=!first;
