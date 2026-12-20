@@ -154,6 +154,92 @@ function lodge(stamp,x,z,w,d,h,shop=false){
   for(let i=0;i<4;i++)stamp('box',chx,h+rise*.80+i*.22,chz,.38,.075,.45,pick(STONE,i,4));
   stamp('box',chx,h+rise*.89+.55,chz,.45,.13,.50,'#615867');
 }
+function villageWorkshop(stamp,x,z){
+  const timber=['#65351f','#89502d','#a36a3d','#b27a49'];
+  const slate=['#494551','#53505e','#5b5865','#615d69','#4f4a59'];
+  const warmStone=['#a18b75','#b49b81','#9b826c','#c2a185'];
+  const front=z+1.28,w=3.95,eave=1.98,rise=1.23;
+  // Stone plinth, timber-framed sides and a deep, partially open frontage.
+  stamp('box',x,.12,z,w+.22,.24,2.64,MORTAR);
+  stamp('box',x,1.05,z-.29,w,1.85,1.95,'#77513a');
+  for(const side of [-1,1]){
+    for(let i=0;i<9;i++)stamp('box',x+side*1.99,.97,z-1.20+i*.244,.07,1.62,.238,pick(timber,i,side));
+    for(const zz of [-1.28,1.28])stamp('box',x+side*2,1.1,z+zz,.16,2.09,.20,BROWN);
+    beam(stamp,[x+side*2.02,.47,z-.84],[x+side*2.02,1.58,z+.96],.14,FRAME,.11);
+    for(let r=0;r<2;r++)for(let i=0;i<3;i++)stamp('box',x+side*2.014,.13+r*.123,z-.85+i*.79,.13,.116,.765,pick(warmStone,i,r));
+    const edge=x+side*1.74;
+    stamp('box',edge,1.04,front-.03,.48,1.83,.14,WOOD);
+    stamp('box',x+side*1.44,1.1,front+.03,.143,2.04,.19,BROWN);
+  }
+  stamp('box',x,1.915,front+.034,4.08,.185,.21,BROWN);
+  stamp('box',x,.115,front+.43,3.90,.22,.91,'#a28b73');
+  // The triangular plank gable faces the path rather than presenting the roof's side.
+  for(let i=0;i<12;i++){
+    const offset=(i-5.5)*.322,h=rise*(1-Math.abs(offset)/2.13);
+    stamp('box',x+offset,eave+h/2,front,.309,h,.13,pick(timber,i,4));
+  }
+  for(const s of [-1,1]){
+    beam(stamp,[x+s*2.11,eave-.05,front+.12],[x,eave+rise+.05,front+.12],.146,FRAME,.157);
+    beam(stamp,[x+s*1.54,1.10,front+.14],[x+s*.91,1.84,front+.14],.11,FRAME,.137);
+    stamp('box',x+s*.75,1.75,front+.10,.114,.36,.16,FRAME,0,0,s*.56);
+  }
+  // Gold smith's cog: polygonal ring, individually modelled teeth and spokes.
+  const sy=2.58,sz=front+.151,r=.235;
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    const xx=x+Math.sin(a)*r,yy=sy+Math.cos(a)*r;
+    stamp('box',xx,yy,sz,.094,.071,.062,'#eeba63',0,0,-a);
+    stamp('box',x+Math.sin(a)*.287,sy+Math.cos(a)*.287,sz+.004,.064,.074,.07,'#d99a4f',0,0,-a);
+  }
+  for(let i=0;i<3;i++)stamp('box',x,sy,sz,.044,.42,.06,'#e0a354',0,0,i*Math.PI/3);
+  // Narrow slate courses with staggered seams. Peak runs away from the path.
+  const half=2.22,depth=3.14,slope=Math.hypot(half,rise),angle=Math.atan2(rise,half);
+  for(const sign of [-1,1]){
+    stamp('box',x+sign*half/2,eave+rise/2,z,slope,.145,depth,'#403d4b',0,0,-sign*angle);
+    for(let r=0;r<7;r++)for(let k=0;k<7;k++){
+      const f=(r+.52)/7,zz=z+(k-3)*depth/7+(r%2?.048:-.048);
+      stamp('box',x+sign*half*f,eave+rise*(1-f)+.075,zz,slope/7+.009,.073,depth/7-.013,pick(slate,r*83+k,sign),0,0,-sign*angle);
+    }
+    stamp('box',x+sign*2.18,eave-.023,z,.12,.15,depth+.11,FRAME);
+  }
+  stamp('prism',x,eave+rise+.092,z,.17,depth+.07,.17,'#51494c',Math.PI/2);
+  const cx=x-1.33,cz=z-.76,base=2.49;
+  stamp('box',cx,base+.34,cz,.485,.75,.50,'#716361');
+  for(let r=0;r<5;r++)for(const face of [1])for(let i=0;i<2;i++){
+    stamp('box',cx+(i-.5)*.239+(r%2-.5)*.035,base+r*.153,cz+face*.255,.221,.137,.036,pick(warmStone,r*3+i,face));
+    stamp('box',cx+face*.247,base+r*.153,cz+(i-.5)*.236,.037,.136,.223,pick(warmStone,r*3+i,face*2));
+  }
+  stamp('box',cx,base+.752,cz,.62,.13,.64,'#b09a87');
+  stamp('box',cx,base+.824,cz,.396,.023,.407,'#342725');
+  // Low woodstore wing on the left keeps the sign and forge visible.
+  const lx=x-1.49;
+  for(let i=0;i<4;i++)for(let k=0;k<4;k++)
+    stamp('box',lx+(i-1.5)*.28,1.36-k*.105,front+.15+k*.25,.288,.08,.345,pick(slate,k*4+i,6),.32);
+  for(const d of [-.54,.54])stamp('box',lx+d,.592,front+1.05,.103,1.185,.12,FRAME);
+  for(let i=0;i<10;i++){
+    const row=Math.floor(i/4),shift=(i%4-1.5)*(.231-row*.037);
+    const ly=.183+row*.202,xx=lx+shift,zz=front+.63+(i%3)*.045;
+    stamp('prism',xx,ly,zz,.204,.91,.199,pick(timber,i,2),Math.PI/2);
+    stamp('prism',xx,ly,zz+.465,.159,.025,.162,pick(['#d19b65','#ad7445','#d8a76c'],i,7),Math.PI/2);
+    if(i%2===0)stamp('prism',xx,ly,zz+.483,.051,.021,.048,'#94603b',Math.PI/2);
+  }
+  // Small illuminated hearth set back behind a silhouetted workbench/anvil.
+  const fx=x+.79;
+  stamp('box',fx,.54,front-.43,.98,.99,.415,'#594138');
+  stamp('box',fx,.523,front-.204,.57,.333,.026,'#4e2a27');
+  stamp('box',fx,.48,front-.184,.45,.16,.032,'#d86f32',0,0,0,'glow');
+  stamp('box',fx,.435,front-.159,.31,.055,.03,'#ffbd63',0,0,0,'glow');
+  for(const side of [-1,1])lamp(stamp,x+side*1.24,1.37,front+.205);
+  const ax=x+.17,az=front+.63;
+  stamp('prism',ax,.241,az,.49,.46,.41,'#765037');
+  stamp('box',ax,.50,az,.43,.098,.32,'#52505a');
+  stamp('box',ax,.602,az,.28,.145,.24,'#69636a');
+  stamp('box',ax,.703,az,.59,.085,.27,'#706c74');
+  stamp('wedge',ax+.365,.686,az,.30,.11,.276,'#5a5861',0,Math.PI/2);
+  barrel(stamp,x+1.58,front+.67);
+  crate(stamp,x+1.21,front+.88,.34);
+}
+
 function booth(stamp,x,z,c1,c2,kind){
   const w=1.67,d=.95;
   for(const xx of [-1,1])for(const zz of [-1,1])stamp('box',x+xx*w*.44,.86,z+zz*d*.43,.067,1.72+zz*-.06,.063,FRAME);
@@ -218,7 +304,7 @@ export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
   const {stamp,compile}=painter();
   plaza(stamp);
-  lodge(stamp,-6.30,-5.26,4.05,2.60,2.04,true);
+  villageWorkshop(stamp,-6.30,-5.12);
   lodge(stamp,2.37,-5.13,3.16,2.41,2.0);
   booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
   booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
