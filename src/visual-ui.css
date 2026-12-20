@@ -610,3 +610,24 @@ kbd {
  #hud[data-village=true] .hud-minimap { display:none }
  #app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:79px }
 }
+
+#app .camera-toggle svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#app .camera-toggle[aria-pressed=true] {color:#f1ecca;border-color:#a2b68f;background:#304639}
+#hud .view-reticle {display:none}
+#hud[data-camera=first]:not([inert]) .view-reticle {
+  display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:6px;height:6px;background:#fff8e0;border:1px solid #17231c99;border-radius:50%;
+  box-shadow:0 0 0 2px #fffbe225;pointer-events:none;z-index:4;
+}
+#hud .camera-controls {
+  position:absolute;z-index:4;top:max(56px,calc(env(safe-area-inset-top) + 32px));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 30px);margin:0;padding:6px 9px;
+  color:#f1ead2;background:#26362bed;border:1px solid #758971;border-radius:7px;
+  font:600 .68rem/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;
+}
+#hud .camera-controls[hidden],#hud[inert] .camera-controls {display:none}
+#hud[data-village=false] .camera-controls {top:auto;bottom:4.6rem}
+@media(max-width:760px) {
+  #hud[data-village=true] .camera-controls {top:max(72px,calc(env(safe-area-inset-top) + 58px))}
+  #hud[data-village=true] .village-hud-strip {max-width:calc(100% - 162px)}
+}

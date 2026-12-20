@@ -1,5 +1,6 @@
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
+import {cameraPreference,rememberCamera,rotateGaze,cameraRelativeMove,facingScore,FIRST,OVERHEAD,DEFAULT_GAZE} from '../core/CameraView.js';
 import { World } from '../world/World.js';
 import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
@@ -22,6 +23,8 @@ export class Game {
     this.width=1;this.height=1;this.dpr=1;
     this.state='menu';this.paused=false;this.pauseReason=null;this.lastClass='guardian';
     this.input=new Input(canvas,()=>this.togglePause());
+    this.viewMode=cameraPreference();
+    this.input.setLookCallback?.((dx,dy)=>this.turnView(dx,dy));
     this.frame=this.frame.bind(this);
     this.resize=()=>this.resizeCanvas();
     this.visibility=()=>{if(document.hidden&&this.state==='playing'&&!this.paused)this.togglePause();};
@@ -38,7 +41,7 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
-    this.patrolTimer=undefined;this.worldTime=0;
+    this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
@@ -62,17 +65,17 @@ export class Game {
   }
   start(classId=this.lastClass){
     cancelAnimationFrame(this.raf);this.reset(classId);
-    this.state='playing';this.updateInteractionTarget();this.ui.showPlaying();this.audio.unlock();
+    this.state='playing';this.syncLook();this.updateInteractionTarget();this.ui.showPlaying();this.audio.unlock();
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
     cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;
-    this.input.reset();this.ui.showMenu();this.render();
+    this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
     if(this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
     this.paused=!this.paused;this.pauseReason=this.paused?'manual':null;
-    this.input.reset();this.ui.showPause(this.paused);
+    this.input.reset();this.syncLook();this.ui.showPause(this.paused);
     this.lastTick=performance.now();
   }
   selectUpgrade(id){
@@ -80,11 +83,11 @@ export class Game {
     if(!this.currentChoices?.some(c=>c.id===id))return;
     if(!applyChoice(this,id))return;
     this.paused=false;this.pauseReason=null;this.currentChoices=null;
-    this.ui.showPlaying();this.lastTick=performance.now();
+    this.syncLook();this.ui.showPlaying();this.lastTick=performance.now();
   }
   finish(won){
     if(this.state!=='playing')return;
-    this.state=won?'won':'lost';this.paused=true;
+    this.state=won?'won':'lost';this.paused=true;this.input?.setLookEnabled?.(false);
     const profile=recordRun(this.elapsed,this.kills,{
       level:this.player.level,won,bonusGold:this.bonusGold||0
     });
@@ -105,9 +108,32 @@ export class Game {
         color,life:.3+Math.random()*.3,duration:.6});
     }
   }
+  syncLook(){
+    this.input?.setLookEnabled?.(this.viewMode===FIRST&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen);
+  }
+  turnView(dx,dy){
+    if(this.viewMode!==FIRST||this.state!=='playing'||this.paused||this.safeZoneOpen)return;
+    this.gaze=rotateGaze(this.gaze,dx,dy);
+  }
+  toggleView(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    this.viewMode=this.viewMode===FIRST?OVERHEAD:FIRST;
+    rememberCamera(this.viewMode);
+    this.input.reset();this.syncLook();
+    this.cameraHintUntil=this.worldTime+8;
+    this.updateInteractionTarget();this.ui.update(this,true);
+    return true;
+  }
   step(dt){
     this.worldTime+=dt;
-    const v=this.input.vector(),p=this.player;
+    if(this.input.consumeKey('KeyV'))this.toggleView();
+    if(this.viewMode===FIRST&&this.input.held){
+      const dx=Number(this.input.held.has('KeyL'))-Number(this.input.held.has('KeyJ'));
+      const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
+      this.turnView(dx*440*dt,dy*385*dt);
+    }
+    const movement=this.input.vector(),p=this.player;
+    const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y,pos=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     p.x=pos.x;p.y=pos.y;
@@ -116,7 +142,8 @@ export class Game {
     if(!protectedPlayer&&!quiet)this.elapsed+=dt;
     this.farmTimer-=dt;
     if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
-    if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
+    if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
+    else if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
     p.inv=Math.max(0,p.inv-dt);
     p.attackPose=Math.max(0,(p.attackPose||0)-dt);
     this.updateInteractionTarget();
@@ -245,7 +272,13 @@ export class Game {
     }
     const gateX=region===0?villageGateX(this):baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
     if(gateDist<108)options.push({kind:'gate',key:'frontier',x:gateX,y:gateY,dist:gateDist,label:'E · Abrir passagem para a próxima região'});
-    options.sort((a,b)=>a.dist-b.dist);this.nearbyInteraction=options[0]||null;
+    if(this.viewMode===FIRST){
+      const score=o=>facingScore(p,o,this.gaze.yaw);
+      options.sort((a,b)=>score(a)-score(b));
+      this.nearbyInteraction=options[0]&&Number.isFinite(score(options[0]))?options[0]:null;
+    }else{
+      options.sort((a,b)=>a.dist-b.dist);this.nearbyInteraction=options[0]||null;
+    }
     this.interactionHint=this.nearbyInteraction?.label??null;
   }
   cycleFarmSeed(){

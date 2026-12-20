@@ -33,7 +33,7 @@ const resumeFromSafeZone=()=>{
   game.farm=getFarm();game.updateInteractionTarget();
   game.input.reset();
   game.lastTick=performance.now();
-  game.safeZoneOpen=false;
+  game.safeZoneOpen=false;game.syncLook();
 };
 const safeZone=createSafeZone({onClose:resumeFromSafeZone,onExpedition:ready?()=>{
   const inRun=game.safeZoneOpen;
@@ -49,7 +49,7 @@ if(ready){
   const worldButton=document.getElementById('world-safe-zone');
   ui.openVillagePanel=(trigger=worldButton)=>{
     if(game.state!=='playing'||game.paused||game.safeZoneOpen||!insideFortress(game,game.player))return;
-    game.safeZoneOpen=true;game.input.reset();
+    game.safeZoneOpen=true;game.input.reset();game.syncLook();
     try{safeZone.open(trigger);}catch(error){resumeFromSafeZone();throw error;}
   };
   worldButton.addEventListener('click',()=>ui.openVillagePanel());

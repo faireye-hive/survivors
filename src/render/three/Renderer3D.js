@@ -12,6 +12,7 @@ import {createVillageRocks} from './VillageRocks.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
+import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
 import {buildPickup} from './Opponents.js';
 
 const flat=()=>0;
@@ -36,7 +37,7 @@ export class Renderer3D{
     this.terrain=new Terrain(this.scene);this.collections=new Map();this.forts=new Map();this.textures=new Map();
     this.hero=null;this.heroClass=null;this.zoom=.84;
     this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    this.onWheel=e=>{if(this.canvas.style.pointerEvents==='none')return;e.preventDefault();this.zoom=T.MathUtils.clamp(this.zoom+e.deltaY*.0005,.72,1.4);};
+    this.onWheel=e=>{if(this.firstPerson||this.canvas.style.pointerEvents==='none')return;e.preventDefault();this.zoom=T.MathUtils.clamp(this.zoom+e.deltaY*.0005,.72,1.4);};
     canvas.addEventListener('wheel',this.onWheel,{passive:false});
     this.overlay=document.createElement('canvas');this.overlay.className='world-overlay';this.overlay.setAttribute('aria-hidden','true');canvas.after(this.overlay);
     this.overlayCtx=this.overlay.getContext('2d');
@@ -88,7 +89,21 @@ export class Renderer3D{
     const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
     const overview=closeVillage?1.16:1;
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
-    this.camera.position.set(px+angle,py+21*this.zoom*overview,pz+17*this.zoom*overview);this.camera.lookAt(px,py+.2,pz);
+    const first=game.state==='playing'&&game.viewMode===FIRST;
+    const fov=first?(this.camera.aspect<.8?77:67):43;
+    if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+    this.firstPerson=first;
+    this.scene.fog.near=first?17:34;
+    this.scene.fog.far=first?52:65;
+    if(first){
+      const d=lookDirection(game.gaze??DEFAULT_GAZE);
+      const eye=py+1.87; // hero models are ~2.2 m tall including headgear
+      this.camera.position.set(px,eye,pz);
+      this.camera.lookAt(px+d.x,eye+d.y,pz+d.z);
+    }else{
+      this.camera.position.set(px+angle,py+21*this.zoom*overview,pz+17*this.zoom*overview);
+      this.camera.lookAt(px,py+.2,pz);
+    }
     if(game.villageActive){
       if(!this.villageScenery){
         this.villageScenery=createVillageScenery();
@@ -202,6 +217,7 @@ export class Renderer3D{
       });
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
     this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
+    this.hero.visible=!first;
     this.gpu.render(this.scene,this.camera);this.renderOverlay(game);
   }
   renderOverlay(game){

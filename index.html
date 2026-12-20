@@ -43,6 +43,11 @@
         <strong>Santuário</strong><span><b id="village-hud-coins">0</b> moedas da vila</span>
         <span><b id="village-hud-fields">0</b> prontas pra colher</span>
       </div>
+      <div class="view-reticle" aria-hidden="true"></div>
+      <p id="camera-controls" class="camera-controls" hidden>
+        <span class="guide-keyboard">Clique no cenário pra olhar com o mouse · J/L e I/K também olham · V troca a vista</span>
+        <span class="guide-touch">Esquerda move · Direita olha · Toque na câmera pra trocar a vista</span>
+      </p>
       <div class="hud-top">
         <div class="hud-left-stack">
           <div class="hud-profile panel">
@@ -78,6 +83,7 @@
           <span id="threat-label" class="threat-label" data-stage="1">AMEAÇA I · CALMARIA</span>
         </div>
       <div class="hud-actions">
+          <button id="camera-toggle" class="icon-button camera-toggle" type="button" aria-pressed="false" aria-label="Trocar câmera (V)" title="Trocar câmera (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-2h6l2 2h4v13H3z"/><circle cx="12" cy="13" r="3.25"/></svg></button>
           <button id="sound-toggle" class="icon-button" aria-label="Ativar ou desativar som" title="Som">♫</button>
           <button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)"><svg viewBox="0 0 24 24" class="ui-pause-icon" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
         </div>
@@ -190,7 +196,7 @@
           <div class="menu-wallet"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span>Ouro</span><strong id="menu-gold">0</strong></div>
         </div>
         <div class="menu-control-guide">
-          <p class="guide-keyboard"><kbd>WASD</kbd> Mover <kbd>E</kbd> Interagir <kbd>Esc</kbd> Pausar</p>
+          <p class="guide-keyboard"><kbd>WASD</kbd> Mover <kbd>E</kbd> Interagir <kbd>V</kbd> Câmera <kbd>Esc</kbd> Pausar</p>
           <p class="guide-touch">Arraste para mover · Toque para interagir quando aparecer</p>
         </div>
 

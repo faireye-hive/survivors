@@ -1,3 +1,4 @@
+import {FIRST} from '../core/CameraView.js';
 import { CLASSES } from '../data/classes.js';
 import { WEAPONS } from '../data/weapons.js';
 import { formatTime } from '../core/math.js';
@@ -20,7 +21,7 @@ export class Interface {
       'bottom-hp','bottom-armor','bottom-might','bottom-speed',
       'xp-fill','xp-label','time-label','kills-label','weapon-list','upgrade-options','level-up-number',
       'end-kicker','end-title','end-description','end-time','end-kills','end-level',
-      'sound-toggle','minimap','minimap-panel','hud-map-button','hud-info',
+      'sound-toggle','camera-toggle','camera-controls','minimap','minimap-panel','hud-map-button','hud-info',
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
@@ -54,6 +55,7 @@ export class Interface {
     const action=(id,fn)=>document.getElementById(id).addEventListener('click',fn);
     action('start-button',()=>game.start(this.classId));
     action('pause-button',()=>game.togglePause());
+    action('camera-toggle',()=>{if(game.toggleView())this.focus(this.el.game);});
     action('resume-button',()=>game.togglePause());
     action('pause-restart',()=>game.start(game.lastClass));
     action('pause-menu',()=>game.backToMenu());
@@ -185,7 +187,7 @@ export class Interface {
     this.focusDialog('pause-screen');
   }
   showLevel(level,choices){
-    this.game.currentChoices=choices;
+    this.game.currentChoices=choices;this.game.syncLook?.();
     this.el['level-up-number'].textContent=level;
     const box=this.el['upgrade-options'];box.replaceChildren();
     for(const choice of choices){
@@ -407,6 +409,13 @@ export class Interface {
       this.el['world-farm-seed'].textContent='Q · Trocar semente · '+(crop?.label??'');
     }
     this.el['world-safe-zone'].hidden=game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    const first=game.viewMode===FIRST;
+    const camera=this.el['camera-toggle'];
+    this.el.hud.dataset.camera=first?'first':'overhead';
+    camera.setAttribute('aria-pressed',String(first));
+    camera.setAttribute('aria-label',first?'Trocar para vista de cima (V)':'Usar primeira pessoa (V)');
+    camera.title=camera.getAttribute('aria-label');
+    this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||game.worldTime>game.cameraHintUntil;
     const village=nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

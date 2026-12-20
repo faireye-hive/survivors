@@ -104,3 +104,18 @@ a 2,70 nos pilares dos portões. A base tem 0,72 de espessura e afina para
 0,55 no corpo. Pedras assentadas em fiadas e pilares facetados dão relevo
 às faces e esquinas. Os portões de madeira ficam recolhidos para as
 laterais, com a passagem lógica e o traçado da área protegida preservados.
+
+## Visão em primeira pessoa
+
+A partida começa pela visão do personagem. Use **V** ou o ícone da câmera
+para voltar à vista de cima; a escolha fica salva no navegador. Na vista
+em primeira pessoa, **WASD** e as setas movem em relação à direção da
+câmera. Clique no cenário para olhar com o mouse. Se o navegador não
+permitir prender o ponteiro, arraste o mouse no cenário, ou use **J/L**
+para virar e **I/K** para olhar para cima ou para baixo.
+
+No celular, arraste à esquerda para andar e à direita para olhar, mesmo
+com os dois dedos apoiados. **E** e os botões de ação continuam
+servindo para plantar, colher e interagir. O foco da interação favorece
+o que está à frente. Pausar, trocar de câmera ou abrir a Zona Segura solta
+o ponteiro. A aparência do herói e o combate automático não mudaram.
