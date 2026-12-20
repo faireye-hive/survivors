@@ -1,3 +1,5 @@
+import {SEWER_ID} from '../../world/Sewer.js';
+import {createSewerScene} from './assets/SewerScenery.js';
 import * as T from 'three';
 import { createHouseInterior,HOUSE_OBSTACLES } from './assets/HouseInterior.js';
 import { createWorkshopInterior,WORKSHOP_OBSTACLES } from './assets/WorkshopInterior.js';
@@ -8,6 +10,7 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===SEWER_ID)return createSewerScene();
   const data=layouts[id];
   if(!Object.hasOwn(layouts,id))return null;
   const scene=new T.Scene();scene.name='Interior · '+id;scene.background=new T.Color('#262620');

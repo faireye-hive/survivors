@@ -15,6 +15,8 @@ import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {SEWER_ID} from '../../world/Sewer.js';
+import {createSurfaceHatches,drawSewerMap} from './assets/SewerScenery.js';
 import {buildInteriorScene} from './InteriorScenes.js';
 import {buildPickup} from './Opponents.js';
 
@@ -99,14 +101,26 @@ export class Renderer3D{
     this.firstPerson=first;
     if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
     for(const node of setting.cutaway)node.visible=first;
+    if(setting.sewer){
+      setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
+    }
     const x=actor.x/UNIT,z=actor.y/UNIT;
+    let camera=this.camera;
     if(first){
       const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=1.87;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      this.camera.position.set(.75,height,6.9);this.camera.lookAt(0,.25,0);
+      if(id===SEWER_ID){
+        const aspect=Math.max(.20,this.camera.aspect),height=Math.max(43,49/aspect),width=height*aspect;
+        camera=this.sewerOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,150);
+        Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2});
+        camera.up.set(0,0,-1);camera.position.set(0,55,0);camera.lookAt(0,0,0);
+        camera.updateProjectionMatrix();
+      }else{
+        this.camera.position.set(.75,height,6.9);this.camera.lookAt(0,.25,0);
+      }
       if(!this.roomHero||this.roomHeroForm!==game.player.classId){
         if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
         this.roomHero=humanoid(game.player.classId);
@@ -117,11 +131,14 @@ export class Renderer3D{
       animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
     }
     if(this.roomHero)this.roomHero.visible=!first;
-    this.camera.updateMatrixWorld();
+    camera.updateMatrixWorld();
     this.banner.hidden=true;
     const c=this.overlayCtx;
-    if(c){c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);}
-    this.gpu.render(setting.scene,this.camera);
+    if(c){
+      c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
+      if(id===SEWER_ID&&first)drawSewerMap(c,this.width,actor,game.gaze.yaw);
+    }
+    this.gpu.render(setting.scene,camera);
   }
   render(game){
     if(game.interior){this.renderInterior(game);return;}
@@ -148,6 +165,7 @@ export class Renderer3D{
     if(game.villageActive){
       if(!this.villageScenery){
         this.villageScenery=createVillageScenery();
+        this.sewerHatches=createSurfaceHatches();this.scene.add(this.sewerHatches);
         this.villageFarms=createVillageFarms();
         this.villageTerrain=createVillageTerrain();
         this.villageRocks=createVillageRocks();
@@ -277,13 +295,14 @@ export class Renderer3D{
     for(const fort of this.forts.values())this.release(fort.root);
     for(const setting of this.interiors.values()){
       setting.room.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
-      setting.room.removeFromParent();this.release(setting.room);setting.shadow.dispose();
+      setting.room.removeFromParent();this.release(setting.room);setting.shadow?.dispose();
     }
     this.interiors.clear();
     if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageRocks)this.release(this.villageRocks);
+    if(this.sewerHatches)this.release(this.sewerHatches);
     if(this.farmlandScenery)this.release(this.farmlandScenery);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();

@@ -12,6 +12,7 @@ import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
 import {getFarm,farmAction} from '../storage/Farm.js';
+import {SEWER_ID,sewerExitNear} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
@@ -130,6 +131,7 @@ export class Game {
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
+    if(id===SEWER_ID&&!this.villageActive)return false;
     if(Math.hypot(this.player.x-door.x,this.player.y-door.y)>door.range)return false;
     this.interior=roomSession(id,this.gaze,roomObstacles(id));
     this.interior.hintUntil=8;
@@ -141,7 +143,17 @@ export class Game {
   }
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
-    this.gaze=this.interior.outsideGaze;
+    const room=this.interior;
+    if(room.id===SEWER_ID){
+      const exit=sewerExitNear(room.actor);
+      if(!exit)return false;
+      if(exit.surface){
+        this.player.x=exit.surface.x;this.player.y=exit.surface.y;
+        this.player.vx=0;this.player.vy=0;
+        this.player.facing=exit.surface.yaw-Math.PI/2;
+        this.gaze={yaw:exit.surface.yaw,pitch:-.04};
+      }else this.gaze=room.outsideGaze;
+    }else this.gaze=room.outsideGaze;
     this.interior=null;
     this.input.reset();this.syncLook();
     this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
@@ -150,7 +162,10 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
-    if(nearRoomExit(p)){
+    if(room.id===SEWER_ID){
+      const exit=sewerExitNear(p);
+      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}:null;
+    } else if(nearRoomExit(p)){
       this.nearbyInteraction={kind:'room-exit',label:'E · Voltar à vila'};
     } else if(room.id==='workshop'&&(Math.hypot(p.x-117,p.y+104)<70||Math.hypot(p.x+165,p.y+88)<70)){
       this.nearbyInteraction={kind:'room-workshop',label:'E · Abrir oficina da vila'};
@@ -294,8 +309,9 @@ export class Game {
           ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
     }
     for(const door of Object.values(DOORS)){
+      if(door.id===SEWER_ID&&!this.villageActive)continue;
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
-      if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:`E · Entrar: ${door.name}`});
+      if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:door.id===SEWER_ID?'E · Descer ao esgoto':`E · Entrar: ${door.name}`});
     }
     for(const [key,anchor] of [['Mercado',VILLAGE_MARKET]]){
       const dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);

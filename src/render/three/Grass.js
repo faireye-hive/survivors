@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {hash2} from '../../core/math.js';
+import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
@@ -57,6 +58,7 @@ export function buildGrassBlades(type,far=false){
 }
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
+  if(nearSewerHatch(x*50,z*50,53))return true;
   if(inFarmland(x*50,z*50,8)&&Math.abs(x*50-FARM_ENTRY.x)<52)return true;
   if(villagePathCoverage(x,z)>.10)return true;
   if(Object.values(VILLAGE_PLOTS).some(p=>Math.abs(x-p.x/50)<(p.width??2.75)/2+.28&&Math.abs(z-p.y/50)<(p.depth??1.62)/2+.26))return true;

@@ -143,3 +143,15 @@ Pressione **E** novamente para plantar e volte quando o cultivo estiver pronto.
 Prado e Mirante seguem sendo expansões da vila. Plantios de saves anteriores
 foram realocados para os novos talhões sem perder o tempo de crescimento.
 Sem WebGL, a limpeza também funciona pelo painel da Zona Segura.
+
+### Esgoto do Santuário
+
+A tampa marcada perto do poço da praça abre com **E** ou um toque em
+**Descer ao esgoto**. Lá embaixo, há galerias conectadas, encruzilhadas,
+canaletas e escadas marcadas por luzes. A câmera em primeira pessoa tem
+um minimapa; **V** troca para a vista geral. Ao chegar a uma escada, use
+**Subir** para voltar à praça ou sair no Bosque Oeste, nas Pedreiras do
+Norte ou na Trilha do Sudeste. As saídas externas levam de volta à área
+normal de exploração, sem criar novas regiões ou alterar a campanha.
+Não há inimigos dentro do esgoto neste estágio; a expedição retoma na
+superfície. Não é possível saltar para uma saída sem chegar à escada.

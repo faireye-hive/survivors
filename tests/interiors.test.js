@@ -6,7 +6,7 @@ import {buildInteriorScene,roomObstacles} from '../src/render/three/InteriorScen
 import {Game} from '../src/engine/Game.js';
 
 test('rooms have separate scenes, cutaway walls, and clear central exit',()=>{
-  for(const id of Object.keys(DOORS)){
+  for(const id of ['house','workshop']){
     const a=buildInteriorScene(id),b=buildInteriorScene(id);
     assert.notEqual(a.scene,b.scene);
     assert.ok(a.cutaway.length);
