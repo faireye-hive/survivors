@@ -87,3 +87,11 @@ na borda do bosque, junto de blocos menores com incrustações de musgo e
 líquen. As bases acompanham o relevo e as áreas reservadas a caminhos,
 canteiros e portões ficam livres. As novas pedras não são minérios,
 não alteram a coleta e são renderizadas em três lotes estáticos.
+
+## Grama
+
+A relva baixa da vila, as folhas mais largas na sombra e o capim alto
+na borda usam lâminas curvas e cores diferentes, no lugar de cones.
+Os tufos acompanham o relevo, ficam fora dos caminhos e propriedades e
+usam malhas simplificadas de longe. A brisa é apenas visual e respeita a
+preferência do navegador por reduzir movimento.

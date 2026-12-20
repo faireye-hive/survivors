@@ -3,6 +3,7 @@ import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
 import {villageElevation} from '../../world/VillageElevation.js';
+import {GrassCover} from './Grass.js';
 import {Forest,treeAtTile} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
@@ -18,7 +19,6 @@ const LAND=Object.fromEntries(Object.entries({
 }).map(([name,hex])=>[name,new T.Color(hex)]));
 const WORN_EARTH=new T.Color('#a68a63');
 const MOON_MOSS=new T.Color('#405744');
-const LOW_COVER={sanctuary:'#708a4c',meadow:'#67834e',grove:'#486c4b',ruins:'#58605b',blight:'#4c475d'};
 const roadCurve=x=>1.25*Math.sin(x*Math.PI/36);
 const roadMix=(x,z,lastFort)=>Math.max(0,1-Math.abs(z-roadCurve(x))/2.6)*
   Math.max(0,Math.min(1,(x+4)/5,(lastFort+13-x)/4));
@@ -76,7 +76,7 @@ export class Terrain{
     this.floor=makeGround(this.root);
     this.forest=new Forest(this.root);
     this.rocks=instances(this.root,'sphere','#ffffff',COUNT*2,false);
-    this.grass=instances(this.root,'cone','#ffffff',COUNT*2,false);
+    this.grass=new GrassCover(this.root);
     this.crystals=instances(this.root,'crystal','#ffffff',COUNT*2,false);
     this.ruins=instances(this.root,'box','#ffffff',COUNT*4);
     this.lanterns=instances(this.root,'box','#282632',12,false);
@@ -105,8 +105,9 @@ export class Terrain{
     }
     colorAttr.needsUpdate=uvAttr.needsUpdate=true;
     this.forest.begin(px*TILE,py*TILE,bounds?villageElevation:undefined);
+    this.grass.begin(px*TILE,py*TILE,bounds?villageElevation:undefined);
     if(bounds)this.forest.village();
-    let r=0,g=0,c=0,u=0,b=0;
+    let r=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
       const x=(tx+.5)*TILE,z=(ty+.5)*TILE;
@@ -116,13 +117,11 @@ export class Terrain{
       const inVillage=bounds&&x*UNIT>bounds.left-65&&x*UNIT<Math.max(bounds.right+65,930)
         &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
-      if(inFort||inVillage||Math.hypot(x-landmark,z)<1.45||roadMix(x,z,lastFort)>.065)continue;
-      // Keep the navigable floor clean: clusters of low silhouettes, not a carpet of cones.
-      if(rng(12)>.45){
-        const count=rng(13)>.7?2:1;
-        for(let i=0;i<count;i++)stamp(this.grass,g++,x+(rng(i+20)-.5)*TILE,.09,z+(rng(i+30)-.5)*TILE,
-          .058,.16+rng(i+10)*.18,.07,rng(i)*6,LOW_COVER[cell.kind]);
+      const road=roadMix(x,z,lastFort);
+      if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
+        this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
+      if(inFort||inVillage||Math.hypot(x-landmark,z)<1.45||road>.065)continue;
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);
       const tree=(cell.kind==='grove'||forestEdge)?treeAtTile(tx,ty,x,z,Boolean(forestEdge)):null;
@@ -152,14 +151,14 @@ export class Terrain{
         stamp(this.embers,b++,x,.77,z,.18,.13,.19);
       }
     }
-    this.forest.finish();
-    for(const [mesh,count] of [[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
+    this.forest.finish();this.grass.finish();
+    for(const [mesh,count] of [[this.rocks,r],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
       mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
   }
   destroy(){
     this.floor.geometry.dispose();this.floor.material.map.dispose();this.floor.material.dispose();
-    this.forest.destroy();
+    this.forest.destroy();this.grass.destroy();
     for(const mesh of this.root.children)if(mesh.isInstancedMesh)mesh.dispose();
     this.root.removeFromParent();
   }

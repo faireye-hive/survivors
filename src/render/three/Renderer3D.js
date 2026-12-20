@@ -119,6 +119,7 @@ export class Renderer3D{
       this.canvas.dataset.heroModel=this.hero.userData.asset||'procedural';
     }
     const reducedMotion=this.motionPreference?.matches||false;
+    this.terrain.grass.setWind(t,reducedMotion);
     this.hero.position.set(px,py,pz);
     const motion=animateActor(this.hero,p,t,{reducedMotion});
     this.hero.userData.playerMarker.visible=!(p.inv>0);

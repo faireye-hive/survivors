@@ -114,7 +114,6 @@ function occupied(x,z){
   if(Math.abs(x-11)<.62||Math.abs(x+11)<.62||Math.abs(Math.abs(z)-7)<.62)return true;
   return false;
 }
-const TUFTS=[c('#79874a'),c('#687d43'),c('#8c954b'),c('#687f52')];
 const CHIPS=[c('#92816f'),c('#a08b75'),c('#77676a'),c('#a49a83')];
 function createDetails(){
   const positions=[],colors=[];
@@ -135,20 +134,13 @@ function createDetails(){
       }
       continue;
     }
-    if(p.slope>.50)continue;
-    const co=TUFTS[i%TUFTS.length];
-    for(let k=0;k<4;k++){
-      const a=k*1.55+hash(i,k,32),sn=Math.sin(a),cs=Math.cos(a);
-      const r=.06+.07*hash(i,k,39),hh=.09+.14*hash(i,k,41);
-      tri([x+cs*.025,h,z-sn*.025],[x-cs*.025,h,z+sn*.025],[x+sn*r,h+hh,z+cs*r],co);
-    }
   }
   chip.dispose();
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();g.computeBoundingSphere();
   const mesh=mark(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,side:T.DoubleSide})));
-  mesh.name='Chão do Santuário · gramíneas e lascas';mesh.receiveShadow=true;return mesh;
+  mesh.name='Chão do Santuário · lascas';mesh.receiveShadow=true;return mesh;
 }
 
 export function createVillageTerrain(){
