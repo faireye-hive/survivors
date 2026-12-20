@@ -1,6 +1,6 @@
 import {addTrailCutMask} from './assets/TrailCuts.js';
 import * as T from 'three';
-import {villageElevation} from '../../world/VillageElevation.js';
+import {baseVillageElevation as villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
 
 const X0=-28,X1=32,Z0=-24,Z1=30;

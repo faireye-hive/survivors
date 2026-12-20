@@ -1,3 +1,4 @@
+import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
 import { villageElevation } from '../../world/VillageElevation.js';
 
@@ -343,12 +344,14 @@ function plaza(surface){
   }
 }
 function flowers(stamp,x,z,i){
+  if(onGardenCurb(x,z))return;
   const tone=pick(['#eee0a0','#ebc65e','#c7a0bd','#ecd8ae','#afa6d1'],i,2);
-  stamp('rock',x,0.063,z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
+  stamp('rock',x,.063+villageGardenRise(x,z),z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
   for(let k=0;k<3;k++){
     const xx=x+(rnd(i+k,8)-.5)*.24,zz=z+(rnd(i+k,11)-.5)*.19,h=.14+rnd(i+k,9)*.087;
-    stamp('box',xx,h*.49,zz,.014,h,.018,'#77894a');
-    stamp('rock',xx,h,zz,.062,.051,.07,tone);
+    const rise=villageGardenRise(xx,zz);
+    stamp('box',xx,rise+h*.49,zz,.014,h,.018,'#77894a');
+    stamp('rock',xx,rise+h,zz,.062,.051,.07,tone);
   }
 }
 

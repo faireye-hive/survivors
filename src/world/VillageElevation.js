@@ -1,3 +1,4 @@
+import {villageGardenRise} from './VillageGardens.js';
 import {FARM_PADDOCK} from './Farmland.js';
 // Metric map shared by render terrain, paths, fields, props and actors.
 // No change to interaction radii, planar collisions or the campaign save.
@@ -19,7 +20,7 @@ function rampAt(x,z){
   return height*shelf(closest,.66,2.0);
 }
 const blend=(a,b)=>Math.max(a,b)+Math.max(0,.38-Math.abs(a-b))**2/.38*.25*smooth(Math.min(a,b)/.35);
-export function villageElevation(x,z){
+export function baseVillageElevation(x,z){
   if(x < -26 || x > 29 || z < -22 || z > 20)return 0;
   const farm=.42*terrace(x,z,-5.65,3.67,3.56,1.92,1.27);
   const meadow=.22*terrace(x,z,14.25,3.58,2.8,2.15,1.83);
@@ -34,3 +35,5 @@ export function villageElevation(x,z){
     (f.right-f.left)/100,(f.bottom-f.top)/100,1.2);
   return Math.max(farm,meadow,mirante,west,south*(1-pasture));
 }
+
+export const villageElevation=(x,z)=>baseVillageElevation(x,z)+villageGardenRise(x,z);

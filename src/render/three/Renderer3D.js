@@ -1,3 +1,4 @@
+import {createVillageGardens} from './assets/VillageGardens.js';
 import {isAdventure} from '../../data/territories.js';
 import {createValleySurface} from './assets/ValleySurface.js';
 import {valleyArea} from '../../world/Valley.js';
@@ -218,9 +219,10 @@ export class Renderer3D{
         this.sewerHatches=createSurfaceHatches();this.scene.add(this.sewerHatches);
         this.villageFarms=createVillageFarms();
         this.villageTerrain=createVillageTerrain();
+        this.villageGardens=createVillageGardens();
         this.villageRocks=createVillageRocks();
         this.farmlandScenery=createFarmlandScenery();
-        this.scene.add(this.villageTerrain,this.villageRocks,this.villageScenery,this.villageFarms.group,this.farmlandScenery);
+        this.scene.add(this.villageTerrain,this.villageGardens,this.villageRocks,this.villageScenery,this.villageFarms.group,this.farmlandScenery);
       }
       const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
       if(this.villageFootprintKey!==signature){
@@ -228,7 +230,7 @@ export class Renderer3D{
         this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
       }
       const visible=Math.abs(px)<40&&Math.abs(pz)<32;
-      this.farmlandScenery.visible=this.villageTerrain.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      this.farmlandScenery.visible=this.villageTerrain.visible=this.villageGardens.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
       if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
@@ -375,6 +377,7 @@ export class Renderer3D{
       this.release(this.valleySurface);
     }
     if(this.villageTerrain)this.release(this.villageTerrain);
+    if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);
     if(this.sewerHatches)this.release(this.sewerHatches);
     if(this.farmlandScenery)this.release(this.farmlandScenery);
