@@ -102,7 +102,7 @@
       </div>
       <nav class="hud-rail panel" aria-label="Ferramentas da partida">
         <button type="button" class="hud-nav-button" id="hud-skills-button" data-hud-panel="skills" aria-controls="hud-info" aria-expanded="false" title="Habilidades automáticas">✦<span class="sr-only">Habilidades</span></button>
-        <button type="button" class="hud-nav-button" id="hud-map-button" title="Ampliar o minimapa" aria-pressed="false">◈<span class="sr-only">Mapa</span></button>
+        <button type="button" class="hud-nav-button" id="hud-map-button" aria-controls="minimap-panel" title="Ampliar o mapa" aria-pressed="false">◈<span class="sr-only">Mapa</span></button>
         <button type="button" class="hud-nav-button" id="hud-records-button" data-hud-panel="records" aria-controls="hud-info" aria-expanded="false" title="Recordes">♜<span class="sr-only">Recordes</span></button>
         <button type="button" class="hud-nav-button" id="hud-help-button" data-hud-panel="help" aria-controls="hud-info" aria-expanded="false" title="Como jogar">?<span class="sr-only">Como jogar</span></button>
       </nav>
@@ -110,10 +110,10 @@
         <div class="hud-popover-header"><strong id="hud-info-title">Habilidades</strong><button type="button" id="hud-info-close" aria-label="Fechar painel">×</button></div>
         <div id="hud-info-content"></div>
       </aside>
-      <aside class="hud-minimap panel" id="minimap-panel" aria-label="Minimapa de inimigos próximos">
-        <div class="minimap-title">◈ FLORESTA <span>MAPA</span></div>
-        <canvas id="minimap" width="196" height="143" aria-label="Posição dos inimigos próximos e do herói"></canvas>
-        <div class="minimap-foot"><span class="map-neutral">● NEUTROS</span> <span class="map-hostile">● HOSTIS</span> <span>◆ VOCÊ</span></div>
+      <aside class="hud-minimap panel" id="minimap-panel" aria-label="Mapa e localização">
+        <div class="minimap-title"><span id="minimap-name">ARREDORES</span><span id="minimap-position"></span></div>
+        <canvas id="minimap" width="196" height="143" aria-label="Mapa da posição do herói"></canvas>
+        <div class="minimap-foot"><span class="map-neutral">● NEUTROS</span> <span class="map-hostile">● HOSTIS</span> <span>▲ VOCÊ</span></div>
       </aside>
       <div class="hud-bottom">
         <div class="hud-experience">

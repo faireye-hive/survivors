@@ -65,7 +65,7 @@ test('main page supplies genuine PC HUD and skill-only auto indicators',()=>{
  assert.ok(!html.includes('id="skill-hotbar"'));
  assert.ok(css.includes('.hud-minimap'));
  assert.ok(css.includes('.weapon-chip'));
- assert.ok(ui.includes('renderMinimap(game)'));
+ assert.ok(ui.includes('renderMinimap(game,true)'));
  assert.ok(ui.includes('WEAPONS[w.id]'));
  assert.ok(ui.includes("setProperty('--cooldown'"));
  assert.ok(world.includes('drawBush('));

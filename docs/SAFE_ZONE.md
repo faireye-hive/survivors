@@ -251,3 +251,12 @@ As trilhas usam a mesma curva que delimita o crescimento; a água,
 travessias, entradas, escotilhas e canteiros ficam livres. Cada tipo
 tem uma versão distante simplificada, com até seis lotes de instâncias
 no total. A opção de movimento reduzido imobiliza o vento.
+
+### Mapa e localização
+
+A seta mostra a posição e a direção do herói, com o norte sempre para
+cima. O minimapa de arredores acompanha o jogador; o botão **Mapa**
+abre uma vista fixa do Santuário e da fazenda (ou do Vale, fora da vila).
+Portões, muros, trilhas e travessias usam as coordenadas do cenário.
+Ao entrar em um interior, o mapa usa a planta e as coordenadas locais,
+não a posição em que o personagem deixou a superfície.

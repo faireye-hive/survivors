@@ -292,7 +292,7 @@ function well(stamp,x,z){
   stamp('prism',x,.56,z,.225,.19,.225,WOOD);
   roof(stamp,x,z,1.59,.79,1.63,.32);
 }
-const paths=[
+export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
   {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
   {width:.69,points:[[.55,-.44],[1.9,-1.24],[2.77,-2.67],[2.55,-3.93]]},
@@ -312,7 +312,7 @@ function measurePaving(x,z,urbanOnly=false){
   let d=Math.min((Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77,
     (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35);
   let outer=false;
-  for(const {width,points,outer:routeOuter} of paths)for(let i=1;i<points.length;i++){
+  for(const {width,points,outer:routeOuter} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
     if(urbanOnly&&routeOuter)continue;
     const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
     const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));

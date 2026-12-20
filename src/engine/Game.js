@@ -568,7 +568,7 @@ export class Game {
     }
     if(!this.paused)this.step(dt);
     if(this.state==='playing'){
-      this.render();this.raf=requestAnimationFrame(this.frame);
+      this.render();this.ui.renderMinimap?.(this);this.raf=requestAnimationFrame(this.frame);
     }
   }
   destroy(){

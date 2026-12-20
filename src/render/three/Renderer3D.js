@@ -23,7 +23,7 @@ import {insideFortress} from '../../world/FortressBounds.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
 import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
-import {createSurfaceHatches,drawSewerMap} from './assets/SewerScenery.js';
+import {createSurfaceHatches} from './assets/SewerScenery.js';
 import {buildInteriorScene} from './InteriorScenes.js';
 import {buildPickup} from './Opponents.js';
 
@@ -169,7 +169,6 @@ export class Renderer3D{
     const c=this.overlayCtx;
     if(c){
       c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
-      if(id===SEWER_ID&&first)drawSewerMap(c,this.width,actor,game.gaze.yaw);
     }
     this.gpu.render(setting.scene,camera);
   }

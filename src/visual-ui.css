@@ -354,6 +354,14 @@ kbd {
   transform: none;
 }
 #hud.survivor-hud .minimap-title { color: var(--ui-teal); background: #27233a; }
+#minimap-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+#minimap-position { flex:none; margin-left:4px; white-space:nowrap; font-variant-numeric:tabular-nums; letter-spacing:0; }
+#hud[data-interior=true] .minimap-foot .map-neutral,
+#hud[data-interior=true] .minimap-foot .map-hostile { display:none; }
+@media(max-width:480px) {
+  #hud.survivor-hud .hud-minimap.expanded { width:min(250px,calc(100vw - 18px));height:207px; }
+  #hud.survivor-hud .hud-minimap.expanded #minimap { height:166px; }
+}
 #hud.survivor-hud .minimap-foot { color: #ffd3c5; padding-inline: 8px; }
 #hud.survivor-hud .minimap-foot span { color: var(--ui-amber); }
 #hud.survivor-hud .minimap-foot .map-neutral { color: #a5d9a0; }
@@ -590,7 +598,7 @@ kbd {
 }
 #hud[data-village=true] .village-hud-strip strong { color:#fff0bc;font-size:.82rem; }
 #hud[data-village=true] .village-hud-strip b { color:#e5e8aa }
-#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail,
+#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail button:not(#hud-map-button),
 #hud[data-village=true] .hud-bottom,#hud[data-village=true] .hud-timer,
 #hud[data-village=true] #boss-health { display:none }
 #hud[data-village=true] .hud-profile { opacity:.92 }
@@ -609,7 +617,7 @@ kbd {
  #hud[data-village=true] .hud-profile { display:none }
  #hud[data-village=true] .village-hud-strip { transform:none;left:7px;gap:5px;flex-wrap:wrap; }
  #hud[data-village=true] .village-hud-strip strong { width:100%; }
- #hud[data-village=true] .hud-minimap { display:none }
+ #hud[data-village=true] .hud-minimap:not(.expanded) { display:none }
  #app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:79px }
 }
 
@@ -634,7 +642,6 @@ kbd {
   #hud[data-village=true] .village-hud-strip {max-width:calc(100% - 162px)}
 }
 
-#hud[data-interior=true] .hud-minimap,
 #hud[data-interior=true] .village-hud-strip span { display:none }
 #hud[data-interior=true] .village-hud-strip strong { font-size:.84rem;white-space:normal }
 #hud .interior-exit {
