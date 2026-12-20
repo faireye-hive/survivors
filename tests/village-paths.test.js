@@ -19,14 +19,14 @@ test('irregular cobbles conform per vertex to the sloping ground, with upward fa
     }
     assert.ok(low>1000,'the plaza has paved ground');
     assert.ok(high>100,'the approach has cobbles at lookout elevation');
-    assert.ok(position.count/3<5000,'paths do not need box side walls');
+    assert.ok(position.count/3<5600,'paths do not need box side walls');
   }finally{
     scenery.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
   }
 });
 
 test('the warm shoulder reaches the workshop, plaza, both gates, Prado and the Mirante ramp',()=>{
-  for(const [x,z] of [[-6.58,-1.80],[0,0],[1.5,7.55],[11,.10],[17.7,.12],[14.17,3.35],[12.65,-2.8],[11.49,-7.35],[9.65,-7.60],[7.60,-9.35],[6.15,-7.18]])
+  for(const [x,z] of [[-6.58,-1.80],[0,0],[1.5,7.55],[11,.10],[17.7,.12],[14.17,3.35],[12.65,-2.8],[11.49,-7.35],[9.65,-7.60],[7.60,-9.35],[6.15,-7.18],[-12.5,.62],[-14.25,.52]])
     assert.ok(villagePathCoverage(x,z)>.8,`missing dirt shoulder at ${x}, ${z}`);
   assert.equal(villagePathCoverage(-7.15,4.74),0,'the farm terrace is not paved over');
   assert.equal(villagePathCoverage(24,22),0,'the approach does not extend to distant woods');

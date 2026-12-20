@@ -1,14 +1,17 @@
+import {isAdventure} from '../data/territories.js';
+import {canAutoTarget,recordTerritoryDefeat} from './TerritorialEnemies.js';
 import { WEAPONS } from '../data/weapons.js';
 import { distanceSquared, normalize } from '../core/math.js';
 import {creditGold} from '../storage/Profile.js';
 function nearest(g,radius=720){
   let result=null,best=radius*radius;
-  for(const e of g.enemies)if(e.hp>0){
+  for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)){
     const d=distanceSquared(e,g.player);if(d<best){best=d;result=e;}
   }return result;
 }
 export function defeatEnemy(g,e){
   if(e.rewarded)return;e.rewarded=true;
+  recordTerritoryDefeat(g,e);
   g.kills++;g.drops.push({x:e.x,y:e.y,kind:'xp',value:e.xp,life:80});
   const reward=e.boss?35:e.miniBoss?18:e.elite?7:3;
   creditGold(reward);g.addText('🪙 +'+reward,e.x,e.y-e.radius*2-12,'#ffe3a1');
@@ -52,14 +55,14 @@ function fire(g,w){
     const r=96+lv*10;
     g.effects.push({kind:'slash',x:p.x,y:p.y-22,angle,radius:r,life:.23,duration:.23});
     g.audio.play('slash');
-    for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius){
+    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius){
       const a=Math.atan2(e.y-p.y,e.x-p.x),diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
       if(Math.abs(diff)<1.03)hurt(g,e,WEAPONS.blade.damage*(1+(lv-1)*.5));
     }
   }else if(w.id==='aura'){
     const r=92+lv*11;
     g.effects.push({kind:'aura',x:p.x,y:p.y,radius:r,life:.38,duration:.38});
-    for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius)hurt(g,e,WEAPONS.aura.damage*(1+(lv-1)*.55));
+    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius)hurt(g,e,WEAPONS.aura.damage*(1+(lv-1)*.55));
     g.audio.play('bolt');
   }else{
     const target=nearest(g);if(target)shoot(g,w.id,lv,target);
@@ -72,7 +75,10 @@ export function updateCombat(g,dt){
   for(const w of g.weapons){
     w.cooldown-=dt;
     if(w.cooldown<=0){
-      if((w.id==='bolt'||w.id==='dagger')&&!nearest(g)){w.cooldown=.14;continue;}
+      const range=w.id==='blade'?96+w.level*10:w.id==='aura'?92+w.level*11:720;
+      if((isAdventure(g)&&!g.enemies.some(e=>e.hp>0&&canAutoTarget(g,e)&&
+        distanceSquared(e,g.player)<(range+(range===720?0:e.radius))**2))||
+        ((w.id==='bolt'||w.id==='dagger')&&!nearest(g))){w.cooldown=.14;continue;}
       fire(g,w);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);
     }
   }
@@ -80,7 +86,7 @@ export function updateCombat(g,dt){
     pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;
     for(const e of g.enemies){
       if(pr.life<=0)break;
-      if(e.hp<=0||pr.hitIds.has(e.id))continue;
+      if(e.hp<=0||!canAutoTarget(g,e)||pr.hitIds.has(e.id))continue;
       if((e.x-pr.x)**2+(e.y-pr.y)**2<(e.radius+pr.radius)**2){
         pr.hitIds.add(e.id);hurt(g,e,pr.damage);
         if(pr.pierce<=0)pr.life=0;else pr.pierce--;

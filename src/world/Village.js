@@ -1,6 +1,6 @@
 import {FARM_FIELDS,FARM_ENTRY,FARM_PADDOCK,inFarmland} from './Farmland.js';
 // Gameplay coordinates, not render units. Used by scenery, player and enemies.
-export const VILLAGE_BASE=Object.freeze({left:-550,right:550,top:-350,bottom:350});
+export const VILLAGE_BASE=Object.freeze({left:-825,right:550,top:-425,bottom:350});
 export const VILLAGE_PLOTS=Object.freeze({
   ...Object.fromEntries(FARM_FIELDS.map(field=>[field.id,field])),
   'plot-5':{x:705,y:180,width:4.2,depth:2.8},

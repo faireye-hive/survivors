@@ -1,3 +1,4 @@
+import {RIVER} from '../../../world/ValleyRiver.js';
 import * as T from 'three';
 import {TRAIL_WATERS,TRAIL_PITS} from '../../../world/ValleyTrails.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
@@ -16,6 +17,7 @@ const owned=(mesh,ownsMaterial=true)=>{
 export function addTrailCutMask(mat,active=true){
   mat.userData.valleyActive=active;
   const openings=[...TRAIL_PITS,...TRAIL_WATERS];
+  const f=n=>Number(n).toFixed(5);
   mat.onBeforeCompile=shader=>{
     shader.uniforms.valleyEnabled={value:0};mat.userData.valleyEnabled=shader.uniforms.valleyEnabled;
     shader.uniforms.valleyContours={value:openings.map(f=>new T.Vector4(f.x,f.z,f.rx,f.rz))};
@@ -27,6 +29,13 @@ export function addTrailCutMask(mat,active=true){
       uniform vec4 valleyContours[${openings.length}];
       uniform vec2 valleySpin[${openings.length}];\n`+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
+      if(valleyEnabled>.5 && valleyXZ.x>24. && valleyXZ.x<40. &&
+        valleyXZ.y>${f(RIVER.start)} && valleyXZ.y<${f(RIVER.end)}){
+        float offset=valleyXZ.x-(${f(RIVER.axis)}+${f(RIVER.curve)}*sin(valleyXZ.y*${f(RIVER.frequency)}));
+        float taper=smoothstep(0.,${f(RIVER.taper)},min(valleyXZ.y - (${f(RIVER.start)}), ${f(RIVER.end)} - valleyXZ.y));
+        float cove=offset>0.?${f(RIVER.coveWidth)}*(1.-smoothstep(0.,${f(RIVER.coveRadius)},abs(valleyXZ.y-${f(RIVER.coveAt)}))):0.;
+        if(abs(offset)<taper*(${f(RIVER.waterHalf+RIVER.shoulder-.075)}+cove)) discard;
+      }
       if(valleyEnabled>.5 && valleyXZ.x>-33. && valleyXZ.x<51. && valleyXZ.y>4. && valleyXZ.y<51.)for(int i=0;i<${openings.length};i++){
         vec2 p=valleyXZ-valleyContours[i].xy;
         vec2 a=valleySpin[i];

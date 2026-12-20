@@ -1,3 +1,4 @@
+import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
 import { villageElevation } from '../../world/VillageElevation.js';
 
@@ -291,29 +292,38 @@ function well(stamp,x,z){
   stamp('prism',x,.56,z,.225,.19,.225,WOOD);
   roof(stamp,x,z,1.59,.79,1.63,.32);
 }
-const paths=[
+export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
   {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
   {width:.69,points:[[.55,-.44],[1.9,-1.24],[2.77,-2.67],[2.55,-3.93]]},
   {width:.72,points:[[-.9,.44],[-1.30,2.05],[-1.38,4.24],[-1.36,5.42],[.62,5.17]]},
   {width:.97,points:[[.72,.09],[1.41,1.55],[1.63,3.62],[1.59,5.6],[1.49,7.96]]},
   {width:1.02,points:[[1.18,-.25],[3.62,.01],[6.36,.22],[8.82,.03],[11.9,.10],[15.90,.13],[18.12,.12],[21.37,.02]]},
+  // New public courtyard west of the original workshop and market.
+  {width:.77,points:[[-4.85,-.63],[-7.88,-.47],[-10.26,.27],[-12.48,.62],[-14.25,.52]]},
   // Beyond the eastern gate, a narrower route follows the grade to the lookout.
   {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
   {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
   // Access from inside once the early north wall moves, even without Prado.
   {width:.52,outer:true,points:[[5.66,.13],[6.1,-2.35],[5.92,-4.76],[6.15,-7.18],[7,-9.25]]}
 ];
-function paving(x,z){
+function measurePaving(x,z,urbanOnly=false){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
-  let d=(Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77;
+  let d=Math.min((Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77,
+    (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35);
   let outer=false;
-  for(const {width,points,outer:routeOuter} of paths)for(let i=1;i<points.length;i++){
+  for(const {width,points,outer:routeOuter} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
+    if(urbanOnly&&routeOuter)continue;
     const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
     const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
     const next=Math.hypot(x-ax-t*dx,z-az-t*dz)-width;
     if(next<d){d=next;outer=Boolean(routeOuter);}
   }
+  return [d,outer];
+}
+export const villageStreetDistance=(x,z)=>measurePaving(x,z,true)[0];
+function paving(x,z){
+  const [d,outer]=measurePaving(x,z);
   return [d+.10*Math.sin(x*2.95+z*.97)+.06*Math.cos(z*5.1-x*.82),outer];
 }
 export function villagePathCoverage(x,z){
@@ -326,7 +336,7 @@ const GRAVEL=['#a18b71','#ae977c','#987d66','#b39a7e'];
 function plaza(surface){
   const stride=.425;
   const hex=[[-.96,-.48],[-.37,-.98],[.74,-.80],[1,.36],[.38,.98],[-.69,.76]];
-  for(let row=0;row<44;row++)for(let col=0;col<73;col++){
+  for(let row=0;row<44;row++)for(let col=-20;col<73;col++){
     const i=row*79+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
     const [d,outer]=paving(x,z);
@@ -343,12 +353,14 @@ function plaza(surface){
   }
 }
 function flowers(stamp,x,z,i){
+  if(onGardenCurb(x,z))return;
   const tone=pick(['#eee0a0','#ebc65e','#c7a0bd','#ecd8ae','#afa6d1'],i,2);
-  stamp('rock',x,0.063,z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
+  stamp('rock',x,.063+villageGardenRise(x,z),z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
   for(let k=0;k<3;k++){
     const xx=x+(rnd(i+k,8)-.5)*.24,zz=z+(rnd(i+k,11)-.5)*.19,h=.14+rnd(i+k,9)*.087;
-    stamp('box',xx,h*.49,zz,.014,h,.018,'#77894a');
-    stamp('rock',xx,h,zz,.062,.051,.07,tone);
+    const rise=villageGardenRise(xx,zz);
+    stamp('box',xx,rise+h*.49,zz,.014,h,.018,'#77894a');
+    stamp('rock',xx,rise+h,zz,.062,.051,.07,tone);
   }
 }
 
@@ -357,8 +369,23 @@ export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
   const {stamp,surface,compile}=painter();
   plaza(surface);
-  villageWorkshop(stamp,-6.30,-5.12);
-  lodge(stamp,2.37,-5.13,3.16,2.41,2.0);
+  for(const z of [-.55,1.61]){
+    const x=-13.95,front=z<0?-1:1;
+    const y=Math.max(...[-.78,0,.78].flatMap(dx=>[-.19,.19].map(dz=>villageElevation(x+dx,z+dz))));
+    for(const dx of [-.64,.64]){
+      const base=villageElevation(x+dx,z)-.04,top=y+.306;
+      stamp('box',x+dx,(base+top)*.5,z,.19,top-base,.34,'#8c7d72');
+    }
+    for(const dz of [-.135,0,.135])stamp('box',x,y+.306,z+dz,1.63,.083,.122,WOOD);
+    for(const dx of [-.67,.67])stamp('box',x+dx,y+.41,z+.178*front,.07,.32,.07,FRAME);
+    stamp('box',x,y+.547,z+.178*front,1.65,.106,.054,WOOD);
+  }
+  const foundation=(x,z)=>{
+    const rise=villageGardenRise(x,z);
+    return (kind,x,y,z,...args)=>stamp(kind,x,y+rise,z,...args);
+  };
+  villageWorkshop(foundation(-6.30,-5.12),-6.30,-5.12);
+  lodge(foundation(2.37,-5.13),2.37,-5.13,3.16,2.41,2.0);
   booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
   booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
   well(stamp,-.82,.12);

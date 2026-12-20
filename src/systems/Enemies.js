@@ -1,3 +1,5 @@
+import {isAdventure} from '../data/territories.js';
+import {populateTerritories,updateTerritoryIntent,moveTerritorialEnemy,isEngaged} from './TerritorialEnemies.js';
 import {onVolcanicTrail,crossesVolcano,keepEnemyOffVolcano} from '../world/Volcano.js';
 import {nearVillageFrontier} from '../world/Village.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -26,7 +28,7 @@ export function spawnEnemy(g,type=randomEnemyType(g.elapsed),options={}){
   const spec=ENEMIES[type];
   if(!spec||g.enemies.length>=MAX_ENEMIES)return null;
   const angle=options.angle??Math.random()*Math.PI*2;
-  const threat=threatAt(g.elapsed);
+  const threat=threatAt(isAdventure(g)?0:g.elapsed);
   const pressure=levelHordePressure(g.player.level,threat.pack,threat.interval);
   const radius=options.radius??(Math.max(190,Math.max(g.width,g.height)*
     pressure.radiusFactor+100));
@@ -107,7 +109,7 @@ export function triggerEncounters(g,admit){
  */
 export function spawnLevelMilestone(g,level){
   const milestone=milestoneForLevel(level);
-  if(!milestone)return null;
+  if(!milestone||isAdventure(g))return null; // adventure bosses wait at their own lairs
   g.levelMilestones??=new Set();
   if(g.levelMilestones.has(level))return null;
   if(g.enemies.length>=MAX_ENEMIES){
@@ -196,30 +198,30 @@ export function updateHazards(g,dt){
 }
 
 export function updateEnemies(g,dt){
-  const p=g.player,volcanic=onVolcanicTrail(g,p),protectedPlayer=insideFortress(g,p)||volcanic,rects=fortressRects(g),counts=perimeterCounts(g,rects);
-  const allowHordes=!protectedPlayer&&!nearVillageFrontier(g,p);
-  const admit=e=>{
-    const index=perimeterIndex(rects,e);
-    if(index===-1||e.boss||e.miniBoss)return true;
-    if(counts[index]>=PERIMETER_LIMIT)return false;
-    counts[index]++;return true;
-  };
-  if(allowHordes)g.spawnTimer-=dt;
-  const threat=threatAt(g.elapsed);
-  const pressure=levelHordePressure(g.player.level,threat.pack,threat.interval);
-  if(allowHordes&&g.spawnTimer<=0){
-    g.spawnTimer=pressure.interval;
-    // Add one monster per hero level, on top of the existing time stages.
-    // Distribute packs around the player so running in one direction
-    // doesn't make the entire horde trivially avoidable.
-    const start=Math.random()*Math.PI*2;
-    for(let i=0;i<pressure.pack&&g.enemies.length<MAX_ENEMIES;i++)
-      spawnEnemy(g,undefined,{
-        angle:start+(i/pressure.pack)*Math.PI*2,admit
-      });
+  const p=g.player,volcanic=onVolcanicTrail(g,p),protectedPlayer=insideFortress(g,p)||volcanic;
+  const adventure=isAdventure(g),rects=adventure?[]:fortressRects(g),counts=adventure?[]:perimeterCounts(g,rects);
+  if(adventure)populateTerritories(g,spawnEnemy);
+  else{
+    const allowHordes=!protectedPlayer&&!nearVillageFrontier(g,p);
+    const admit=e=>{
+      const index=perimeterIndex(rects,e);
+      if(index===-1||e.boss||e.miniBoss)return true;
+      if(counts[index]>=PERIMETER_LIMIT)return false;
+      counts[index]++;return true;
+    };
+    if(allowHordes){
+      g.spawnTimer-=dt;
+      if(g.spawnTimer<=0){
+        const threat=threatAt(g.elapsed),pressure=levelHordePressure(p.level,threat.pack,threat.interval);
+        g.spawnTimer=pressure.interval;
+        const start=Math.random()*Math.PI*2;
+        for(let i=0;i<pressure.pack&&g.enemies.length<MAX_ENEMIES;i++)
+          spawnEnemy(g,undefined,{angle:start+(i/pressure.pack)*Math.PI*2,admit});
+      }
+      triggerEncounters(g,admit);
+    }
+    updatePatrolSpawns(g,dt,rects,counts,(type,position)=>spawnEnemy(g,type,{position}));
   }
-  if(allowHordes)triggerEncounters(g,admit);
-  updatePatrolSpawns(g,dt,rects,counts,(type,position)=>spawnEnemy(g,type,{position}));
   // Bosses are now triggered by levels 5, 10, 15, ... — not timers.
 
   for(const e of g.enemies){
@@ -227,7 +229,10 @@ export function updateEnemies(g,dt){
     excludeEnemyFromFortresses(g,e);
     const dx=p.x-e.x,dy=p.y-e.y,dist=Math.hypot(dx,dy)||1;
     const forward=dist>0?e.speed/dist:0;
-    if(e.patrol){
+    const engaged=!adventure||updateTerritoryIntent(g,e,dt,protectedPlayer);
+    if(!engaged){
+      e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;
+    }else if(e.patrol){
       steerPatrol(g,e,dt,rects);
     }else if(protectedPlayer){
       e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;
@@ -273,9 +278,10 @@ export function updateEnemies(g,dt){
         }
       }
     }
-    moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from)||keepEnemyOffVolcano(g,enemy));
+    if(adventure)moveTerritorialEnemy(g,e,dt);
+    else moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from)||keepEnemyOffVolcano(g,enemy));
 
-    if(e.type==='spore'&&!e.patrol){
+    if(e.type==='spore'&&!e.patrol&&engaged){
       e.sporeTimer-=dt;
       if(e.sporeTimer<=0&&dist<290&&!protectedPlayer&&(g.hazards?.length||0)<MAX_HAZARDS){
         g.hazards??=[];
@@ -287,7 +293,7 @@ export function updateEnemies(g,dt){
       }
     }
     if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
-    if(!e.retired&&!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
+    if(!e.retired&&engaged&&!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
       const damage=Math.max(1,e.damage-p.armor);
       p.hp=Math.max(0,p.hp-damage);p.inv=.7;
       g.addText('-'+damage,p.x,p.y-55,'#ff8a9b');
@@ -296,6 +302,11 @@ export function updateEnemies(g,dt){
     }
   }
   if(g.state!=='playing')return;
+  if(adventure){
+    const engagedIds=new Set(g.enemies.filter(isEngaged).map(e=>e.id));
+    g.hazards=(g.hazards??[]).filter(h=>engagedIds.has(h.source));
+    g.enemyShots=(g.enemyShots??[]).filter(s=>engagedIds.has(s.owner));
+  }
   updateHazards(g,dt);
   if(g.state!=='playing')return;
   updateEnemyShots(g,dt);
@@ -305,5 +316,5 @@ export function updateEnemies(g,dt){
     if(g.eventBanner.remaining<=0)g.eventBanner=null;
   }
   const limit=(Math.max(g.width,g.height)*1.8+600)**2;
-  g.enemies=g.enemies.filter(e=>!e.retired&&e.hp>0&&(e.boss||e.miniBoss||distanceSquared(e,p)<limit));
+  g.enemies=g.enemies.filter(e=>!e.retired&&e.hp>0&&(adventure||e.boss||e.miniBoss||distanceSquared(e,p)<limit));
 }

@@ -49,8 +49,8 @@ export function moveInRoom(room,dx,dy,radius=14){
     clamp(p.y+dy,b.top*u+radius,b.bottom*u-radius),room.obstacles,radius);
 }
 // Solid volumes of the two enterable buildings, excluding the open porches.
-const FACADES=[
+export const VILLAGE_FACADES=Object.freeze([
   {left:39.5,right:197.5,top:-316.75,bottom:-196.25},
   {left:-413.75,right:-216.25,top:-321,bottom:-191}
-];
-export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,FACADES,radius);
+].map(Object.freeze));
+export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,VILLAGE_FACADES,radius);

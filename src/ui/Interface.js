@@ -1,8 +1,6 @@
-import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
-import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
+import {VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
-import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
 import {inFarmland} from "../world/Farmland.js";
 import {CAVE_NAMES} from '../world/Cave.js';
 import {SEWER_ID} from '../world/Sewer.js';
@@ -14,7 +12,9 @@ import { formatTime } from '../core/math.js';
 import { getProfile,calculateRunGold,buyPermanentUpgrade } from '../storage/Profile.js';
 import {renderShopGrid} from './MetaShop.js';
 import {createUpgradeIcon} from './UpgradeIcons.js';
-import { hudStats, minimapMarkers, MINIMAP_RADIUS } from './HudData.js';
+import {hudStats} from './HudData.js';
+import {paintMinimap} from './WorldMinimap.js';
+import {mapActor,mapYaw} from './MapProjection.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
 import {nearVillageFrontier} from '../world/Village.js';
 import {insideFortress} from '../world/FortressBounds.js';
@@ -30,7 +30,7 @@ export class Interface {
       'bottom-hp','bottom-armor','bottom-might','bottom-speed',
       'xp-fill','xp-label','time-label','kills-label','weapon-list','upgrade-options','level-up-number',
       'end-kicker','end-title','end-description','end-time','end-kills','end-level',
-      'sound-toggle','camera-toggle','camera-controls','minimap','minimap-panel','hud-map-button','hud-info',
+      'sound-toggle','camera-toggle','camera-controls','minimap','minimap-name','minimap-position','minimap-panel','hud-map-button','hud-info',
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
@@ -115,8 +115,8 @@ export class Interface {
       this.miniExpanded=!this.miniExpanded;
       this.el['minimap-panel'].classList.toggle('expanded',this.miniExpanded);
       this.el['hud-map-button'].setAttribute('aria-pressed',String(this.miniExpanded));
-      this.el['hud-map-button'].title=this.miniExpanded?'Reduzir o minimapa':'Ampliar o minimapa';
-      this.renderMinimap(game);
+      this.el['hud-map-button'].title=this.miniExpanded?'Reduzir o mapa':'Ampliar o mapa';
+      this.renderMinimap(game,true);
     });
     this.showMenu();
   }
@@ -328,92 +328,45 @@ export class Interface {
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
       add('p','Roda do mouse: aproximar ou afastar a câmera 3D.');
-      add('p','As habilidades atacam automaticamente quando estão prontas. Não há botão de ataque.');
+      add('p','As armas só atacam automaticamente quando uma criatura agressiva entra em combate. As neutras não atacam nem são alvejadas.');
       add('p','Pegue os cristais de experiência. Ao subir de nível, escolha uma melhoria.');
-      add('p','A partir de 01:00 surgem Esporões que criam áreas tóxicas no chão: saia dos círculos antes de eles ativarem.');
+      add('p','Limos, morcegos e esporões ficam perto de seus abrigos. Esqueletos, aranhas e espectros podem atacar de perto, mas voltam ao território quando você se afasta.');
       add('p','Cada monstro derrotado rende ouro na hora. Alguns deixam madeira ou pedra; explore bosques para cortar madeira e ruínas para minerar pedra.');
       add('p','Caminhe até um canteiro dentro da fortaleza e aperte E para entregar materiais. As obras avançam enquanto a expedição está ativa, mesmo quando você está explorando longe da base.');
       add('p','Lenhadores e mineradores produzem recursos offline, até 24 horas por retorno. Torres, muralhas e sentinelas defendem a fortaleza contra incursões enquanto o jogo está aberto.');
       add('p','A fortaleza pode sofrer danos se as defesas forem insuficientes. Volte ao núcleo da base e aperte E para reparar por 5 madeira e 5 pedra; uma base violada deixa de produzir.');
       add('p','A passagem para a próxima região fica no portão ao lado da fortaleza. Reforce as defesas, reúna os recursos pedidos e aperte E no portão para pagar e avançar.');
-      add('p','Aranhas avançam em zigue-zague. Derrote inimigos de elite dourados para coletar relíquias que aumentam seu dano.');
-      add('p','A ameaça cresce com o tempo e com o nível do herói. Nível 5, 15, 25: miniboss gigante. Nível 10, 20, 30: chefe principal com projéteis circulares e vida no topo.');
+      add('p','Aranhas avançam em zigue-zague. Chefes e minibosses deixam relíquias que aumentam seu dano.');
+      add('p','Não há ondas por tempo. Os chefes esperam em seus covis: o Caçador na Pedreira do Norte a partir do nível 5 e o Soberano além da Cidade Afundada a partir do nível 10.');
       add('p','Os chefes anunciam suas investidas e ataques de área; sobreviva, derrote-os e ganhe XP e ouro bônus.');
       add('p','Na evolução, escolha pelo ícone e pelo ganho curto em destaque. Cada arma e atributo possui símbolo próprio.');
       add('p','O ouro dos monstros é guardado imediatamente, mesmo se você for derrotado. Ao fim de cada expedição também há uma recompensa adicional.');
-      add('p','Esc ou P: pausar. O minimapa exibe inimigos próximos e a sua posição.');
+      add('p','Esc ou P: pausar. No minimapa, a seta marca sua posição e a direção para onde você olha. Abra Mapa para ver sua localização entre ruas, portões e pontos de referência.');
     }
   }
-  renderMinimap(game){
-    const ctx=this.miniCtx;if(!ctx)return;
-    const canvas=this.el.minimap,w=canvas.width,h=canvas.height;
-    const r=MINIMAP_RADIUS,p=game.player;
-    ctx.clearRect(0,0,w,h);
-    const step=14;
-    const tones={sanctuary:'#225548',meadow:'#1e4b3b',grove:'#173b33',
-      blight:'#34384c',ruins:'#44473d'};
-    // A tiny overview sampled from the same deterministic world as gameplay.
-    for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
-      const worldX=p.x+(x/w-.5)*2*r;
-      const worldY=p.y+(y/h-.5)*2*r;
-      const tileX=Math.floor(worldX/96),tileY=Math.floor(worldY/96);
-      const kind=game.world.biomeAt(tileX,tileY);
-      const ash=game.villageActive&&volcanicDistance(worldX/VOLCANO_UNIT,worldY/VOLCANO_UNIT)<VOLCANO.mantle;
-      ctx.fillStyle=ash?'#573f37':tones[kind]||'#1a453b';
-      ctx.fillRect(x,y,step+1,step+1);
-    }
-    ctx.strokeStyle='#b6c98d38';ctx.lineWidth=.75;
-    for(let x=0;x<=w;x+=w/4){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-    for(let y=0;y<=h;y+=h/4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    const markers=minimapMarkers(game,r);
-    const toScreen=(m)=>({x:w*(.5+m.x*.5),y:h*(.5+m.y*.5)});
-    if(markers.sanctuary){
-      const q=toScreen(markers.sanctuary);
-      ctx.strokeStyle='#d3b780';ctx.lineWidth=1.2;
-      ctx.beginPath();ctx.arc(q.x,q.y,6,0,Math.PI*2);ctx.stroke();
-    }
-    if(game.villageActive&&!game.interior){
-      const climbing=onVolcanicTrail(game,p),goal=climbing?VOLCANO:VOLCANO_ENTRANCE;
-      const dx=(goal.x*VOLCANO_UNIT-p.x)/r,dy=(goal.z*VOLCANO_UNIT-p.y)/r,k=Math.max(1,Math.abs(dx)/.82,Math.abs(dy)/.82);
-      const q=toScreen({x:dx/k,y:dy/k});
-      if(Math.hypot(dx,dy)>.15){
-        ctx.fillStyle='#ffb679';ctx.beginPath();ctx.moveTo(q.x,q.y-5.5);ctx.lineTo(q.x+4.4,q.y);
-        ctx.lineTo(q.x,q.y+5.5);ctx.lineTo(q.x-4.4,q.y);ctx.closePath();ctx.fill();
-      }
-    }
-    if(game.villageActive&&!game.interior){
-      for(const hazard of [...TRAIL_WATERS,...TRAIL_PITS]){
-        const x=(hazard.x*50-p.x)/r,y=(hazard.z*50-p.y)/r;
-        if(Math.hypot(x,y)>.98)continue;
-        const q=toScreen({x,y}),pool=hazard.kind==='pool';
-        ctx.beginPath();ctx.ellipse(q.x,q.y,Math.max(1,hazard.rx*25*w/r),Math.max(1,hazard.rz*25*h/r),hazard.angle,0,Math.PI*2);
-        ctx.fillStyle=pool?'#61b4a6aa':'#1c2023';ctx.strokeStyle=pool?'#92d4c2':'#bb8a68';ctx.lineWidth=1;
-        ctx.fill();ctx.stroke();
-      }
-    }
-    if(game.villageActive&&!game.interior)for(const site of Object.values(VALLEY_SITES)){
-      const x=(site.x-p.x)/r,y=(site.y-p.y)/r;
-      if(Math.hypot(x,y)>1)continue;
-      const q=toScreen({x,y});ctx.fillStyle='#ffe0ae';ctx.strokeStyle='#594328';ctx.lineWidth=1;
-      ctx.fillRect(q.x-2.7,q.y-2.7,5.4,5.4);ctx.strokeRect(q.x-2.7,q.y-2.7,5.4,5.4);
-    }
-    for(const m of markers.drops){
-      const q=toScreen(m);
-      ctx.fillStyle=m.relic?'#ffe09a':m.heal?'#9bf0b0':'#d2d697';
-      const size=m.relic?4.1:2.4;
-      ctx.fillRect(q.x-size/2,q.y-size/2,size,size);
-    }
-    for(const m of markers.enemies){
-      const q=toScreen(m);
-      ctx.fillStyle=m.boss?'#ffe0a2':m.miniBoss?'#85e2d9':'#ef777a';
-      ctx.beginPath();ctx.arc(q.x,q.y,m.boss?4.1:m.miniBoss?3.2:2,0,Math.PI*2);ctx.fill();
-      if(m.boss){ctx.strokeStyle='#ffcc87';ctx.stroke();}
-    }
-    ctx.save();ctx.translate(w/2,h/2);
-    ctx.fillStyle='#ffe1a0';ctx.strokeStyle='#2a2922';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,6);ctx.lineTo(0,3);
-    ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.restore();
+  renderMinimap(game,force=false){
+    const ctx=this.miniCtx,canvas=this.el.minimap;
+    if(!ctx)return;
+    const now=performance.now(),w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const actor=mapActor(game),yaw=mapYaw(game,actor);
+    const state=[game.interior?.id,actor.x,actor.y,yaw,w,h,this.miniExpanded,
+      game.farm?.plots?.filter(p=>!p.locked).length,Boolean(game.valley?.[game.interior?.id])].join(':');
+    if(!force&&(now-(this.lastMapAt??0)<31||
+      state===this.lastMapState&&now-(this.lastMapAt??0)<150))return;
+    this.lastMapAt=now;this.lastMapState=state;
+    const dpi=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpi),ph=Math.round(h*dpi);
+    if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+    ctx.setTransform(pw/w,0,0,ph/h,0,0);
+    const view=paintMinimap(ctx,w,h,game,Boolean(this.miniExpanded));
+    canvas.dataset.mapMode=view.mode;
+    const name=this.el['minimap-name'],pos=this.el['minimap-position'];
+    if(name.textContent!==view.name)name.textContent=view.name;
+    const x=(actor.x/50).toFixed(1),z=(actor.y/50).toFixed(1);
+    const coordinates=`${x} · ${z} m`.replaceAll('.',',');
+    if(pos.textContent!==coordinates)pos.textContent=coordinates;
+    const label=`Posição no mapa ${view.name}: X ${x} metros, Z ${z} metros`;
+    if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
   }
   update(game,force=false){
     const now=performance.now();
@@ -491,7 +444,7 @@ export class Interface {
       bonusGold:game.bonusGold||0
     }).toLocaleString('pt-BR');
     this.el['kills-label'].textContent=game.kills;
-    const mainBoss=game.enemies.find(e=>e.boss&&e.hp>0);
+    const mainBoss=!room&&game.enemies.find(e=>e.boss&&e.hp>0&&(!e.territory||e.territory.state==='chase'));
     this.el['boss-health'].hidden=!mainBoss;
     if(mainBoss){
       const hp=Math.max(0,Math.ceil(mainBoss.hp));
@@ -524,7 +477,7 @@ export class Interface {
       chip.title=w.name+' · nível '+w.level+' · ativação automática';
       chip.setAttribute('aria-label',chip.title);
     });
-    this.renderMinimap(game);
+    this.renderMinimap(game,force);
     if(this.currentPanel==='records'&&force)this.renderInfo();
   }
 }

@@ -49,7 +49,6 @@ function volcanoTerrain(){
 }
 function climb(){
   const xyz=[],rgb=[],steps=262,width=7;
-  const tone=[0x997b5e,0x887163,0xa68b69,0x8e735a];
   const point=(t,j)=>{
     const lateral=(j/(width-1)-.5)*2*(V.trailHalf-.09) + .03*Math.sin(t*141+j*.73);
     const {x,z}=volcanoTrail(t,lateral);
@@ -58,15 +57,16 @@ function climb(){
   for(let i=0;i<steps;i++)for(let j=0;j<width-1;j++){
     const a=point(i/steps,j),b=point((i+1)/steps,j),c=point((i+1)/steps,j+1),d=point(i/steps,j+1);
     const edge=Math.abs((j+.5)/(width-1)-.5);
-    col.set(tone[(Math.floor(i/5)+(j>2?1:0))%4]);
-    col.lerp(scratch.set(0x705743),clamp((edge-.26)*2.7));
-    col.multiplyScalar(.88+random(i*31+j)*.18);
+    col.set(0xad8966);
+    const weather=.18+.11*Math.sin(i*.059)+.047*Math.sin(i*.21+j*.59);
+    col.lerp(scratch.set(0x735643),clamp(weather+Math.max(0,edge-.17)*1.9));
+    col.multiplyScalar(.94+random(i*31+j)*.12);
     for(const p of [a,d,b,b,d,c]){xyz.push(...p);rgb.push(col.r,col.g,col.b);}
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
   const path=mark(new T.Mesh(g,new T.MeshStandardMaterial({roughness:1,vertexColors:true,side:T.DoubleSide})));
-  path.receiveShadow=true;path.name='Caminho de cinza até a cratera';return path;
+  path.receiveShadow=true;path.name='Estrada de cinza até a cratera';return path;
 }
 function decorations(){
   const stock=[new T.IcosahedronGeometry(1,0),new T.CylinderGeometry(.28,1,1,5),new T.BoxGeometry(1,1,1)];
@@ -82,12 +82,12 @@ function decorations(){
   }
   for(let i=0;i<145;i++){
     const a=random(i*79+7)*TAU,r=12.6+random(i*39+41)*18.2,x=V.x+r*Math.cos(a),z=V.z+r*Math.sin(a);
-    if(trailDistance(x,z)<2.4)continue;
     const h=.20+random(i*7)**2*(r<22?2.45:1.30),w=.33+random(i*13)*1.30;
+    if(trailDistance(x,z)<V.trailHalf+w+.15)continue;
     put(solid,i%6===0?1:0,bands[i%bands.length],x,volcanoRock(x,z)+h*.03,z,w,h,w*.76,a,.22*(random(i+4)-.5));
   }
   for(let i=1;i<13;i++){
-    const t=i/13,offset=i%2===0?1.89:-1.93,{x,z}=volcanoTrail(t,offset),y=volcanoRock(x,z);
+    const t=i/13,offset=(i%2===0?1:-1)*(V.trailHalf+.40),{x,z}=volcanoTrail(t,offset),y=volcanoRock(x,z);
     put(solid,1,0x574744,x,y+.21,z,.51,.51,.50,random(i)*TAU);
     put(solid,2,0x433236,x,y+.58,z,.118,.70,.113,.3);
     put(hot,2,0xffa155,x,y+.98,z,.149,.167,.143,.3);
@@ -95,12 +95,12 @@ function decorations(){
   }
   // A pair of basalt cairns marks the start of the route without a menu.
   for(const side of [-1,1]){
-    const {x,z}=volcanoTrail(0,side*2.03);
+    const {x,z}=volcanoTrail(0,side*(V.trailHalf+.72));
     for(let j=0;j<4;j++){
       const scale=.89-.15*j;
-      put(solid,0,bands[j],x+.08*Math.cos(j*2.1),j*.33+.18,z,scale,.32,scale*1.06,j*.71,.12*j);
+      put(solid,0,bands[j],x+.08*Math.cos(j*2.1),volcanoRock(x,z)+j*.33+.18,z,scale,.32,scale*1.06,j*.71,.12*j);
     }
-    put(hot,2,0xf1ab61,x,1.42,z,.18,.2,.17,side);
+    put(hot,2,0xf1ab61,x,volcanoRock(x,z)+1.42,z,.18,.2,.17,side);
   }
   geometry.forEach(g=>g.dispose());
   function finish(list,name,material){

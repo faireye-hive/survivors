@@ -36,6 +36,7 @@ export function minimapMarkers(game,radius=MINIMAP_RADIUS){
     if(inside(m)&&enemies.length<150){
       const marker={...m,boss:Boolean(e.boss)};
       if(e.miniBoss)marker.miniBoss=true;
+      if(e.territory&&!e.territory.aggressive)marker.neutral=true;
       enemies.push(marker);
     }
   }

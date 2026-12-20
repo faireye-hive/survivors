@@ -17,7 +17,7 @@ const palette=[
 ];
 // Fixed trees frame courtyard, gates and forest edge without occupying paths.
 export const VILLAGE_TREES=Object.freeze([
-  {species:2,x:-9.47,z:-.94,width:.99,height:.91,angle:1.1},
+  {species:2,x:-10.3,z:1.96,width:.99,height:.91,angle:1.1},
   {species:3,x:-2.6,z:-5.73,width:.94,height:1.03,angle:4.4},
   {species:2,x:7.55,z:-5.95,width:.87,height:.92,angle:2.5},
   {species:3,x:-10,z:5.36,width:.75,height:.71,angle:3.6},

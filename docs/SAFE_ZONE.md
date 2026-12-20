@@ -51,17 +51,18 @@ ataques. Não há backend nem sincronização entre dispositivos.
 
 ## Perímetro e arte
 
-O Santuário começa com 1.100 × 700 unidades, em vez do perímetro inicial de
-600 × 330. A compra do Prado amplia a borda leste em 335 unidades; a do
+O Santuário começa com 1.375 × 775 unidades (27,5 × 15,5 m), cerca de 38%
+a mais. O terreno extra fica a oeste e ao norte, com um pátio público
+ligado à praça. A compra do Prado amplia a borda leste em 335 unidades; a do
 Mirante amplia a borda norte em 220 unidades. Paredes, portões, colisões e
 proteção usam os mesmos limites. A leste, a passagem para a próxima região
 acompanha a expansão sem ficar presa dentro do terreno.
 
-Trilhas logo do lado de fora não avançam a ameaça: os errantes aparecem
-fora do enquadramento, cruzam a borda do bosque e saem aos poucos. Há no
-máximo três errantes e seis criaturas comuns por perímetro. Mais longe, o
-ritmo e a progressão de combate continuam os da expedição. A vila não
-precisa do combate para plantar, colher, vender ou expandir.
+As trilhas do Vale têm territórios fixos: criaturas neutras ficam perto
+do abrigo; as agressivas detectam o jogador apenas de perto e desistem ao
+sair do território ou alcançar uma zona protegida. Muralhas e fazenda
+continuam bloqueando criaturas e projéteis. Não há ondas em torno do jogador;
+fazenda, comércio e expansão seguem independentes do combate.
 
 ## Chão do Santuário
 
@@ -69,6 +70,9 @@ O centro da praça fica no nível original. Há uma plataforma baixa de cultivo
 (+0,42 m), o Prado sobe +0,22 m e o Mirante chega a +2,10 m, com uma trilha
 ascendente pela encosta a leste. Caminhos de pedra e terra seguem o relevo;
 canteiros, personagens, efeitos e bases das muralhas usam a mesma altura.
+A guia de pedra acompanha as bordas da rua e os lotes inteiros da casa e
+da oficina. Os quintais sobem só 4,5 cm; a guia fica a até 7,4 cm do chão
+e baixa nas entradas. Os portões e canteiros de cultivo mantêm suas cotas.
 O relevo é local ao Santuário, sem mudar interações, limites da área
 protegida ou os dados gravados da campanha.
 
@@ -102,8 +106,9 @@ A escala usa o Guerreiro de aproximadamente 2,22 unidades de render como
 referência. A parede chega a 1,74 até o coroamento, a 2,14 nos merlões e
 a 2,70 nos pilares dos portões. A base tem 0,72 de espessura e afina para
 0,55 no corpo. Pedras assentadas em fiadas e pilares facetados dão relevo
-às faces e esquinas. Os portões de madeira ficam recolhidos para as
-laterais, com a passagem lógica e o traçado da área protegida preservados.
+às faces e esquinas. No leste, a guarita coberta fica sobre o portão; a
+grade está erguida, com pelo menos 2,54 m de altura livre. O portão sul
+continua aberto e o caminho oeste contorna o perímetro ampliado.
 
 ## Visão em primeira pessoa
 
@@ -171,11 +176,11 @@ limite físico: use a ponte, não há natação. **V** mostra o terreno por cima
 O maciço fica a noroeste do Santuário, no mapa da superfície. A saída do
 esgoto para o **Bosque Oeste** deixa você mais perto da subida. Siga o losango
 laranja no minimapa até o começo da trilha de cinzas, marcada por balizas.
-A trilha dá quase uma volta inteira na montanha e chega ao anel do cume, com
-mais de 18 m de diferença até o chão externo. A ponte de correntes nasce na
-borda e leva ao feixe luminoso da plataforma central. A lava e as encostas
-íngremes são intransponíveis nesta versão, sem dano ou queda. Não há ondas na
-trilha vulcânica; fora dela o modo sobrevivência continua normalmente.
+A estrada de cinzas sobe a encosta com curvas abertas e piso nivelado na
+largura. A subida vence mais de 18 m e fica plana na chegada, já de frente
+para a ponte de correntes. A ponte leva ao feixe luminoso da plataforma central.
+A lava e as encostas continuam intransponíveis. A trilha vulcânica fica
+protegida das criaturas da superfície.
 
 ### Templos do Firmamento
 
@@ -216,8 +221,10 @@ saídas do esgoto e o vulcão. Cada marco tem uma entrada com **E** ou toque:
 **V** mostra a planta dos novos interiores. Portas de saída voltam ao
 destino indicado; não é preciso abrir todas as passagens para chegar a
 uma ruína. Os atalhos descobertos persistem no navegador, em um registro
-separado da campanha e da fazenda. O rio de superfície tem ponte e vau
-com colisão; não há mecânica de nado.
+separado da campanha e da fazenda. O rio corre em um leito escavado: a
+água fica cerca de 1,1 m abaixo das margens de terra. A ponte cruza acima
+das duas margens, e o vau desce por pedras em uma faixa rasa. Fora dessas
+passagens a água bloqueia a travessia; não há natação.
 
 #### Trilhas do Vale
 
@@ -234,3 +241,22 @@ As rotas preservam as entradas anteriores. A água, o entulho e as bordas
 das fendas bloqueiam o movimento, mas não causam morte instantânea: siga
 a trilha para contornar. As lagoas e fendas aparecem no minimapa quando
 estão ao alcance.
+
+#### Vegetação do Vale
+
+A relva é gerada em três alturas: baixa na vila, folhas curvas em tufos
+misturados à relva nas trilhas, e capim com espigas em partes da margem.
+A distribuição é estável pela seed e acompanha a altura do terreno.
+As trilhas usam a mesma curva que delimita o crescimento; a água,
+travessias, entradas, escotilhas e canteiros ficam livres. Cada tipo
+tem uma versão distante simplificada, com até seis lotes de instâncias
+no total. A opção de movimento reduzido imobiliza o vento.
+
+### Mapa e localização
+
+A seta mostra a posição e a direção do herói, com o norte sempre para
+cima. O minimapa de arredores acompanha o jogador; o botão **Mapa**
+abre uma vista fixa do Santuário e da fazenda (ou do Vale, fora da vila).
+Portões, muros, trilhas e travessias usam as coordenadas do cenário.
+Ao entrar em um interior, o mapa usa a planta e as coordenadas locais,
+não a posição em que o personagem deixou a superfície.

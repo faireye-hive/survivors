@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_H,SEWER_TILES,SEWER_W,sewerCell} from '../../../world/Sewer.js';
-import {villageElevation} from '../../../world/VillageElevation.js';
+import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_TILES,sewerCell} from '../../../world/Sewer.js';
+import {surfaceElevation} from '../../../world/Volcano.js';
 
 const unit=50,cell=SEWER_CELL/unit,half=cell/2;
 const shale=[0x45544d,0x4c5954,0x596760,0x64716a,0x4e615b,0x687569];
@@ -51,7 +51,7 @@ export function createSurfaceHatches(){
   const b=batch();
   for(const exit of SEWER_EXITS){
     const p=exit.surface??SEWER_DOOR,x=p.x/unit,z=p.y/unit;
-    hatch(b,x,z,villageElevation(x,z),exit.tint);
+    hatch(b,x,z,surfaceElevation(x,z),exit.tint);
   }
   const m=b.finish('Tampas do Esgoto');m.receiveShadow=true;return m;
 }
@@ -147,23 +147,4 @@ export function createSewerScene(){
     const lamp=new T.PointLight(color,power,range,2);lamp.position.set(x,y,z);scene.add(lamp);
   }
   return {scene,room,cutaway,sewer:true};
-}
-
-export function drawSewerMap(ctx,width,actor,yaw){
-  const mobile=width<620,size=mobile?6:9,wide=(SEWER_W+2)*size,mobileY=mobile?127:111;
-  const left=width-wide-(mobile?11:18),top=mobileY,ox=left+1.5*size,oy=top+23+size/2;
-  ctx.save();
-  ctx.fillStyle='rgba(12,25,24,.84)';ctx.fillRect(left,top,wide,(SEWER_H+1.5)*size+23);
-  ctx.fillStyle='#efdbc0';ctx.font=(mobile?'10':'12')+'px sans-serif';ctx.textAlign='center';
-  ctx.fillText('GALERIAS',left+wide/2,top+15);
-  ctx.fillStyle='#657e70';
-  for(const tile of SEWER_TILES)ctx.fillRect(ox+(tile.col-.5)*size,oy+(tile.row-.5)*size,size+.3,size+.3);
-  for(const exit of [...SEWER_EXITS,SEWER_CAVE_LINK]){
-    const x=ox+exit.col*size,y=oy+exit.row*size;
-    ctx.fillStyle=exit.tint;ctx.fillRect(x-size*.4,y-size*.4,size*.8,size*.8);
-  }
-  ctx.translate(ox+(actor.x/SEWER_CELL+6)*size,oy+(actor.y/SEWER_CELL+5)*size);
-  ctx.rotate(yaw);
-  ctx.fillStyle='#fff7d7';ctx.beginPath();ctx.moveTo(0,-4.8);ctx.lineTo(3.7,3.8);ctx.lineTo(-3.7,3.8);ctx.closePath();ctx.fill();
-  ctx.restore();
 }

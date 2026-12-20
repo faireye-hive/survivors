@@ -1,3 +1,5 @@
+import {inValleyWater,riverAllowsFoot,riverNear} from './ValleyRiver.js';
+export {riverX,inValleyWater} from './ValleyRiver.js';
 import {trailBlocked,trailNear,trailName} from './ValleyTrails.js';
 import {ABANDONED_ID,CAVE_ID} from './Cave.js';
 
@@ -94,8 +96,6 @@ function sweep(actor,x1,y1,walkable,radius){
   return {x,y};
 }
 export const moveInRuin=(id,s,p,dx,dy,r)=>sweep(p,p.x+dx,p.y+dy,(x,y,m)=>ruinWalkable(x,y,m,id,s),r);
-export const riverX=z=>31+2*Math.sin(z*.145);
-export const inValleyWater=(x,z,pad=0)=>z>=-45&&z<=60&&Math.abs(x-riverX(z))<2.3+pad;
 const facadeWalls=Object.freeze({
   abbey:[[-.72,-5.15,-.66,.66],[.72,5.65,-.66,.66],[-4.8,-4.06,-5,.45],[4.06,4.8,-5,.45],[-3.91,3.91,-5.7,-5.0]],
   cistern:[[-.73,-4.93,-.66,.66],[.73,5.08,-.66,.66],[-4.45,-3.72,-4.70,.1],[3.72,4.45,-4.7,.1],[-4.14,2.18,-5.36,-4.64]],
@@ -104,7 +104,7 @@ const facadeWalls=Object.freeze({
 const valleyWalkable=(x,y,r)=>{
   const m=r/50,z=y/50;
   if(trailBlocked(x/50,z,m))return false;
-  if(inValleyWater(x/50,z,m)&&Math.abs(z)>1.6-m&&Math.abs(z-34)>1.7-m)return false;
+  if(!riverAllowsFoot(x/50,z,m))return false;
   for(const {id,x:sx,y:sy} of Object.values(VALLEY_SITES)){
     const lx=(x-sx)/50,lz=(y-sy)/50;
     if(Math.abs(lx)<8&&Math.abs(lz)<8&&facadeWalls[id].some(([a,b,t,bot])=>
@@ -115,13 +115,13 @@ const valleyWalkable=(x,y,r)=>{
 export function moveAtValleySurface(p,next,radius){
   // Fast path keeps the old terrain and volcano rules outside the river.
   const right=Math.max(p.x,next.x),left=Math.min(p.x,next.x);
-  const byRiver=right>=1300&&left<=1800;
+  const byRiver=right>=1200&&left<=2000;
   const byRuins=Object.values(VALLEY_SITES).some(site=>
     Math.abs(next.x-site.x)<430&&Math.abs(next.y-site.y)<430);
   if(!byRiver&&!byRuins&&!trailNear(next.x/50,next.y/50,1))return next;
   return sweep(p,next.x,next.y,valleyWalkable,radius);
 }
-export const occupiesValleyScenery=(x,z)=>inValleyWater(x,z,1.6)||trailBlocked(x,z,.72)||
+export const occupiesValleyScenery=(x,z)=>(riverNear(x,z)&&inValleyWater(x,z,1.65))||trailBlocked(x,z,.72)||
   Object.values(VALLEY_SITES).some(s=>Math.hypot(x-s.x/50,z-s.y/50)<10.5);
 export function valleyArea(p){
   const site=Object.values(VALLEY_SITES).find(s=>Math.hypot(p.x-s.x,p.y-s.y)<420);
