@@ -197,3 +197,24 @@ uma para tentar a próxima. As placas indicam direção e dificuldade:
 No fim da rota, interaja com o cristal para descer na superfície do mundo.
 O cristal de chegada retorna ao salão inicial; o cristal dourado ao sul
 do salão retorna ao vulcão. Cair no percurso continua encerrando a partida.
+
+### Vale das Ruínas
+
+Três novas trilhas no mapa de superfície preservam a vila, a fazenda, as
+saídas do esgoto e o vulcão. Cada marco tem uma entrada com **E** ou toque:
+
+- **Abadia do Sino:** siga do Bosque Oeste pelas árvores até as ruínas.
+  Na cripta, a corrente de ar indica uma parede falsa. A passagem leva à
+  margem oeste da caverna do lago. Abre dos dois lados após a descoberta.
+- **Cidade Afundada:** cruze a ponte a leste da vila, vire ao norte e siga o
+  aqueduto. A válvula esvazia as cisternas e abre a passagem para a casa
+  abandonada. A grade para as Estelas se abre pelo lado do túnel.
+- **Desfiladeiro das Estelas:** use o vau perto da saída sudeste e siga os
+  monólitos até a descida. A inscrição indica a ordem dos três selos;
+  errar não custa vida. A passagem termina nas cisternas.
+
+**V** mostra a planta dos novos interiores. Portas de saída voltam ao
+destino indicado; não é preciso abrir todas as passagens para chegar a
+uma ruína. Os atalhos descobertos persistem no navegador, em um registro
+separado da campanha e da fazenda. O rio de superfície tem ponte e vau
+com colisão; não há mecânica de nado.

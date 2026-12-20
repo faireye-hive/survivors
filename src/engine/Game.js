@@ -1,3 +1,4 @@
+import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
 import {cameraPreference,rememberCamera,rotateGaze,cameraRelativeMove,facingScore,FIRST,OVERHEAD,DEFAULT_GAZE} from '../core/CameraView.js';
@@ -12,8 +13,8 @@ import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
 import {getFarm,farmAction} from '../storage/Farm.js';
-import {CAVE_ID,ABANDONED_ID,nearCaveLink} from '../world/Cave.js';
-import {SEWER_ID,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
+import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
+import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
@@ -48,6 +49,7 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
+    this.valley=loadValley();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
@@ -154,6 +156,56 @@ export class Game {
     this.interior.jumpQueued=true;
     return true;
   }
+  openValleyRoom(id,point=RUIN_START){
+    this.interior={id,actor:{x:point.x,y:point.y,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8};
+    this.afterValleyTransition();
+  }
+  afterValleyTransition(){
+    this.interactionMessage='';this.interactionMessageTime=0;
+    this.gaze={yaw:0,pitch:-.035};this.input.reset();this.syncLook();
+    this.ui.closeInfo?.();this.updateInteractionTarget();this.ui.update(this,true);
+  }
+  enterValley(id){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!this.villageActive||
+      !isValleyRoom(id)||!nearValleyPoint(this.player,VALLEY_SITES[id]))return false;
+    this.openValleyRoom(id);return true;
+  }
+  valleyInteraction(target){
+    const active=this.interior;
+    const here=active&&valleyTarget(active.id,active.actor,this.valley);
+    if(!here||here.kind!==target.kind||here.id!==target.id||this.state!=='playing')return false;
+    if(here.kind==='valley-exit'){
+      const door=VALLEY_SITES[active.id];
+      if(!nearValleyPoint(active.actor,RUIN_EXIT))return false;
+      this.player.x=door.x;this.player.y=door.y+42;
+      this.player.vx=this.player.vy=0;this.interior=null;
+      this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
+      this.afterValleyTransition();return true;
+    }
+    if(here.kind==='valley-action'){
+      const notice=applyValleyAction(this.valley,here.id);
+      if(!notice)return false;
+      saveValley(this.valley);
+      this.interactionMessage=notice;this.interactionMessageTime=6.5;
+      if(this.valley[here.id])this.audio.play('level');
+      this.updateRoomTarget();this.ui.update(this,true);return true;
+    }
+    if(isValleyRoom(here.to)){this.openValleyRoom(here.to,here.point);return true;}
+    // A shortcut opens into the existing room graph. Build a fresh path to the
+    // sewer so old exits still lead where their signs say, regardless of entry.
+    const sewer=roomSession(SEWER_ID,this.gaze);
+    Object.assign(sewer.actor,{x:SEWER_CAVE_LINK.x,y:SEWER_CAVE_LINK.y});
+    sewer.valleyEntry=true;
+    const cave=roomSession(CAVE_ID,this.gaze);
+    cave.parentRoom=sewer;
+    const room=here.to===CAVE_ID?cave:roomSession(ABANDONED_ID,this.gaze,roomObstacles(ABANDONED_ID));
+    if(here.to===ABANDONED_ID){
+      Object.assign(cave.actor,{x:CAVE_LINKS.house.x,y:CAVE_LINKS.house.y});
+      room.parentRoom=cave;
+    }
+    Object.assign(room.actor,{x:here.point.x,y:here.point.y});room.hintUntil=8;
+    this.interior=room;this.afterValleyTransition();return true;
+  }
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
@@ -208,7 +260,10 @@ export class Game {
         this.player.vx=0;this.player.vy=0;
         this.player.facing=exit.surface.yaw-Math.PI/2;
         this.gaze={yaw:exit.surface.yaw,pitch:-.04};
-      }else this.gaze=room.outsideGaze;
+      }else{
+        if(room.valleyEntry){this.player.x=SEWER_DOOR.x;this.player.y=SEWER_DOOR.y+28;this.player.vx=this.player.vy=0;}
+        this.gaze=room.outsideGaze;
+      }
     }else this.gaze=room.outsideGaze;
     this.interior=null;
     this.input.reset();this.syncLook();
@@ -218,7 +273,9 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
-    if(room.id===CELESTIAL_ID){
+    const valley=valleyTarget(room.id,p,this.valley);
+    if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
+    else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
       this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · Descer em '+PLANETS[gate].name}:
         nearVolcanoReturn(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
@@ -242,6 +299,7 @@ export class Game {
   stepRoom(dt){
     const room=this.interior,p=room.actor;
     room.time+=dt;
+    this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     if(room.id===CELESTIAL_ID){
@@ -254,7 +312,9 @@ export class Game {
       moveOnPlanet(p,dt,v);
     }else{
       const speed=this.player.speed*.82;
-      const next=moveInRoom(room,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+      const dx=v.x*speed*dt,dy=v.y*speed*dt;
+      const next=isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
+        moveInRoom(room,dx,dy,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
@@ -278,7 +338,7 @@ export class Game {
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
-    const pos=this.villageActive?moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius):next;
+    const pos=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
     p.x=pos.x;p.y=pos.y;
     if(this.villageActive){
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
@@ -356,7 +416,7 @@ export class Game {
           const x=p.x+Math.cos(angle)*dist,y=p.y+Math.sin(angle)*dist;
           const biome=this.world.biomeAt(Math.floor(x/96),Math.floor(y/96));
           const kind=biome==='grove'?'wood':biome==='ruins'?'stone':null;
-          if(!kind||insideFortress(this,{x,y})||onVolcanicTrail(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
+          if(!kind||occupiesValleyScenery(x/50,y/50)||insideFortress(this,{x,y})||onVolcanicTrail(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
           this.resourceNodes.push({id:Date.now()+Math.random(),x,y,kind,value:kind==='wood'?4:3});break;
         }
       }
@@ -389,6 +449,10 @@ export class Game {
         `E · Remover: ${plot.obstacleLabel.toLowerCase()} · ${plot.label}`:action==='unlock'
         ?`E · Expandir: ${plot.label} · ${plot.unlockCost} moedas`:action==='harvest'
           ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
+    }
+    if(this.villageActive)for(const door of Object.values(VALLEY_SITES)){
+      const dist=Math.hypot(p.x-door.x,p.y-door.y);
+      if(dist<=door.range)options.push({kind:'valley-door',key:door.id,x:door.x,y:door.y,dist,label:'E · Entrar: '+door.name});
     }
     for(const door of Object.values(DOORS)){
       if(door.id===SEWER_ID&&!this.villageActive)continue;
@@ -444,6 +508,8 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='valley-door')return this.enterValley(target.key);
+    if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='planet-gate')return this.enterPlanet(target.key);
     if(target.kind==='room-exit')return this.leaveRoom();

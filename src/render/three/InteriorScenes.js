@@ -1,3 +1,7 @@
+import {CAVE_SHORTCUT,HOUSE_SHORTCUT,isValleyRoom} from '../../world/Valley.js';
+import {caveGround} from '../../world/Cave.js';
+import {createAbbeyCistern} from './assets/ValleyAbbeyCistern.js';
+import {createEstelas} from './assets/ValleyEstelas.js';
 import {PLANETS,PLANET_RETURN} from '../../world/CelestialRoutes.js';
 import {createPlanetScenery} from './assets/CelestialPlanets.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../../world/Celestial.js';
@@ -34,6 +38,15 @@ function addSkySign(room,x,y,z,title,level,color,yaw){
   room.add(sign);
 }
 
+function valleyBeacon(room,point,ground=0){
+  const {x,y}=point,mark=new T.Group();mark.position.set(x/50,ground,y/50);
+  const sill=new T.Mesh(new T.BoxGeometry(1.28,.19,.62),new T.MeshStandardMaterial({color:'#47665c'}));
+  const crystal=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial({color:'#bdffe2',toneMapped:false}));
+  crystal.position.y=.63;mark.add(sill,crystal);room.add(mark);mark.visible=false;
+  for(const o of [sill,crystal])o.userData.ownGeometry=o.userData.ownMaterial=true;
+  return mark;
+}
+
 const layouts={
   [ABANDONED_ID]:{builder:createAbandonedHouse,obstacles:ABANDONED_HOUSE_OBSTACLES,glow:'#7297c7',where:[1,2,-2.2],abandoned:true},
   house:{builder:createHouseInterior,obstacles:HOUSE_OBSTACLES,glow:'#ffab61',where:[-2.8,2,-2.55]},
@@ -66,7 +79,13 @@ export function buildInteriorScene(id){
     return setting;
   }
   if(id===SEWER_ID)return createSewerScene();
-  if(id===CAVE_ID)return createLakeCave();
+  if(id===CAVE_ID){
+    const setting=createLakeCave(),x=CAVE_SHORTCUT.x/50,z=CAVE_SHORTCUT.y/50;
+    setting.valleyMarker=valleyBeacon(setting.room,CAVE_SHORTCUT,caveGround(x,z));
+    setting.valleyKey='abbey';
+    return setting;
+  }
+  if(isValleyRoom(id))return id==='estelas'?createEstelas():createAbbeyCistern(id);
   const data=layouts[id];
   if(!Object.hasOwn(layouts,id))return null;
   const scene=new T.Scene();scene.name='Interior · '+id;scene.background=new T.Color(data.abandoned?'#14202a':'#262620');
@@ -81,5 +100,7 @@ export function buildInteriorScene(id){
   const bounce=new T.PointLight(data.glow,16,8,2);
   bounce.position.set(...data.where);
   scene.add(key,key.target,bounce);
-  return {scene,room,cutaway,shadow:key.shadow};
+  const setting={scene,room,cutaway,shadow:key.shadow};
+  if(id===ABANDONED_ID){setting.valleyMarker=valleyBeacon(room,HOUSE_SHORTCUT);setting.valleyKey='cistern';}
+  return setting;
 }

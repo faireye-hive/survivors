@@ -1,3 +1,4 @@
+import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
@@ -379,6 +380,12 @@ export class Interface {
         ctx.lineTo(q.x,q.y+5.5);ctx.lineTo(q.x-4.4,q.y);ctx.closePath();ctx.fill();
       }
     }
+    if(game.villageActive&&!game.interior)for(const site of Object.values(VALLEY_SITES)){
+      const x=(site.x-p.x)/r,y=(site.y-p.y)/r;
+      if(Math.hypot(x,y)>1)continue;
+      const q=toScreen({x,y});ctx.fillStyle='#ffe0ae';ctx.strokeStyle='#594328';ctx.lineWidth=1;
+      ctx.fillRect(q.x-2.7,q.y-2.7,5.4,5.4);ctx.strokeRect(q.x-2.7,q.y-2.7,5.4,5.4);
+    }
     for(const m of markers.drops){
       const q=toScreen(m);
       ctx.fillStyle=m.relic?'#ffe09a':m.heal?'#9bf0b0':'#d2d697';
@@ -423,7 +430,7 @@ export class Interface {
     this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
     if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
     const feedback=this.el['world-action-feedback'];
-    const notice=!game.interior&&game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
+    const notice=game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
     feedback.hidden=!notice;
     if(feedback.textContent!==notice)feedback.textContent=notice;
     this.el['world-farm-seed'].hidden=this.el['world-interact'].hidden||game.nearbyInteraction?.farmAction!=='plant';
@@ -445,8 +452,8 @@ export class Interface {
     jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
     this.el.hud.dataset.celestial=String(celestial||planet);
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:DOORS[room.id]?.name??CAVE_NAMES[room.id]??VALLEY_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':valleyArea(game.player)??'Santuário';
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

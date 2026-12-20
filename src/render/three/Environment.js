@@ -1,3 +1,4 @@
+import {occupiesValleyScenery} from '../../world/Valley.js';
 import * as T from 'three';
 import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
@@ -122,7 +123,7 @@ export class Terrain{
         &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
       const road=roadMix(x,z,lastFort);
-      if(bounds&&volcanicDistance(x,z)<VOLCANO.mantle+1.6)continue;
+      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)))continue;
       if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }

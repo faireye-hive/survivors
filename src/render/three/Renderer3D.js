@@ -1,3 +1,5 @@
+import {createValleySurface} from './assets/ValleySurface.js';
+import {valleyArea} from '../../world/Valley.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
 import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
@@ -115,6 +117,11 @@ export class Renderer3D{
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
+    if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
+    if(setting.valley){
+      if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
+      setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
+    }
     if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
     let camera=this.camera;
     if(first){
@@ -128,6 +135,12 @@ export class Renderer3D{
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
         this.camera.lookAt(x,ground,z-4.5);
+      }else if(setting.valley){
+        const aspect=Math.max(.20,this.camera.aspect),span=Math.max(27,19/aspect),width=span*aspect;
+        camera=this.valleyOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,90);
+        Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
+        camera.up.set(0,0,-1);camera.position.set(0,38,-2.5);camera.lookAt(0,0,-2.5);
+        camera.updateProjectionMatrix();
       }else if(id===SEWER_ID||id===CAVE_ID){
         const center=setting.cave?1:0;
         const span=setting.cave?69:43,horizontal=setting.cave?61:49;
@@ -185,6 +198,13 @@ export class Renderer3D{
       this.camera.lookAt(px,py+.2,pz);
     }
     if(game.villageActive){
+      if(!this.valleySurface&&(Math.abs(px)>19||Math.abs(pz)>28)){
+        this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
+      }
+      if(this.valleySurface){
+        this.valleySurface.visible=Math.abs(px)<115&&Math.abs(pz)<108;
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches));
+      }
       if(!this.volcano&&nearVolcano){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
       }
@@ -316,7 +336,7 @@ export class Renderer3D{
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=onVolcanicTrail(game,game.player)?VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME':safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
+    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=onVolcanicTrail(game,game.player)?VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME':safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):valleyArea(game.player)?.toUpperCase()??(nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`);}
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
@@ -332,6 +352,10 @@ export class Renderer3D{
     if(this.volcano){
       this.volcano.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       this.release(this.volcano.group);
+    }
+    if(this.valleySurface){
+      this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      this.release(this.valleySurface);
     }
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageRocks)this.release(this.villageRocks);
