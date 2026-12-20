@@ -39,6 +39,16 @@
 
     <!-- Compact heads-up interface; combat remains automatic. -->
     <section id="hud" class="survivor-hud" hidden aria-label="Informações da partida">
+      <div class="village-hud-strip" aria-label="Fazenda do Santuário">
+        <strong id="village-area-name">Santuário</strong><span><b id="village-hud-coins">0</b> moedas da vila</span>
+        <span><b id="village-hud-fields">0</b> prontas pra colher</span>
+      </div>
+      <button id="interior-exit" type="button" class="interior-exit" hidden>Voltar à vila</button>
+      <div class="view-reticle" aria-hidden="true"></div>
+      <p id="camera-controls" class="camera-controls" hidden>
+        <span class="guide-keyboard">Clique no cenário pra olhar com o mouse · J/L e I/K também olham · V troca a vista</span>
+        <span class="guide-touch">Esquerda move · Direita olha · Toque na câmera pra trocar a vista</span>
+      </p>
       <div class="hud-top">
         <div class="hud-left-stack">
           <div class="hud-profile panel">
@@ -68,12 +78,13 @@
         </div>
         <div class="hud-timer panel">
           <span class="timer-ornament" aria-hidden="true">❧</span>
-          <span class="micro-heading">⌛ TEMPO NA EXPEDIÇÃO</span>
+          <span class="micro-heading">⌛ TEMPO SOB AMEAÇA</span>
           <strong id="time-label">00:00</strong>
           <span class="kill-count"><span aria-hidden="true">✹</span> <span id="kills-label">0</span> inimigos derrotados</span>
           <span id="threat-label" class="threat-label" data-stage="1">AMEAÇA I · CALMARIA</span>
         </div>
       <div class="hud-actions">
+          <button id="camera-toggle" class="icon-button camera-toggle" type="button" aria-pressed="false" aria-label="Trocar câmera (V)" title="Trocar câmera (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-2h6l2 2h4v13H3z"/><circle cx="12" cy="13" r="3.25"/></svg></button>
           <button id="sound-toggle" class="icon-button" aria-label="Ativar ou desativar som" title="Som">♫</button>
           <button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)"><svg viewBox="0 0 24 24" class="ui-pause-icon" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
         </div>
@@ -147,8 +158,8 @@
             <path d="M35 27v16m-8-8h16" stroke="currentColor" stroke-width="1.5"/>
           </svg>
           <h1 tabindex="-1">Crônicas <em>do</em><br><span>Éter</span></h1>
-          <p class="menu-subtitle">Sobreviva na fronteira, reúna recursos e erga fortalezas para abrir caminho até novas regiões.</p>
-          <div class="feature-tags"><span>✧ MUNDO PROCEDURAL</span><span>♜ FORTALEZAS</span><span>⚔ COMBATE AUTOMÁTICO</span></div>
+          <p class="menu-subtitle">Cultive no Santuário, amplie sua vila e explore a floresta quando quiser enfrentar a fronteira.</p>
+          <div class="feature-tags"><span>✧ EXPLORAÇÃO</span><span>❧ CULTIVO</span><span>♜ VILA EXPANSÍVEL</span></div>
         </header>
         <div class="record panel">
           <span class="micro-heading">MELHOR TEMPO DE EXPEDIÇÃO</span>
@@ -177,7 +188,7 @@
           <div class="class-readout-head"><span>PERFIL INICIAL</span><strong id="class-readout-weapon">Lâmina solar</strong></div>
           <div class="class-readout-stats"><span><b id="class-readout-hp">140</b> PV</span><span><b id="class-readout-armor">2</b> ARM</span><span><b id="class-readout-speed">205</b> MOV</span></div>
         </div>
-        <button type="button" id="start-button" class="primary-button">Iniciar expedição <span aria-hidden="true">→</span></button>
+        <button type="button" id="start-button" class="primary-button">Entrar no Santuário <span aria-hidden="true">→</span></button>
         <button type="button" id="open-safe-zone" class="ghost-button farm-menu-entry" aria-haspopup="dialog">
           <span aria-hidden="true">❧</span><span><strong>Zona Segura</strong><small>Plante, negocie e expanda a fortaleza</small></span><span aria-hidden="true">↗</span>
         </button>
@@ -186,7 +197,7 @@
           <div class="menu-wallet"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span>Ouro</span><strong id="menu-gold">0</strong></div>
         </div>
         <div class="menu-control-guide">
-          <p class="guide-keyboard"><kbd>WASD</kbd> Mover <kbd>E</kbd> Interagir <kbd>Esc</kbd> Pausar</p>
+          <p class="guide-keyboard"><kbd>WASD</kbd> Mover <kbd>E</kbd> Interagir <kbd>V</kbd> Câmera <kbd>Esc</kbd> Pausar</p>
           <p class="guide-touch">Arraste para mover · Toque para interagir quando aparecer</p>
         </div>
 
@@ -249,7 +260,12 @@
         <button type="button" id="shop-close" class="ghost-button">Voltar <span aria-hidden="true">←</span></button>
       </div>
     </section>
+    <div class="world-action-stack">
+      <p id="world-action-feedback" class="world-action-feedback" role="status" aria-live="polite" hidden></p>
       <button id="world-interact" class="world-interact" type="button" hidden></button>
+      <button id="world-farm-seed" class="world-farm-seed" type="button" hidden>Q · Trocar semente</button>
+    </div>
+    <button id="celestial-jump" type="button" hidden aria-label="Pular (barra de espaço)" title="Pular (Espaço)">↑ <span>Pular</span></button>
     <div id="joystick" hidden><div id="joystick-knob"></div></div>
   </div>
   <script type="module" src="./src/main.js"></script>

@@ -551,3 +551,108 @@ kbd {
 }
 #app .farm-base-entry[hidden] { display:none }
 @media (pointer:coarse) { #app .farm-base-entry { min-height:44px } }
+
+#app .world-action-stack {
+ position:absolute;z-index:7;left:50%;bottom:110px;transform:translateX(-50%);
+ display:flex;align-items:center;flex-direction:column;gap:5px;width:max-content;max-width:calc(100% - 26px);
+ pointer-events:none;
+}
+#app .world-action-stack .world-interact {
+ position:static;transform:none;min-height:44px;width:auto;max-width:100%;pointer-events:auto;
+}
+#app .world-farm-seed {
+ pointer-events:auto;min-height:38px;padding:5px 12px;border-radius:8px;
+ background:#19251ce8;border:1px solid #8da397;color:#e9edc6;font-weight:700;font-size:.72rem;
+}
+#app .world-action-stack button[hidden] { display:none; }
+#hud.survivor-hud #threat-label[data-stage=safe] {
+ background:#22392b;color:#e0efc9;border-color:#87a478;
+}
+@media (max-width:680px) {
+ #app .world-action-stack { bottom:max(168px,calc(158px + env(safe-area-inset-bottom))); }
+}
+
+#app .world-action-feedback {
+ margin:0;padding:6px 10px;border-radius:8px;max-width:min(94vw,480px);
+ background:#18251ded;color:#f0edcf;font-size:.78rem;text-align:center;
+ pointer-events:none;
+}
+#app .world-action-feedback[hidden] { display:none; }
+
+#hud .village-hud-strip { display:none }
+#hud[data-village=true] .village-hud-strip {
+ position:absolute;z-index:5;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 125px);
+ padding:10px 13px;background:#202b21ef;border:1px solid #9a9d69;border-radius:9px;color:#f3e8c9;
+ box-shadow:0 3px 13px #14241655;font:650 .72rem/1.2 system-ui,sans-serif;
+}
+#hud[data-village=true] .village-hud-strip strong { color:#fff0bc;font-size:.82rem; }
+#hud[data-village=true] .village-hud-strip b { color:#e5e8aa }
+#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail,
+#hud[data-village=true] .hud-bottom,#hud[data-village=true] .hud-timer,
+#hud[data-village=true] #boss-health { display:none }
+#hud[data-village=true] .hud-profile { opacity:.92 }
+#hud[data-village=true] .world-resources {
+ left:15px;bottom:17px;right:auto;top:auto;width:auto;min-width:0;max-width:none;padding:7px;
+ background:#242e24e6;border-color:#849075;
+}
+#hud[data-village=true] .world-resources .base-overview { padding:0;border:0;gap:3px }
+#hud[data-village=true] .world-resources .base-overview > :not(button),
+#hud[data-village=true] .world-materials,#hud[data-village=true] .base-production { display:none }
+#hud[data-village=true] .farm-base-entry { margin:0; }
+#hud[data-village=true] .world-resources:has(.farm-base-entry[hidden]) { display:none }
+#hud[data-village=true] .hud-minimap { opacity:.87 }
+#app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:18px }
+@media(max-width:760px) {
+ #hud[data-village=true] .hud-profile { display:none }
+ #hud[data-village=true] .village-hud-strip { transform:none;left:7px;gap:5px;flex-wrap:wrap; }
+ #hud[data-village=true] .village-hud-strip strong { width:100%; }
+ #hud[data-village=true] .hud-minimap { display:none }
+ #app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:79px }
+}
+
+#app .camera-toggle svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#app .camera-toggle[aria-pressed=true] {color:#f1ecca;border-color:#a2b68f;background:#304639}
+#hud .view-reticle {display:none}
+#hud[data-camera=first]:not([inert]) .view-reticle {
+  display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:6px;height:6px;background:#fff8e0;border:1px solid #17231c99;border-radius:50%;
+  box-shadow:0 0 0 2px #fffbe225;pointer-events:none;z-index:4;
+}
+#hud .camera-controls {
+  position:absolute;z-index:4;top:max(56px,calc(env(safe-area-inset-top) + 32px));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 30px);margin:0;padding:6px 9px;
+  color:#f1ead2;background:#26362bed;border:1px solid #758971;border-radius:7px;
+  font:600 .68rem/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;
+}
+#hud .camera-controls[hidden],#hud[inert] .camera-controls {display:none}
+#hud[data-village=false] .camera-controls {top:auto;bottom:4.6rem}
+@media(max-width:760px) {
+  #hud[data-village=true] .camera-controls {top:max(72px,calc(env(safe-area-inset-top) + 58px))}
+  #hud[data-village=true] .village-hud-strip {max-width:calc(100% - 162px)}
+}
+
+#hud[data-interior=true] .hud-minimap,
+#hud[data-interior=true] .village-hud-strip span { display:none }
+#hud[data-interior=true] .village-hud-strip strong { font-size:.84rem;white-space:normal }
+#hud .interior-exit {
+ position:absolute;bottom:max(19px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));z-index:8;
+ padding:8px 14px;min-height:42px;border:1px solid #b7a785;border-radius:8px;
+ background:#29352bea;color:#faf0d5;font:700 .75rem system-ui,sans-serif;pointer-events:auto;
+}
+#hud .interior-exit:hover { background:#3a5141 }
+#hud .interior-exit[hidden],#hud[inert] .interior-exit { display:none }
+@media(max-width:760px) { #hud .interior-exit { min-height:46px } }
+
+#celestial-jump {
+  position: absolute; z-index: 7; right: max(1.2rem,env(safe-area-inset-right));
+  bottom: max(7.2rem,calc(env(safe-area-inset-bottom) + 5.6rem));
+  display: grid; place-items: center; width: 4.45rem; height: 4.45rem;
+  border: 1px solid #c6aafa; border-radius: 50%; touch-action: none;
+  background: #231b37ee; color: #fff3db; box-shadow: 0 4px 22px #0008;
+  font-size: 1.3rem; line-height: 1; padding: .66rem 0;
+}
+#celestial-jump span { font-size: .71rem; font-weight: 800; }
+#celestial-jump[hidden] { display: none; }
+#celestial-jump:active { background: #4a3468; }
+#hud[data-celestial="true"] .village-hud-strip > span { display: none; }

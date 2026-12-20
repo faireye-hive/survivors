@@ -17,7 +17,7 @@ function memory(t,initial){
 test('plantio, colheita e venda sobrevivem à recarga sem duplicar',t=>{
   const db=memory(t,{region:0,wood:71,stone:23,metadata:{legacy:true},lastProductionAt:T});
   const start=getFarm(T);
-  assert.equal(start.plots.filter(p=>!p.locked).length,4);
+  assert.equal(start.plots.filter(p=>!p.locked).length,1);
   assert.equal(start.crops.length,2);
   assert.equal(farmAction('plant',plant('plot-5'),T).ok,false);
   assert.equal(farmAction('plant',plant('plot-1'),T).ok,true);
@@ -108,4 +108,37 @@ test('fazenda não sobrescreve uma versão futura do save',t=>{
   const db=memory(t,newer);
   assert.equal(farmAction('unlock','plot-5',T).ok,false);
   assert.deepEqual(db.raw(),newer);
+});
+
+test('talhões bloqueados exigem limpeza, que é gratuita e persiste',t=>{
+  const db=memory(t);
+  const initial=getFarm(T);
+  assert.equal(initial.plots.filter(p=>p.blocked).length,11);
+  assert.equal(farmAction('plant',plant('plot-2'),T).ok,false);
+  assert.equal(farmAction('unlock','plot-2',T).ok,false);
+  assert.equal(farmAction('clear','plot-5',T).ok,false);
+  const cleared=farmAction('clear','plot-2',T);
+  assert.equal(cleared.ok,true);
+  assert.equal(cleared.farm.coins,0);
+  assert.deepEqual(db.raw().farm.cleared,['plot-2']);
+  assert.equal(farmAction('clear','plot-2',T).ok,false);
+  assert.equal(getFarm(T).plots.find(p=>p.id==='plot-2').blocked,false);
+  assert.equal(farmAction('plant',plant('plot-2'),T).ok,true);
+  assert.equal(farmAction('harvest','plot-2',T+18000).ok,true);
+  assert.equal(getFarm(T+18000).plots.find(p=>p.id==='plot-2').locked,false);
+  db.block();
+  assert.equal(farmAction('clear','plot-3',T+18000).ok,false);
+  assert.equal(getFarm(T+18000).plots.find(p=>p.id==='plot-3').blocked,true);
+});
+
+test('mover os canteiros antigos não perde plantio nem compras',t=>{
+  memory(t,{farm:{version:1,coins:88,unlocked:['plot-5'],planted:{
+    'plot-4':{cropId:'carrot',readyAt:T+1000,durationMs:32000}
+  }}});
+  const farm=getFarm(T);
+  assert.equal(farm.coins,88);
+  assert.equal(farm.plots.find(p=>p.id==='plot-4').readyAt,T+1000);
+  assert.equal(farm.plots.find(p=>p.id==='plot-5').locked,false);
+  assert.equal(farmAction('harvest','plot-4',T+1000).ok,true);
+  assert.equal(getFarm(T+1000).plots.find(p=>p.id==='plot-4').locked,false);
 });

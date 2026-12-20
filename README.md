@@ -1,6 +1,6 @@
 # ✧ Crônicas do Éter — Fronteiras
 
-RPG de sobrevivência e exploração para navegador, **3D em WebGL com Three.js**. Explore biomas, enfrente criaturas, reúna madeira e pedra, construa fortalezas automatizadas e expanda a fronteira. A ameaça aumenta com o tempo e o nível, mas a expedição não termina por um cronômetro fixo. O mundo, os personagens e os edifícios usam modelos 3D procedurais, iluminação e sombras reais. Requer navegador com WebGL2 e aceleração gráfica.
+RPG de cultivo, exploração e sobrevivência para navegador, **3D em WebGL com Three.js**. Explore biomas, enfrente criaturas, reúna madeira e pedra, construa fortalezas automatizadas e expanda a fronteira. A ameaça aumenta com o tempo e o nível, mas a expedição não termina por um cronômetro fixo. O mundo, os personagens e os edifícios usam modelos 3D procedurais, iluminação e sombras reais. Requer navegador com WebGL2 e aceleração gráfica.
 
 ## Jogar
 
@@ -18,9 +18,21 @@ RPG de sobrevivência e exploração para navegador, **3D em WebGL com Three.js*
 
 ## Zona Segura
 
-Abra **Zona Segura** no menu principal ou pelo botão que aparece dentro de uma
-fortaleza durante a expedição. No segundo caso, a expedição congela enquanto o
-painel estiver aberto e retoma ao sair. O painel funciona mesmo sem WebGL2.
+Escolha **Entrar no Santuário** para caminhar pela vila: mercado, oficina,
+poço e canteiros aparecem no mesmo mapa 3D. Perto de um canteiro, use **E**
+(ou toque no botão de ação) para plantar ou colher. Use **Q** ou o botão de
+semente para alternar entre trigo e cenoura. As fases de crescimento e a
+irrigação aparecem no chão. Os terrenos comprados movem a muralha e o limite
+seguro; o Prado rende mais e o Mirante ganha uma torre de vigia.
+
+Na vila não há perseguição, projéteis ou ondas automáticas. As trilhas próximas
+têm patrulhas ocasionais; a ameaça normal da expedição aumenta ao se afastar.
+Há até três errantes e seis criaturas comuns por perímetro, incluindo
+perseguidores. Use os portões ao sul e a leste para atravessar a muralha.
+
+O painel **Zona Segura** continua disponível no menu e dentro das fortalezas.
+Ao abri-lo durante a partida, o mundo pausa e retoma ao sair. O painel
+funciona mesmo sem WebGL2.
 
 1. Escolha trigo ou cenoura e plante em um dos quatro canteiros.
 2. Colha quando estiver maduro. Venda por unidade ou entregue encomendas.

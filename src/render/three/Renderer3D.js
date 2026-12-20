@@ -1,30 +1,53 @@
+import {createValleySurface} from './assets/ValleySurface.js';
+import {valleyArea} from '../../world/Valley.js';
+import {createFarmlandScenery} from './FarmlandScenery.js';
+import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
 import {humanoid,creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
-import {Terrain,UNIT,createFortress,createGate,disposeEnvironment} from './Environment.js';
+import {Terrain,UNIT,createFortress,createVillagePerimeter,createGate,disposeEnvironment} from './Environment.js';
 import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
+import {createVillageScenery} from './VillageScenery.js';
+import {createVillageFarms} from './VillageFarms.js';
+import {createVillageTerrain} from './VillageTerrain.js';
+import {createVillageRocks} from './VillageRocks.js';
+import {VOLCANO_NAME,surfaceElevation,volcanicDistance,onVolcanicTrail} from '../../world/Volcano.js';
+import {createVolcanoScenery} from './VolcanoScenery.js';
+import {villageElevation} from '../../world/VillageElevation.js';
+import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
+import {insideFortress} from '../../world/FortressBounds.js';
+import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {CAVE_ID,caveGround} from '../../world/Cave.js';
+import {SEWER_ID} from '../../world/Sewer.js';
+import {createSurfaceHatches,drawSewerMap} from './assets/SewerScenery.js';
+import {buildInteriorScene} from './InteriorScenes.js';
 import {buildPickup} from './Opponents.js';
+
+const flat=()=>0;
+const elevatedPlots=Object.fromEntries(Object.entries(VILLAGE_PLOTS).map(([id,a])=>[
+  id,{...a,elevation:villageElevation(a.x/UNIT,a.y/UNIT)+.008}
+]));
 
 export class Renderer3D{
   constructor(canvas){
     this.canvas=canvas;
     this.gpu=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.gpu.setClearColor('#152933');this.gpu.outputColorSpace=T.SRGBColorSpace;
+    this.gpu.setClearColor('#849883');this.gpu.outputColorSpace=T.SRGBColorSpace;
     this.gpu.toneMapping=T.ACESFilmicToneMapping;this.gpu.toneMappingExposure=1.17;
     this.gpu.shadowMap.enabled=true;this.gpu.shadowMap.type=T.PCFShadowMap;
-    this.scene=new T.Scene();this.scene.background=new T.Color('#152933');this.scene.fog=new T.Fog('#152933',24,51);
+    this.scene=new T.Scene();this.scene.background=new T.Color('#849883');this.scene.fog=new T.Fog('#849883',34,65);
     this.camera=new T.PerspectiveCamera(43,1,.1,110);
-    this.scene.add(new T.HemisphereLight('#d0edf5','#30384a',2.15));
-    this.sun=new T.DirectionalLight('#ffe2ba',2.9);this.sun.position.set(-9,18,9);this.sun.castShadow=true;
+    this.scene.add(new T.HemisphereLight('#eef1d9','#5d584a',2.05));
+    this.sun=new T.DirectionalLight('#ffe0af',3.45);this.sun.position.set(-9,18,9);this.sun.castShadow=true;
     this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:65});
     this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.0003;this.scene.add(this.sun,this.sun.target);
-    const rim=new T.DirectionalLight('#77cde7',1.35);rim.position.set(8,7,-9);this.scene.add(rim);
-    this.terrain=new Terrain(this.scene);this.collections=new Map();this.forts=new Map();this.textures=new Map();
+    const rim=new T.DirectionalLight('#b7d5d5',.65);rim.position.set(8,7,-9);this.scene.add(rim);
+    this.terrain=new Terrain(this.scene);this.interiors=new Map();this.collections=new Map();this.forts=new Map();this.textures=new Map();
     this.hero=null;this.heroClass=null;this.zoom=.84;
     this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    this.onWheel=e=>{if(this.canvas.style.pointerEvents==='none')return;e.preventDefault();this.zoom=T.MathUtils.clamp(this.zoom+e.deltaY*.0005,.72,1.4);};
+    this.onWheel=e=>{if(this.firstPerson||this.canvas.style.pointerEvents==='none')return;e.preventDefault();this.zoom=T.MathUtils.clamp(this.zoom+e.deltaY*.0005,.72,1.4);};
     canvas.addEventListener('wheel',this.onWheel,{passive:false});
     this.overlay=document.createElement('canvas');this.overlay.className='world-overlay';this.overlay.setAttribute('aria-hidden','true');canvas.after(this.overlay);
     this.overlayCtx=this.overlay.getContext('2d');
@@ -50,7 +73,7 @@ export class Renderer3D{
   }
   release(root){
     this.scene.remove(root);disposeEnvironment(root);
-    root.traverse(o=>{if(o.userData.ownMaterial)o.material.dispose();});
+    root.traverse(o=>{if(o.userData.ownTexture)o.material.map?.dispose();if(o.userData.ownMaterial)o.material.dispose();});
   }
   sync(name,items,make,update){
     if(!this.collections.has(name))this.collections.set(name,new Map());
@@ -70,11 +93,145 @@ export class Renderer3D{
     for(const layer of [plate,fill]){layer.castShadow=false;layer.receiveShadow=false;}
     hp.userData.fill=fill;root.userData.health=hp;
   }
+  renderInterior(game){
+    const {id,actor,time}=game.interior;
+    let setting=this.interiors.get(id);
+    if(!setting){
+      setting=buildInteriorScene(id);
+      if(!setting)return;
+      this.interiors.set(id,setting);
+    }
+    const first=game.viewMode===FIRST;
+    const fov=first?(this.camera.aspect<.8?77:67):43;
+    this.firstPerson=first;
+    const far=setting.celestial?420:110;
+    if(this.camera.fov!==fov||this.camera.far!==far){
+      this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
+    }
+    for(const node of setting.cutaway)node.visible=first;
+    if(setting.sewer){
+      setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
+    }
+    if(setting.cave){
+      setting.scene.fog.near=first?31:140;setting.scene.fog.far=first?64:210;
+      setting.update(time,first,Boolean(this.motionPreference?.matches));
+    }
+    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
+    if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
+    if(setting.valley){
+      if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
+      setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
+    }
+    if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
+    let camera=this.camera;
+    if(first){
+      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;
+      this.camera.position.set(x,eye,z);
+      this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
+    }else{
+      const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
+      if(setting.celestial){
+        // Follow the player and show the next steps, rather than shrinking
+        // the entire 100-metre route into a tiny map.
+        this.camera.position.set(x+2,ground+20,z+6.5);
+        this.camera.lookAt(x,ground,z-4.5);
+      }else if(setting.valley){
+        const aspect=Math.max(.20,this.camera.aspect),span=Math.max(27,19/aspect),width=span*aspect;
+        camera=this.valleyOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,90);
+        Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
+        camera.up.set(0,0,-1);camera.position.set(0,38,-2.5);camera.lookAt(0,0,-2.5);
+        camera.updateProjectionMatrix();
+      }else if(id===SEWER_ID||id===CAVE_ID){
+        const center=setting.cave?1:0;
+        const span=setting.cave?69:43,horizontal=setting.cave?61:49;
+        const aspect=Math.max(.20,this.camera.aspect),height=Math.max(span,horizontal/aspect),width=height*aspect;
+        camera=this.sewerOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,150);
+        Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2});
+        camera.up.set(0,0,-1);camera.position.set(0,setting.cave?76:55,center);camera.lookAt(0,0,center);
+        camera.updateProjectionMatrix();
+      }else{
+        this.camera.position.set(.75,height,6.9);this.camera.lookAt(0,.25,0);
+      }
+      if(!this.roomHero||this.roomHeroForm!==game.player.classId){
+        if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
+        this.roomHero=humanoid(game.player.classId);
+        this.roomHeroForm=game.player.classId;
+      }
+      if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
+      this.roomHero.position.set(x,ground,z);
+      animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
+    }
+    if(this.roomHero)this.roomHero.visible=!first;
+    camera.updateMatrixWorld();
+    this.banner.hidden=true;
+    const c=this.overlayCtx;
+    if(c){
+      c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
+      if(id===SEWER_ID&&first)drawSewerMap(c,this.width,actor,game.gaze.yaw);
+    }
+    this.gpu.render(setting.scene,camera);
+  }
   render(game){
-    const p=game.player,t=game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
-    this.camera.position.set(px,19*this.zoom,pz+18*this.zoom);this.camera.lookAt(px,.2,pz);
+    if(game.interior){this.renderInterior(game);return;}
+    const p=game.player,t=game.worldTime??game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
+    const ground=game.villageActive?surfaceElevation:flat,py=ground(px,pz);
+    const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
+    const overview=closeVillage?1.16:1;
+    const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
+    const first=game.state==='playing'&&game.viewMode===FIRST;
+    const fov=first?(this.camera.aspect<.8?77:67):43;
+    if(this.camera.fov!==fov||this.camera.far!==110){this.camera.fov=fov;this.camera.far=110;this.camera.updateProjectionMatrix();}
+    this.firstPerson=first;
+    const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
+    const nearVolcano=landmarkDistance<81;
+    const crater=onVolcanicTrail(game,p);
+    this.scene.fog.near=nearVolcano?(first?30:36):first?17:34;
+    this.scene.fog.far=nearVolcano?(first?91:103):first?52:65;
+    if(first){
+      const d=lookDirection(game.gaze??DEFAULT_GAZE);
+      const eye=py+1.87; // hero models are ~2.2 m tall including headgear
+      this.camera.position.set(px,eye,pz);
+      this.camera.lookAt(px+d.x,eye+d.y,pz+d.z);
+    }else{
+      const wide=crater?1.46:1;
+      this.camera.position.set(px+angle,py+21*this.zoom*overview*wide,pz+17*this.zoom*overview*wide);
+      this.camera.lookAt(px,py+.2,pz);
+    }
+    if(game.villageActive){
+      if(!this.valleySurface&&(Math.abs(px)>11||Math.abs(pz)>18)){
+        this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
+      }
+      if(this.valleySurface){
+        this.valleySurface.visible=Math.abs(px)<115&&Math.abs(pz)<108;
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches));
+      }
+      if(!this.volcano&&nearVolcano){
+        this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
+      }
+      if(this.volcano){
+        this.volcano.group.visible=landmarkDistance<122;
+        if(this.volcano.group.visible)this.volcano.update(t,Boolean(this.motionPreference?.matches));
+      }
+      if(!this.villageScenery){
+        this.villageScenery=createVillageScenery();
+        this.sewerHatches=createSurfaceHatches();this.scene.add(this.sewerHatches);
+        this.villageFarms=createVillageFarms();
+        this.villageTerrain=createVillageTerrain();
+        this.villageRocks=createVillageRocks();
+        this.farmlandScenery=createFarmlandScenery();
+        this.scene.add(this.villageTerrain,this.villageRocks,this.villageScenery,this.villageFarms.group,this.farmlandScenery);
+      }
+      const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
+      if(this.villageFootprintKey!==signature){
+        if(this.villagePerimeter)this.release(this.villagePerimeter);
+        this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
+      }
+      const visible=Math.abs(px)<40&&Math.abs(pz)<32;
+      this.farmlandScenery.visible=this.villageTerrain.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
+    }
     this.camera.updateMatrixWorld();
-    this.sun.position.set(px-10,20,pz+8);this.sun.target.position.set(px,0,pz);this.sun.target.updateMatrixWorld();
+    this.sun.position.set(px-10,20+py,pz+8);this.sun.target.position.set(px,py,pz);this.sun.target.updateMatrixWorld();
     this.terrain.update(game);
     if(this.heroClass!==p.classId){
       if(this.hero)this.release(this.hero);
@@ -86,7 +243,8 @@ export class Renderer3D{
       this.canvas.dataset.heroModel=this.hero.userData.asset||'procedural';
     }
     const reducedMotion=this.motionPreference?.matches||false;
-    this.hero.position.set(px,0,pz);
+    this.terrain.grass.setWind(t,reducedMotion);
+    this.hero.position.set(px,py,pz);
     const motion=animateActor(this.hero,p,t,{reducedMotion});
     this.hero.userData.playerMarker.visible=!(p.inv>0);
     if(this.canvas.dataset.heroMotion!==motion.label)this.canvas.dataset.heroMotion=motion.label;
@@ -99,7 +257,7 @@ export class Renderer3D{
       if(e.elite){const ring=part(root,'ring','#efd28a',[0,.04,0],[.72,.72,.72],true);ring.rotation.x=-Math.PI/2;ring.castShadow=false;ring.receiveShadow=false;}
       return root;
     },(root,e)=>{
-      root.position.set(e.x/UNIT,0,e.y/UNIT);animateActor(root,e,t);
+      root.position.set(e.x/UNIT,ground(e.x/UNIT,e.y/UNIT),e.y/UNIT);animateActor(root,e,t);
       const hp=root.userData.health;hp.visible=e.hp<e.maxHp||e.boss||e.miniBoss;
       hp.quaternion.copy(this.camera.quaternion);const fraction=Math.max(0,e.hp/e.maxHp);
       hp.userData.fill.scale.x=.96*fraction;hp.userData.fill.position.x=-(1-fraction)*.48;
@@ -114,7 +272,7 @@ export class Renderer3D{
       let entry=this.forts.get(i);
       if(!entry||entry.signature!==signature){
         if(entry)this.release(entry.root);
-        const root=createFortress(i,fort,this.label.bind(this));this.scene.add(root);entry={root,signature};this.forts.set(i,entry);
+        const root=createFortress(i,fort,this.label.bind(this),i===0&&game.villageActive);this.scene.add(root);entry={root,signature};this.forts.set(i,entry);
       }
       entry.root.visible=Math.abs(px-i*36)<25;
       const construction=fort.project;
@@ -129,16 +287,17 @@ export class Renderer3D{
       }
       for(let wi=0;wi<entry.root.userData.workers.length;wi++){
         const actor=entry.root.userData.workers[wi],home=actor.userData.home,role=actor.userData.workerRole;
-        const worksite=fort.project&&SITE_POSITIONS[fort.project.type];
-        const dest=worksite?[worksite.x/UNIT,worksite.y/UNIT]:role==='guard'?[6,0]:role==='lumberjack'?[SITE_POSITIONS.lumber.x/UNIT,SITE_POSITIONS.lumber.y/UNIT]:[SITE_POSITIONS.quarry.x/UNIT,SITE_POSITIONS.quarry.y/UNIT];
+        const sites=i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS;
+        const worksite=fort.project&&sites[fort.project.type];
+        const dest=worksite?[worksite.x/UNIT,worksite.y/UNIT]:role==='guard'?[6,0]:role==='lumberjack'?[sites.lumber.x/UNIT,sites.lumber.y/UNIT]:[sites.quarry.x/UNIT,sites.quarry.y/UNIT];
         const blend=(Math.sin(t*.48+wi*2.1)+1)*.5;
         const wx=T.MathUtils.lerp(home[0],dest[0],blend),wz=T.MathUtils.lerp(home[1],dest[1],blend);
-        actor.position.set(wx,.1,wz);
+        actor.position.set(wx,.1+ground(wx+i*36,wz),wz);
         animateActor(actor,{vx:dest[0]-home[0],vy:dest[1]-home[1],facing:Math.atan2(dest[1]-home[1],dest[0]-home[0])},t);
       }
       const progressBar=entry.root.userData.project;
       progressBar.root.visible=!!fort.project;
-      if(fort.project){const pos=SITE_POSITIONS[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5,pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
+      if(fort.project){const pos=(i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS)[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5+ground(i*36+pos.x/UNIT,pos.y/UNIT),pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
     }
     for(const [i,entry] of this.forts)if(i>=game.campaign.fortresses.length){this.release(entry.root);this.forts.delete(i);}
     const region=game.campaign.region;
@@ -146,38 +305,63 @@ export class Renderer3D{
       if(this.gate)this.release(this.gate);this.gate=null;this.gateRegion=region;
       if(REGIONS[region+1]){this.gate=createGate(this.label.bind(this),REGIONS[region+1]);this.gate.position.set(region*36+9,0,0);this.scene.add(this.gate);}
     }
+    if(this.gate&&region===0&&game.villageActive){this.gate.position.x=villageGateX(game)/UNIT;this.gate.position.y=ground(this.gate.position.x,0);}
     if(this.gate){this.gate.userData.ring.rotation.z=Math.sin(t)*.04;this.gate.userData.portal.scale.x=.61+Math.sin(t*3)*.025;}
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});
       const root=group();
-      if(node.kind==='wood'){
-        part(root,'cylinder','#79543a',[0,.6,0],[.13,1.2,.13]);part(root,'cone','#50915e',[0,1.65,0],[.72,1.7,.72]);
-      }
+      const forest=this.terrain.forest;
+      const tree=forest.detailed[2+(Math.abs(Math.round(node.x+node.y))%2)];
+      const sapling=new T.Mesh(tree.geometry,forest.material);
+      sapling.scale.set(.56,.51,.56);
+      sapling.rotation.y=(Math.abs(node.x)%315)*.02;
+      sapling.castShadow=true;sapling.receiveShadow=true;
+      root.add(sapling);
       return root;
-    },(root,node)=>root.position.set(node.x/UNIT,0,node.y/UNIT));
+    },(root,node)=>root.position.set(node.x/UNIT,ground(node.x/UNIT,node.y/UNIT),node.y/UNIT));
     this.sync('drops',game.drops.filter(nearby),drop=>buildPickup(drop,{group,part,compileModel}),
       (root,drop)=>{
-        root.position.set(drop.x/UNIT,.08+Math.sin(t*4+drop.x)*.05,drop.y/UNIT);
+        root.position.set(drop.x/UNIT,ground(drop.x/UNIT,drop.y/UNIT)+.08+Math.sin(t*4+drop.x)*.05,drop.y/UNIT);
         root.userData.item.rotation.y=t*(drop.kind==='relic'?1.1:.7);
       });
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
-    this.combatEffects.update(game,this.height,this.dpr,this.hero);
+    this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
+    this.hero.visible=!first;
     this.gpu.render(this.scene,this.camera);this.renderOverlay(game);
   }
   renderOverlay(game){
     const c=this.overlayCtx;if(!c)return;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
-    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion);
+    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion,game.villageActive?surfaceElevation:flat);
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){label.dataset.stage=threat.stage;label.textContent=`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
+    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=onVolcanicTrail(game,game.player)?VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME':safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):valleyArea(game.player)?.toUpperCase()??(nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`);}
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
+    for(const setting of this.interiors.values()){
+      setting.room.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      setting.room.removeFromParent();this.release(setting.room);setting.shadow?.dispose();
+    }
+    this.interiors.clear();
+    if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
+    if(this.volcano){
+      this.volcano.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      this.release(this.volcano.group);
+    }
+    if(this.valleySurface){
+      this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      this.release(this.valleySurface);
+    }
+    if(this.villageTerrain)this.release(this.villageTerrain);
+    if(this.villageRocks)this.release(this.villageRocks);
+    if(this.sewerHatches)this.release(this.sewerHatches);
+    if(this.farmlandScenery)this.release(this.farmlandScenery);
+    if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();
   }

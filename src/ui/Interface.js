@@ -1,3 +1,13 @@
+import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
+import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
+import {PLANETS} from '../world/CelestialRoutes.js';
+import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
+import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
+import {inFarmland} from "../world/Farmland.js";
+import {CAVE_NAMES} from '../world/Cave.js';
+import {SEWER_ID} from '../world/Sewer.js';
+import {DOORS} from '../world/Interiors.js';
+import {FIRST} from '../core/CameraView.js';
 import { CLASSES } from '../data/classes.js';
 import { WEAPONS } from '../data/weapons.js';
 import { formatTime } from '../core/math.js';
@@ -6,6 +16,7 @@ import {renderShopGrid} from './MetaShop.js';
 import {createUpgradeIcon} from './UpgradeIcons.js';
 import { hudStats, minimapMarkers, MINIMAP_RADIUS } from './HudData.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
+import {nearVillageFrontier} from '../world/Village.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {HeroPreview} from '../render/three/HeroPreview.js';
 
@@ -19,11 +30,11 @@ export class Interface {
       'bottom-hp','bottom-armor','bottom-might','bottom-speed',
       'xp-fill','xp-label','time-label','kills-label','weapon-list','upgrade-options','level-up-number',
       'end-kicker','end-title','end-description','end-time','end-kills','end-level',
-      'sound-toggle','minimap','minimap-panel','hud-map-button','hud-info',
+      'sound-toggle','camera-toggle','camera-controls','minimap','minimap-panel','hud-map-button','hud-info',
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','world-safe-zone',
+      'world-interact','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -53,6 +64,7 @@ export class Interface {
     const action=(id,fn)=>document.getElementById(id).addEventListener('click',fn);
     action('start-button',()=>game.start(this.classId));
     action('pause-button',()=>game.togglePause());
+    action('camera-toggle',()=>{if(game.toggleView())this.focus(this.el.game);});
     action('resume-button',()=>game.togglePause());
     action('pause-restart',()=>game.start(game.lastClass));
     action('pause-menu',()=>game.backToMenu());
@@ -60,6 +72,11 @@ export class Interface {
     action('end-menu',()=>game.backToMenu());
     action('open-shop',()=>this.showShop());
     action('world-interact',()=>game.interact());
+    const jump=this.el['celestial-jump'];
+    jump.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();game.queueCelestialJump();}});
+    jump.addEventListener('click',e=>{if(e.detail===0)game.queueCelestialJump();});
+    action('interior-exit',()=>{if(game.leaveRoom())this.focus(this.el.game);});
+    action('world-farm-seed',()=>game.cycleFarmSeed());
     action('end-shop',()=>this.showShop());
     action('shop-close',()=>this.closeShop());
     this.el['shop-grid'].addEventListener('click',event=>{
@@ -138,7 +155,7 @@ export class Interface {
   showMenu(){
     const returning=this.el.menu.hidden;
     this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.closeInfo();
     const best=getProfile();
     this.el['menu-gold'].textContent=best.gold.toLocaleString('pt-BR');
@@ -175,7 +192,7 @@ export class Interface {
     this.focus(this.el.game);
   }
   showPause(paused){
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.el['pause-screen'].hidden=!paused;
     if(!paused){this.showPlaying();return;}
     this.el.hud.inert=true;
@@ -183,7 +200,7 @@ export class Interface {
     this.focusDialog('pause-screen');
   }
   showLevel(level,choices){
-    this.game.currentChoices=choices;
+    this.game.currentChoices=choices;this.game.syncLook?.();
     this.el['level-up-number'].textContent=level;
     const box=this.el['upgrade-options'];box.replaceChildren();
     for(const choice of choices){
@@ -217,12 +234,14 @@ export class Interface {
     this.focusDialog('level-screen');
   }
   showEnd(game,won){
+    const fell=game.interior?.id===CELESTIAL_ID&&!won;
+    this.el['celestial-jump'].hidden=true;
     this.hideScreens();this.el.hud.hidden=true;this.closeInfo();
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.el['end-screen'].hidden=false;
     this.el['end-kicker'].textContent=won?
-      '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
-    this.el['end-title'].textContent=won?'Lenda imortal':'A jornada terminou';
+      '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':fell?'✧ O FIRMAMENTO REIVINDICOU UM HERÓI ✧':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
+    this.el['end-title'].textContent=won?'Lenda imortal':fell?'Você caiu no vazio':'A jornada terminou';
     this.el['end-description'].textContent=won?
       'A fronteira foi explorada por completo. O ouro conquistado financia a próxima expedição.':
       'Esta expedição terminou, mas sua fortaleza, seus recursos e o ouro conquistado continuam guardados.';
@@ -339,7 +358,8 @@ export class Interface {
       const worldY=p.y+(y/h-.5)*2*r;
       const tileX=Math.floor(worldX/96),tileY=Math.floor(worldY/96);
       const kind=game.world.biomeAt(tileX,tileY);
-      ctx.fillStyle=tones[kind]||'#1a453b';
+      const ash=game.villageActive&&volcanicDistance(worldX/VOLCANO_UNIT,worldY/VOLCANO_UNIT)<VOLCANO.mantle;
+      ctx.fillStyle=ash?'#573f37':tones[kind]||'#1a453b';
       ctx.fillRect(x,y,step+1,step+1);
     }
     ctx.strokeStyle='#b6c98d38';ctx.lineWidth=.75;
@@ -351,6 +371,31 @@ export class Interface {
       const q=toScreen(markers.sanctuary);
       ctx.strokeStyle='#d3b780';ctx.lineWidth=1.2;
       ctx.beginPath();ctx.arc(q.x,q.y,6,0,Math.PI*2);ctx.stroke();
+    }
+    if(game.villageActive&&!game.interior){
+      const climbing=onVolcanicTrail(game,p),goal=climbing?VOLCANO:VOLCANO_ENTRANCE;
+      const dx=(goal.x*VOLCANO_UNIT-p.x)/r,dy=(goal.z*VOLCANO_UNIT-p.y)/r,k=Math.max(1,Math.abs(dx)/.82,Math.abs(dy)/.82);
+      const q=toScreen({x:dx/k,y:dy/k});
+      if(Math.hypot(dx,dy)>.15){
+        ctx.fillStyle='#ffb679';ctx.beginPath();ctx.moveTo(q.x,q.y-5.5);ctx.lineTo(q.x+4.4,q.y);
+        ctx.lineTo(q.x,q.y+5.5);ctx.lineTo(q.x-4.4,q.y);ctx.closePath();ctx.fill();
+      }
+    }
+    if(game.villageActive&&!game.interior){
+      for(const hazard of [...TRAIL_WATERS,...TRAIL_PITS]){
+        const x=(hazard.x*50-p.x)/r,y=(hazard.z*50-p.y)/r;
+        if(Math.hypot(x,y)>.98)continue;
+        const q=toScreen({x,y}),pool=hazard.kind==='pool';
+        ctx.beginPath();ctx.ellipse(q.x,q.y,Math.max(1,hazard.rx*25*w/r),Math.max(1,hazard.rz*25*h/r),hazard.angle,0,Math.PI*2);
+        ctx.fillStyle=pool?'#61b4a6aa':'#1c2023';ctx.strokeStyle=pool?'#92d4c2':'#bb8a68';ctx.lineWidth=1;
+        ctx.fill();ctx.stroke();
+      }
+    }
+    if(game.villageActive&&!game.interior)for(const site of Object.values(VALLEY_SITES)){
+      const x=(site.x-p.x)/r,y=(site.y-p.y)/r;
+      if(Math.hypot(x,y)>1)continue;
+      const q=toScreen({x,y});ctx.fillStyle='#ffe0ae';ctx.strokeStyle='#594328';ctx.lineWidth=1;
+      ctx.fillRect(q.x-2.7,q.y-2.7,5.4,5.4);ctx.strokeRect(q.x-2.7,q.y-2.7,5.4,5.4);
     }
     for(const m of markers.drops){
       const q=toScreen(m);
@@ -395,7 +440,37 @@ export class Interface {
     this.el['time-label'].textContent=formatTime(s.elapsed);
     this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
     if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
-    this.el['world-safe-zone'].hidden=game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    const feedback=this.el['world-action-feedback'];
+    const notice=game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
+    feedback.hidden=!notice;
+    if(feedback.textContent!==notice)feedback.textContent=notice;
+    this.el['world-farm-seed'].hidden=this.el['world-interact'].hidden||game.nearbyInteraction?.farmAction!=='plant';
+    if(!this.el['world-farm-seed'].hidden){
+      const crop=game.farm.crops.find(c=>c.id===game.farmSeed);
+      this.el['world-farm-seed'].textContent='Q · Trocar semente · '+(crop?.label??'');
+    }
+    this.el['world-safe-zone'].hidden=Boolean(game.interior)||game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    const first=game.viewMode===FIRST;
+    const camera=this.el['camera-toggle'];
+    this.el.hud.dataset.camera=first?'first':'overhead';
+    camera.setAttribute('aria-pressed',String(first));
+    camera.setAttribute('aria-label',first?'Trocar para vista de cima (V)':'Usar primeira pessoa (V)');
+    camera.title=camera.getAttribute('aria-label');
+    this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
+    const room=game.interior;
+    const celestial=room?.id===CELESTIAL_ID,planet=isPlanet(room?.id);
+    const jump=this.el['celestial-jump'];
+    jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
+    this.el.hud.dataset.celestial=String(celestial||planet);
+    this.el.hud.dataset.interior=room?'true':'false';
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:DOORS[room.id]?.name??CAVE_NAMES[room.id]??VALLEY_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':valleyArea(game.player)??'Santuário';
+    const village=Boolean(room)||nearVillageFrontier(game,game.player);
+    this.el.hud.dataset.village=String(village);
+    if(village&&game.farm){
+      this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');
+      this.el['village-hud-fields'].textContent=String(game.farm.plots.filter(p=>p.ready).length);
+    }
     const supplies=campaignSummary(game.campaign||getCampaign()),wallet=getProfile();
     this.el['world-gold'].textContent=wallet.gold.toLocaleString('pt-BR');
     this.el['world-wood'].textContent=supplies.wood.toLocaleString('pt-BR');

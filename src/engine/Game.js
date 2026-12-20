@@ -1,14 +1,27 @@
+import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
+import {cameraPreference,rememberCamera,rotateGaze,cameraRelativeMove,facingScore,FIRST,OVERHEAD,DEFAULT_GAZE} from '../core/CameraView.js';
 import { World } from '../world/World.js';
 import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
-import { spawnEnemy, updateEnemies } from '../systems/Enemies.js';
+import { updateEnemies } from '../systems/Enemies.js';
 import { updateCombat } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
+
+import {getFarm,farmAction} from '../storage/Farm.js';
+import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
+import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
+import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
+import {roomObstacles} from '../render/three/InteriorScenes.js';
+import {insideFortress} from '../world/FortressBounds.js';
+import {PLANETS} from '../world/CelestialRoutes.js';
+import {CELESTIAL_ID,celestialStart,celestialGateNear,nearVolcanoReturn,isPlanet,planetStart,nearPlanetReturn,moveOnPlanet,stepCelestial} from '../world/Celestial.js';
+import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
+import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
   static DURATION=Infinity;
@@ -18,6 +31,8 @@ export class Game {
     this.width=1;this.height=1;this.dpr=1;
     this.state='menu';this.paused=false;this.pauseReason=null;this.lastClass='guardian';
     this.input=new Input(canvas,()=>this.togglePause());
+    this.viewMode=cameraPreference();
+    this.input.setLookCallback?.((dx,dy)=>this.turnView(dx,dy));
     this.frame=this.frame.bind(this);
     this.resize=()=>this.resizeCanvas();
     this.visibility=()=>{if(document.hidden&&this.state==='playing'&&!this.paused)this.togglePause();};
@@ -33,7 +48,10 @@ export class Game {
     const bonuses=permanentBonuses(getProfile());
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
-    this.player={x:this.campaign.region*1800+200,y:0,vx:0,vy:0,radius:16,hp,maxHp:hp,
+    this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
+    this.valley=loadValley();
+    this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
+    this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
       experienceGain:bonuses.experience,
@@ -46,7 +64,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.safeZoneOpen=false;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -56,21 +74,17 @@ export class Game {
   }
   start(classId=this.lastClass){
     cancelAnimationFrame(this.raf);this.reset(classId);
-    // Inimigos próximos garantem que os primeiros segundos já sejam jogáveis.
-    for(let i=0;i<6;i++){
-      spawnEnemy(this,i%3===0?'bat':'slime',{angle:i*Math.PI/3,radius:500+i*16});
-    }
-    this.state='playing';this.ui.showPlaying();this.audio.unlock();
+    this.state='playing';this.syncLook();this.updateInteractionTarget();this.ui.showPlaying();this.audio.unlock();
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
-    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;
-    this.input.reset();this.ui.showMenu();this.render();
+    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;this.interior=null;
+    this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
     if(this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
     this.paused=!this.paused;this.pauseReason=this.paused?'manual':null;
-    this.input.reset();this.ui.showPause(this.paused);
+    this.input.reset();this.syncLook();this.ui.showPause(this.paused);
     this.lastTick=performance.now();
   }
   selectUpgrade(id){
@@ -78,11 +92,11 @@ export class Game {
     if(!this.currentChoices?.some(c=>c.id===id))return;
     if(!applyChoice(this,id))return;
     this.paused=false;this.pauseReason=null;this.currentChoices=null;
-    this.ui.showPlaying();this.lastTick=performance.now();
+    this.syncLook();this.ui.showPlaying();this.lastTick=performance.now();
   }
   finish(won){
     if(this.state!=='playing')return;
-    this.state=won?'won':'lost';this.paused=true;
+    this.state=won?'won':'lost';this.paused=true;this.input?.setLookEnabled?.(false);
     const profile=recordRun(this.elapsed,this.kills,{
       level:this.player.level,won,bonusGold:this.bonusGold||0
     });
@@ -103,20 +117,251 @@ export class Game {
         color,life:.3+Math.random()*.3,duration:.6});
     }
   }
+  syncLook(){
+    this.input?.setLookEnabled?.(this.viewMode===FIRST&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen);
+  }
+  turnView(dx,dy){
+    if(this.viewMode!==FIRST||this.state!=='playing'||this.paused||this.safeZoneOpen)return;
+    this.gaze=rotateGaze(this.gaze,dx,dy);
+  }
+  toggleView(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    this.viewMode=this.viewMode===FIRST?OVERHEAD:FIRST;
+    rememberCamera(this.viewMode);
+    this.input.reset();this.syncLook();
+    this.cameraHintUntil=this.worldTime+8;
+    if(this.interior)this.interior.hintUntil=this.interior.time+8;
+    this.updateInteractionTarget();this.ui.update(this,true);
+    return true;
+  }
+  enterCelestial(){
+    this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
+      outsideGaze:{...this.gaze},jumpQueued:false};
+    this.beaconLatched=true;
+    this.gaze={yaw:0,pitch:-.025};
+    this.input.reset();this.syncLook();this.audio.play('level');
+    this.updateRoomTarget();this.ui.closeInfo?.();this.ui.update(this,true);
+  }
+  enterPlanet(id){
+    const room=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||room?.id!==CELESTIAL_ID||!isPlanet(id)||
+      celestialGateNear(room.actor)!==id)return false;
+    this.interior={id,actor:planetStart(),time:0,hintUntil:8,homeGaze:room.outsideGaze};
+    this.gaze={yaw:0,pitch:-.025};
+    this.input.reset();this.syncLook();this.audio.play('level');this.updateRoomTarget();this.ui.update(this,true);
+    return true;
+  }
+  queueCelestialJump(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior?.id!==CELESTIAL_ID)return false;
+    this.interior.jumpQueued=true;
+    return true;
+  }
+  openValleyRoom(id,point=RUIN_START){
+    this.interior={id,actor:{x:point.x,y:point.y,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8};
+    this.afterValleyTransition();
+  }
+  afterValleyTransition(){
+    this.interactionMessage='';this.interactionMessageTime=0;
+    this.gaze={yaw:0,pitch:-.035};this.input.reset();this.syncLook();
+    this.ui.closeInfo?.();this.updateInteractionTarget();this.ui.update(this,true);
+  }
+  enterValley(id){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!this.villageActive||
+      !isValleyRoom(id)||!nearValleyPoint(this.player,VALLEY_SITES[id]))return false;
+    this.openValleyRoom(id);return true;
+  }
+  valleyInteraction(target){
+    const active=this.interior;
+    const here=active&&valleyTarget(active.id,active.actor,this.valley);
+    if(!here||here.kind!==target.kind||here.id!==target.id||this.state!=='playing')return false;
+    if(here.kind==='valley-exit'){
+      const door=VALLEY_SITES[active.id];
+      if(!nearValleyPoint(active.actor,RUIN_EXIT))return false;
+      this.player.x=door.x;this.player.y=door.y+42;
+      this.player.vx=this.player.vy=0;this.interior=null;
+      this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
+      this.afterValleyTransition();return true;
+    }
+    if(here.kind==='valley-action'){
+      const notice=applyValleyAction(this.valley,here.id);
+      if(!notice)return false;
+      saveValley(this.valley);
+      this.interactionMessage=notice;this.interactionMessageTime=6.5;
+      if(this.valley[here.id])this.audio.play('level');
+      this.updateRoomTarget();this.ui.update(this,true);return true;
+    }
+    if(isValleyRoom(here.to)){this.openValleyRoom(here.to,here.point);return true;}
+    // A shortcut opens into the existing room graph. Build a fresh path to the
+    // sewer so old exits still lead where their signs say, regardless of entry.
+    const sewer=roomSession(SEWER_ID,this.gaze);
+    Object.assign(sewer.actor,{x:SEWER_CAVE_LINK.x,y:SEWER_CAVE_LINK.y});
+    sewer.valleyEntry=true;
+    const cave=roomSession(CAVE_ID,this.gaze);
+    cave.parentRoom=sewer;
+    const room=here.to===CAVE_ID?cave:roomSession(ABANDONED_ID,this.gaze,roomObstacles(ABANDONED_ID));
+    if(here.to===ABANDONED_ID){
+      Object.assign(cave.actor,{x:CAVE_LINKS.house.x,y:CAVE_LINKS.house.y});
+      room.parentRoom=cave;
+    }
+    Object.assign(room.actor,{x:here.point.x,y:here.point.y});room.hintUntil=8;
+    this.interior=room;this.afterValleyTransition();return true;
+  }
+  enterRoom(id){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
+    const door=DOORS[id];
+    if(id===SEWER_ID&&!this.villageActive)return false;
+    if(Math.hypot(this.player.x-door.x,this.player.y-door.y)>door.range)return false;
+    this.interior=roomSession(id,this.gaze,roomObstacles(id));
+    this.interior.hintUntil=8;
+    this.gaze={yaw:0,pitch:-.06};
+    this.input.reset();this.syncLook();
+    this.updateRoomTarget();
+    this.ui.closeInfo?.();this.ui.update(this,true);
+    return true;
+  }
+  goDeeper(id){
+    const parent=this.interior;
+    if(!parent||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    const atEntry=id===CAVE_ID
+      ? parent.id===SEWER_ID&&nearSewerCave(parent.actor)
+      : id===ABANDONED_ID&&parent.id===CAVE_ID&&nearCaveLink(parent.actor)==='house';
+    if(!atEntry)return false;
+    parent.actor.vx=parent.actor.vy=0;
+    this.interior=roomSession(id,this.gaze,roomObstacles(id));
+    this.interior.parentRoom=parent;this.interior.hintUntil=8;
+    this.gaze={yaw:0,pitch:id===CAVE_ID?-.013:-.06};
+    this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+    return true;
+  }
+  leaveRoom(){
+    if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    const room=this.interior;
+    if(isPlanet(room.id)){
+      if(!nearPlanetReturn(room.actor))return false;
+      this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
+        outsideGaze:room.homeGaze,jumpQueued:false};
+      this.gaze={yaw:0,pitch:-.025};
+      this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+      return true;
+    }
+    if(room.parentRoom){
+      const atExit=room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
+      if(!atExit)return false;
+      this.interior=room.parentRoom;this.gaze=room.outsideGaze;
+      this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+      return true;
+    }
+    if(room.id===CELESTIAL_ID&&!nearVolcanoReturn(room.actor))return false;
+    if(room.id===SEWER_ID){
+      const exit=sewerExitNear(room.actor);
+      if(!exit)return false;
+      if(exit.surface){
+        this.player.x=exit.surface.x;this.player.y=exit.surface.y;
+        this.player.vx=0;this.player.vy=0;
+        this.player.facing=exit.surface.yaw-Math.PI/2;
+        this.gaze={yaw:exit.surface.yaw,pitch:-.04};
+      }else{
+        if(room.valleyEntry){this.player.x=SEWER_DOOR.x;this.player.y=SEWER_DOOR.y+28;this.player.vx=this.player.vy=0;}
+        this.gaze=room.outsideGaze;
+      }
+    }else this.gaze=room.outsideGaze;
+    this.interior=null;
+    this.input.reset();this.syncLook();
+    this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
+    this.updateInteractionTarget();this.ui.update(this,true);
+    return true;
+  }
+  updateRoomTarget(){
+    const room=this.interior,p=room.actor;
+    const valley=valleyTarget(room.id,p,this.valley);
+    if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
+    else if(room.id===CELESTIAL_ID){
+      const gate=celestialGateNear(p);
+      this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · Descer em '+PLANETS[gate].name}:
+        nearVolcanoReturn(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
+    }else if(isPlanet(room.id)){
+      this.nearbyInteraction=nearPlanetReturn(p)?{kind:'room-exit',label:'E · Voltar ao templo'}:null;
+    }else if(room.id===SEWER_ID){
+      const exit=sewerExitNear(p);
+      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
+        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
+    } else if(room.id===CAVE_ID){
+      const link=nearCaveLink(p);
+      this.nearbyInteraction=link==='house'?{kind:'room-abandoned',label:'E · Abrir a passagem da ilha'}
+        : link==='sewer'?{kind:'room-exit',label:'E · Voltar às galerias'}:null;
+    } else if(nearRoomExit(p)){
+      this.nearbyInteraction={kind:'room-exit',label:room.id===ABANDONED_ID?'E · Voltar à ilha':'E · Voltar à vila'};
+    } else if(room.id==='workshop'&&(Math.hypot(p.x-117,p.y+104)<70||Math.hypot(p.x+165,p.y+88)<70)){
+      this.nearbyInteraction={kind:'room-workshop',label:'E · Abrir oficina da vila'};
+    }else this.nearbyInteraction=null;
+    this.interactionHint=this.nearbyInteraction?.label??null;
+  }
+  stepRoom(dt){
+    const room=this.interior,p=room.actor;
+    room.time+=dt;
+    this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
+    const movement=this.input.vector();
+    const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    if(room.id===CELESTIAL_ID){
+      const jump=this.input.consumeKey('Space')||room.jumpQueued;
+      room.jumpQueued=false;
+      if(stepCelestial(p,dt,v,jump)){
+        this.player.hp=0;this.finish(false);return;
+      }
+    }else if(isPlanet(room.id)){
+      moveOnPlanet(p,dt,v);
+    }else{
+      const speed=this.player.speed*.82;
+      const dx=v.x*speed*dt,dy=v.y*speed*dt;
+      const next=isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
+        moveInRoom(room,dx,dy,this.player.radius);
+      p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
+      p.x=next.x;p.y=next.y;
+    }
+    if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
+    else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+    this.updateRoomTarget();
+    if(this.input.consumeKey('KeyE'))this.interact();
+    if(this.interior)this.ui.update(this);
+  }
   step(dt){
-    this.elapsed+=dt;
-    const v=this.input.vector(),p=this.player;
-    p.vx=v.x*p.speed;p.vy=v.y*p.speed;p.x+=p.vx*dt;p.y+=p.vy*dt;
-    if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
+    if(this.input.consumeKey('KeyV'))this.toggleView();
+    if(this.viewMode===FIRST&&this.input.held){
+      const dx=Number(this.input.held.has('KeyL'))-Number(this.input.held.has('KeyJ'));
+      const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
+      this.turnView(dx*440*dt,dy*385*dt);
+    }
+    if(this.interior){this.stepRoom(dt);return;}
+    this.worldTime+=dt;
+    const movement=this.input.vector(),p=this.player;
+    const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    p.vx=v.x*p.speed;p.vy=v.y*p.speed;
+    const x=p.x,y=p.y;
+    const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
+    const pos=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
+    p.x=pos.x;p.y=pos.y;
+    if(this.villageActive){
+      const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
+      if(distance>2)this.beaconLatched=false;
+      if(distance<=1.05&&!this.beaconLatched){this.enterCelestial();return;}
+    }
+    if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
+    const protectedPlayer=insideFortress(this,p)||onVolcanicTrail(this,p),quiet=nearVillageFrontier(this,p);
+    if(!protectedPlayer&&!quiet)this.elapsed+=dt;
+    this.farmTimer-=dt;
+    if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
+    if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
+    else if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
     p.inv=Math.max(0,p.inv-dt);
     p.attackPose=Math.max(0,(p.attackPose||0)-dt);
     this.updateInteractionTarget();
+    if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
+    if(this.safeZoneOpen||this.interior)return;
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
-    this.updateCampaign(dt);
-    updateCombat(this,dt);
-    updateProgression(this,dt);
+    this.updateCampaign(dt,protectedPlayer||quiet);
+    if(!protectedPlayer){updateCombat(this,dt);updateProgression(this,dt);}
     for(const fx of this.effects)fx.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     for(const t of this.floatTexts){t.y-=28*dt;t.life-=dt;}
@@ -127,7 +372,7 @@ export class Game {
     this.particles=this.particles.filter(p=>p.life>0);
     this.ui.update(this);
   }
-  updateCampaign(dt){
+  updateCampaign(dt,protectedPlayer=false){
     this.campaignSync-=dt;
     if(this.campaignSync<=0){this.campaign=getCampaign();this.campaignSync=3;}
     const p=this.player;
@@ -142,7 +387,7 @@ export class Game {
     const project=this.campaign.fortresses[this.campaign.region]?.project;
     if(project&&Number.isFinite(project.woodRequired)){
       const activeFort=this.campaign.fortresses[this.campaign.region],workers=activeFort.workers||[];
-      const pos=SITE_POSITIONS[project.type],siteX=this.campaign.region*1800+pos.x,nearSite=Math.hypot(p.x-siteX,p.y-pos.y)<48;
+      const pos=(this.campaign.region===0&&this.villageActive?VILLAGE_SITES:SITE_POSITIONS)[project.type],siteX=this.campaign.region*1800+pos.x,nearSite=Math.hypot(p.x-siteX,p.y-pos.y)<48;
       if(nearSite||workers.length){
         this.constructionDepositTimer-=dt;
         if(this.constructionDepositTimer<=0){
@@ -171,11 +416,12 @@ export class Game {
           const x=p.x+Math.cos(angle)*dist,y=p.y+Math.sin(angle)*dist;
           const biome=this.world.biomeAt(Math.floor(x/96),Math.floor(y/96));
           const kind=biome==='grove'?'wood':biome==='ruins'?'stone':null;
-          if(!kind||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
+          if(!kind||occupiesValleyScenery(x/50,y/50)||insideFortress(this,{x,y})||onVolcanicTrail(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
           this.resourceNodes.push({id:Date.now()+Math.random(),x,y,kind,value:kind==='wood'?4:3});break;
         }
       }
     }
+    if(protectedPlayer)return;
     this.raidTimer-=dt;
     if(this.raidTimer<=0&&this.campaign.fortresses.length){
       this.raidTimer=55;
@@ -192,10 +438,34 @@ export class Game {
     }
   }
   updateInteractionTarget(){
+    if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    for(const plot of this.farm.plots){
+      const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
+      if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
+      const seed=this.farm.crops.find(c=>c.id===this.farmSeed)?.label??'Trigo';
+      const action=plot.blocked?'clear':plot.locked?'unlock':plot.ready?'harvest':'plant';
+      options.push({kind:'farm',farmAction:action,key:plot.id,...anchor,dist,label:action==='clear'?
+        `E · Remover: ${plot.obstacleLabel.toLowerCase()} · ${plot.label}`:action==='unlock'
+        ?`E · Expandir: ${plot.label} · ${plot.unlockCost} moedas`:action==='harvest'
+          ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
+    }
+    if(this.villageActive)for(const door of Object.values(VALLEY_SITES)){
+      const dist=Math.hypot(p.x-door.x,p.y-door.y);
+      if(dist<=door.range)options.push({kind:'valley-door',key:door.id,x:door.x,y:door.y,dist,label:'E · Entrar: '+door.name});
+    }
+    for(const door of Object.values(DOORS)){
+      if(door.id===SEWER_ID&&!this.villageActive)continue;
+      const dist=Math.hypot(p.x-door.x,p.y-door.y);
+      if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:door.id===SEWER_ID?'E · Descer ao esgoto':`E · Entrar: ${door.name}`});
+    }
+    for(const [key,anchor] of [['Mercado',VILLAGE_MARKET]]){
+      const dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
+      if(dist<85)options.push({kind:'farm-panel',key,...anchor,dist,label:`E · Abrir ${key.toLowerCase()}`});
+    }
     for(let i=0;i<this.campaign.fortresses.length;i++){
       const fort=this.campaign.fortresses[i],x0=i*1800;
-      for(const [key,pos] of Object.entries(SITE_POSITIONS)){
+      for(const [key,pos] of Object.entries(i===0?VILLAGE_SITES:SITE_POSITIONS)){
         const x=x0+pos.x,y=pos.y,dist=Math.hypot(p.x-x,p.y-y),def=SITE_DEFS[key];
         if(dist<62){
           const level=fort.buildings[key]||0,wood=Math.ceil(def.wood*(1+level*.55)),stone=Math.ceil(def.stone*(1+level*.55));
@@ -219,14 +489,44 @@ export class Game {
       if(dist<92)options.push({kind:'resource',key:node.id,x:node.x,y:node.y,dist,
         label:`E · ${node.kind==='wood'?'Cortar árvore · +'+node.value+' madeira':'Minerar veio · +'+node.value+' pedra'}`});
     }
-    const gateX=baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
+    const gateX=region===0?villageGateX(this):baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
     if(gateDist<108)options.push({kind:'gate',key:'frontier',x:gateX,y:gateY,dist:gateDist,label:'E · Abrir passagem para a próxima região'});
-    options.sort((a,b)=>a.dist-b.dist);this.nearbyInteraction=options[0]||null;
-    this.interactionHint=this.nearbyInteraction?(this.interactionMessageTime>0?this.interactionMessage:this.nearbyInteraction.label):null;
+    if(this.viewMode===FIRST){
+      const score=o=>facingScore(p,o,this.gaze.yaw);
+      options.sort((a,b)=>score(a)-score(b));
+      this.nearbyInteraction=options[0]&&Number.isFinite(score(options[0]))?options[0]:null;
+    }else{
+      options.sort((a,b)=>a.dist-b.dist);this.nearbyInteraction=options[0]||null;
+    }
+    this.interactionHint=this.nearbyInteraction?.label??null;
+  }
+  cycleFarmSeed(){
+    const crops=this.farm.crops;
+    this.farmSeed=crops[(crops.findIndex(c=>c.id===this.farmSeed)+1)%crops.length].id;
+    this.updateInteractionTarget();this.ui.update(this,true);
   }
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
-    if(target.kind==='project')return false;
+    if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='valley-door')return this.enterValley(target.key);
+    if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
+    if(target.kind==='room-door')return this.enterRoom(target.key);
+    if(target.kind==='planet-gate')return this.enterPlanet(target.key);
+    if(target.kind==='room-exit')return this.leaveRoom();
+    if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
+    if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);
+    if(target.kind==='room-workshop'){this.ui.openVillagePanel?.(this.ui.el?.['world-interact']);return true;}
+    if(target.kind==='farm-panel'){this.ui.openVillagePanel?.();return true;}
+    if(target.kind==='farm'){
+      const id=target.farmAction==='plant'?{plotId:target.key,cropId:this.farmSeed}:target.key;
+      const result=farmAction(target.farmAction,id);
+      this.farm=result.farm;
+      if(result.ok)this.campaign=getCampaign();
+      this.interactionMessage=result.message;this.interactionMessageTime=2.5;
+      this.addText(result.message,target.x,target.y-18,result.ok?'#fff0a3':'#ffd2b3');
+      this.updateInteractionTarget();this.ui.update(this,true);
+      return result.ok;
+    }
     let result;
     if(target.kind==='site')result=startConstruction(target.region,target.key);
     else if(target.kind==='worker')result=hireWorker(target.region,target.key);

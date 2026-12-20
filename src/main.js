@@ -2,6 +2,7 @@ import { Game } from './engine/Game.js';
 import { Interface } from './ui/Interface.js';
 import { createSafeZone } from './ui/SafeZone.js';
 import { insideFortress } from './world/FortressBounds.js';
+import { getFarm } from './storage/Farm.js';
 import { getCampaign } from './storage/Campaign.js';
 
 const canvas=document.getElementById('game');
@@ -29,11 +30,12 @@ const resumeFromSafeZone=()=>{
   if(ui?.heroPreview)ui.heroPreview.suspended=false;
   if(!ready||!game.safeZoneOpen)return;
   game.campaign=getCampaign(); // avoid saving an old campaign over recent farm actions
+  game.farm=getFarm();game.updateInteractionTarget();
   game.input.reset();
   game.lastTick=performance.now();
-  game.safeZoneOpen=false;
+  game.safeZoneOpen=false;game.syncLook();
 };
-const safeZone=createSafeZone({onClose:resumeFromSafeZone,onExpedition:ready?()=>{
+const safeZone=createSafeZone({allowRemoteClearing:!ready,onClose:resumeFromSafeZone,onExpedition:ready?()=>{
   const inRun=game.safeZoneOpen;
   resumeFromSafeZone();
   if(inRun){game.canvas.focus();return;}
@@ -44,9 +46,11 @@ document.getElementById('open-safe-zone').addEventListener('click',event=>{
   try{safeZone.open(event.currentTarget);}catch(error){resumeFromSafeZone();throw error;}
 });
 if(ready){
-  document.getElementById('world-safe-zone').addEventListener('click',event=>{
+  const worldButton=document.getElementById('world-safe-zone');
+  ui.openVillagePanel=(trigger=worldButton)=>{
     if(game.state!=='playing'||game.paused||game.safeZoneOpen||!insideFortress(game,game.player))return;
-    game.safeZoneOpen=true;game.input.reset();
-    try{safeZone.open(event.currentTarget);}catch(error){resumeFromSafeZone();throw error;}
-  });
+    game.safeZoneOpen=true;game.input.reset();game.syncLook();
+    try{safeZone.open(trigger);}catch(error){resumeFromSafeZone();throw error;}
+  };
+  worldButton.addEventListener('click',()=>ui.openVillagePanel());
 }

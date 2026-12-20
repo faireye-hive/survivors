@@ -1,8 +1,20 @@
+import {addTrailCutMask} from './assets/TrailCuts.js';
+import {trailRawHeight} from '../../world/ValleyTrails.js';
+import {villageElevation} from '../../world/VillageElevation.js';
+import {occupiesValleyScenery} from '../../world/Valley.js';
 import * as T from 'three';
 import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
+import {GrassCover} from './Grass.js';
+import {VOLCANO,volcanicDistance,surfaceElevation} from '../../world/Volcano.js';
+import {nearSewerHatch} from '../../world/Sewer.js';
+import {inFarmland} from '../../world/Farmland.js';
+import {Forest,treeAtTile} from './Forest.js';
+import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
+import {createVillageCurtain} from './VillageCurtain.js';
+import {VILLAGE_SITES,villageFootprint,villageGateX} from '../../world/Village.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
@@ -10,16 +22,16 @@ const GRID=SPAN+1,VERTICES=GRID*GRID;
 const matrix=new T.Matrix4(),rotation=new T.Quaternion(),position=new T.Vector3(),scale=new T.Vector3();
 const up=new T.Vector3(0,1,0),instanceColor=new T.Color();
 const LAND=Object.fromEntries(Object.entries({
-  sanctuary:'#385048',meadow:'#29453e',grove:'#203b38',ruins:'#3a4247',blight:'#322d43'
+  sanctuary:'#657849',meadow:'#5a7250',grove:'#334d3f',ruins:'#3a4247',blight:'#322d43'
 }).map(([name,hex])=>[name,new T.Color(hex)]));
-const WORN_EARTH=new T.Color('#655445');
-const MOON_MOSS=new T.Color('#23494a');
-const LOW_COVER={sanctuary:'#48574b',meadow:'#4c6654',grove:'#355c4b',ruins:'#58605b',blight:'#4c475d'};
+const WORN_EARTH=new T.Color('#a68a63');
+const MOON_MOSS=new T.Color('#405744');
 const roadCurve=x=>1.25*Math.sin(x*Math.PI/36);
 const roadMix=(x,z,lastFort)=>Math.max(0,1-Math.abs(z-roadCurve(x))/2.6)*
   Math.max(0,Math.min(1,(x+4)/5,(lastFort+13-x)/4));
 
 function stamp(mesh,index,x,y,z,sx,sy,sz,angle=0,color){
+  y+=mesh.userData.ground?.(x,z)??0;
   position.set(x,y,z);scale.set(sx,sy,sz);rotation.setFromAxisAngle(up,angle);
   matrix.compose(position,rotation,scale);mesh.setMatrixAt(index,matrix);
   if(color)mesh.setColorAt(index,instanceColor.set(color));
@@ -60,19 +72,19 @@ function makeGround(parent){
   map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;
   map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
   const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:1,metalness:0});
+  addTrailCutMask(mat,false);
   const floor=new T.Mesh(geo,mat);floor.receiveShadow=true;parent.add(floor);
   return floor;
 }
 export class Terrain{
   constructor(scene){
-    this.root=group(scene);this.root.name='Moonlit frontier';
+    this.root=group(scene);this.root.name='The Sanctuary woodland';
     this.center='';
     this.cells=new Array(VERTICES);
     this.floor=makeGround(this.root);
-    this.trunks=instances(this.root,'cylinder','#ffffff',COUNT);
-    this.leaves=instances(this.root,'cone','#ffffff',COUNT*3);
+    this.forest=new Forest(this.root);
     this.rocks=instances(this.root,'sphere','#ffffff',COUNT*2,false);
-    this.grass=instances(this.root,'cone','#ffffff',COUNT*2,false);
+    this.grass=new GrassCover(this.root);
     this.crystals=instances(this.root,'crystal','#ffffff',COUNT*2,false);
     this.ruins=instances(this.root,'box','#ffffff',COUNT*4);
     this.lanterns=instances(this.root,'box','#282632',12,false);
@@ -81,14 +93,20 @@ export class Terrain{
   update(game){
     const px=Math.floor(game.player.x/96/3)*3,py=Math.floor(game.player.y/96/3)*3;
     const forts=game.campaign.fortresses.length,region=game.campaign.region;
-    const key=px+':'+py+':'+region+':'+forts;if(key===this.center)return;this.center=key;
+    const bounds=game.villageActive?villageFootprint(game):null;
+    const key=px+':'+py+':'+region+':'+forts+':'+(bounds?bounds.right+':'+bounds.top:'');if(key===this.center)return;this.center=key;
+    for(const child of this.root.children)if(child.isInstancedMesh)child.userData.ground=bounds?surfaceElevation:null;
     const spacing=FORTRESS_BOUNDS.spacing/UNIT,lastFort=(forts-1)*spacing;
     const colorAttr=this.floor.geometry.getAttribute('color'),uvAttr=this.floor.geometry.getAttribute('uv');
+    const positions=this.floor.geometry.getAttribute('position');
+    this.floor.material.userData.valleyActive=Boolean(bounds);
+    if(this.floor.material.userData.valleyEnabled)this.floor.material.userData.valleyEnabled.value=bounds?1:0;
     this.floor.position.set(px*TILE,0,py*TILE);
     for(let dz=0;dz<GRID;dz++)for(let dx=0;dx<GRID;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,i=dz*GRID+dx;
       const cell=game.world.tileAt(tx,ty),x=tx*TILE,z=ty*TILE;
       this.cells[i]=cell;
+      positions.setY(i,(bounds?trailRawHeight(x,z):0)-.035);
       instanceColor.copy(LAND[cell.kind]||LAND.meadow);
       const mottling=.91+cell.noise*.11+.07*Math.sin(tx*.56+ty*.31);
       instanceColor.multiplyScalar(mottling);
@@ -97,28 +115,32 @@ export class Terrain{
       colorAttr.setXYZ(i,instanceColor.r,instanceColor.g,instanceColor.b);
       uvAttr.setXY(i,x/3.5,z/3.5);
     }
-    colorAttr.needsUpdate=uvAttr.needsUpdate=true;
-    let t=0,l=0,r=0,g=0,c=0,u=0,b=0;
+    colorAttr.needsUpdate=uvAttr.needsUpdate=positions.needsUpdate=true;
+    this.floor.geometry.computeVertexNormals();this.floor.geometry.computeBoundingSphere();
+    this.forest.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
+    this.grass.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
+    if(bounds)this.forest.village();
+    let r=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
       const x=(tx+.5)*TILE,z=(ty+.5)*TILE;
       const rng=i=>hash2(tx*7+i,ty*11-i,173+i);
       const nearestFort=Math.round(x/spacing);
       const inFort=nearestFort>=0&&nearestFort<forts&&Math.abs(x-nearestFort*spacing)<6.65&&Math.abs(z)<3.85;
-      if(inFort||Math.hypot(x-(region*spacing+9),z)<1.45||roadMix(x,z,lastFort)>.065)continue;
-      // Keep the navigable floor clean: clusters of low silhouettes, not a carpet of cones.
-      if(rng(12)>.45){
-        const count=rng(13)>.7?2:1;
-        for(let i=0;i<count;i++)stamp(this.grass,g++,x+(rng(i+20)-.5)*TILE,.09,z+(rng(i+30)-.5)*TILE,
-          .058,.16+rng(i+10)*.18,.07,rng(i)*6,LOW_COVER[cell.kind]);
+      const inVillage=bounds&&x*UNIT>bounds.left-65&&x*UNIT<Math.max(bounds.right+65,930)
+        &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
+      const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
+      const road=roadMix(x,z,lastFort);
+      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)))continue;
+      if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
+        this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
-      if(cell.kind==='grove'&&rng(2)>.44){
-        const h=1.48+rng(3)*.96,a=rng(5)*6.28;
-        const xx=x+(rng(17)-.5)*.60,zz=z+(rng(19)-.5)*.60,lean=(rng(18)-.5)*.24;
-        stamp(this.trunks,t++,xx,h*.32,zz,.105,h*.72,.124,a,'#524049');
-        stamp(this.leaves,l++,xx,h*.65,zz,.65,h*.56,.59,a,'#203e3b');
-        stamp(this.leaves,l++,xx+lean,h*.89,zz-.04,.53,h*.62,.51,a+.36,'#385e50');
-        stamp(this.leaves,l++,xx+lean*1.35,h*1.1,zz-.06,.36,h*.48,.35,a+.2,'#567462');
+      if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065)continue;
+      const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
+        &&(x<12||Math.abs(z)>12);
+      const tree=(cell.kind==='grove'||forestEdge)?treeAtTile(tx,ty,x,z,Boolean(forestEdge)):null;
+      if(tree&&(!bounds||villagePathCoverage(tree.x,tree.z)<.10)){
+        this.forest.add(tree);
       }else if(cell.kind==='ruins'&&rng(3)>.74){
         const a=rng(5)*6.28,h=.55+rng(4)*.63,sx=.27+rng(3)*.12;
         stamp(this.ruins,u++,x,.065,z,sx*1.52,.13,.50,a,'#4b5861');
@@ -135,7 +157,7 @@ export class Terrain{
     }
     // Dim amber waymarkers make the gate legible without resembling dropped loot.
     for(let i=0;i<forts&&b+1<12;i++){
-      const x=i*spacing+7.15;
+      const x=i===0&&bounds?bounds.right/UNIT+1.15:i*spacing+7.15;
       if(Math.abs(x-px*TILE)>50||Math.abs(py*TILE)>50)continue;
       for(const side of [-1,1]){
         const z=side*1.55;
@@ -143,12 +165,14 @@ export class Terrain{
         stamp(this.embers,b++,x,.77,z,.18,.13,.19);
       }
     }
-    for(const [mesh,count] of [[this.trunks,t],[this.leaves,l],[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
+    this.forest.finish();this.grass.finish();
+    for(const [mesh,count] of [[this.rocks,r],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
       mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
   }
   destroy(){
     this.floor.geometry.dispose();this.floor.material.map.dispose();this.floor.material.dispose();
+    this.forest.destroy();this.grass.destroy();
     for(const mesh of this.root.children)if(mesh.isInstancedMesh)mesh.dispose();
     this.root.removeFromParent();
   }
@@ -256,9 +280,11 @@ function archGate(parent,x,z,rotation=0){
   }
   part(root,'box',palette.stoneLight,[0,1.97,0],[1.38,.17,.62]);return root;
 }
-export function createFortress(index,fort,label){
+export function createFortress(index,fort,label,village=false){
   const root=group();root.name='Procedural medieval fortress';root.position.x=index*FORTRESS_BOUNDS.spacing/UNIT;root.userData.assetId='survival-fortress-v2';root.userData.category='fortification';root.userData.units='meters';
   const halfWidth=FORTRESS_BOUNDS.halfWidth/UNIT,halfDepth=FORTRESS_BOUNDS.halfDepth/UNIT;
+  const palisade=group(root);root.userData.palisade=palisade;
+  if(!village){
   const paving=group(root);
   part(paving,'box','#4b5559',[0,-.12,0],[12.15,.12,6.65]);
   part(paving,'box','#3b4649',[0,-.045,0],[8.6,.045,4.7]);
@@ -271,7 +297,6 @@ export function createFortress(index,fort,label){
   for(const x of [-4.28,4.28])part(paving,'box','#636d67',[x,-.016,0],[.055,.028,4.6]);
   compileModel(paving);
   // Permanent timber palisade and open gateway keep the starting fort legible.
-  const palisade=group(root);root.userData.palisade=palisade;
   for(const z of [-halfDepth,halfDepth])for(let x=-halfWidth+.12;x<=halfWidth-.12;x+=.38){
     part(palisade,'cylinder',palette.wood,[x,.48,z],[.07,.96,.07]);
     part(palisade,'cone',palette.woodLight,[x,1.01,z],[.08,.18,.08]);
@@ -293,29 +318,31 @@ export function createFortress(index,fort,label){
     root.userData.constructionAssets.push(makeWallRun(root,halfDepth-.88,halfWidth,(halfDepth+.88)/2,Math.PI/2,p));
   }
   archGate(root,halfWidth,0,Math.PI/2);
+  }
   root.userData.constructionAssets??=[];
-  for(const [key,pos] of Object.entries(SITE_POSITIONS)){
-    const x=pos.x/UNIT,z=pos.y/UNIT,level=fort.buildings[key]||0,project=fort.project?.type===key;
+  const sites=village?VILLAGE_SITES:SITE_POSITIONS;
+  for(const [key,pos] of Object.entries(sites)){
+    const x=pos.x/UNIT,z=pos.y/UNIT,alt=village?villageElevation(x,z):0,level=fort.buildings[key]||0,project=fort.project?.type===key;
     const progress=level?1:project?Math.min(1,fort.project.progress/fort.project.required):0;
     if(key==='house'){
-      if(level||project){const asset=cottage(root,x,z,'house',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'house',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='tower'){
-      if(level||project){for(const [tx,tz] of [[-halfWidth,-halfDepth],[halfWidth,-halfDepth],[-halfWidth,halfDepth],[halfWidth,halfDepth]]){const asset=octagonalTower(root,tx,tz,level||1,progress);if(project)root.userData.constructionAssets.push(asset);}}
+      if(!village&&(level||project)){for(const [tx,tz] of [[-halfWidth,-halfDepth],[halfWidth,-halfDepth],[-halfWidth,halfDepth],[halfWidth,halfDepth]]){const asset=octagonalTower(root,tx,tz,level||1,progress);if(project)root.userData.constructionAssets.push(asset);}}
     }else if(key==='lumber'){
-      if(level||project){const asset=cottage(root,x,z,'storage',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'storage',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='quarry'){
-      if(level||project){const asset=cottage(root,x,z,'workshop',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'workshop',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='wall'){
       // Stone perimeter geometry is created above, with its opening aligned to the eastern path.
     }
-    if(!level){
+    if(!level&&!village){
       const ring=part(root,'ring',palette.blueprint,[x,.08,z],[.56,.56,.56],true);ring.rotation.x=-Math.PI/2;
       for(const sx of [-1,1])for(const sz of [-1,1])part(root,'box',palette.blueprint,[x+sx*.49,.16,z+sz*.37],[.055,.34,.055]);
     }
   }
   const materialPiles=[];
   if(fort.project){
-    const pos=SITE_POSITIONS[fort.project.type],pile=group(root,[pos.x/UNIT+.82,.04,pos.y/UNIT+.18]);
+    const pos=sites[fort.project.type],pile=group(root,[pos.x/UNIT+.82,.04+(village?villageElevation(pos.x/UNIT+.82,pos.y/UNIT+.18):0),pos.y/UNIT+.18]);
     const woodFraction=Number.isFinite(fort.project.woodRequired)?fort.project.woodDelivered/fort.project.woodRequired:fort.project.progress/fort.project.required;
     const stoneFraction=Number.isFinite(fort.project.stoneRequired)?fort.project.stoneDelivered/fort.project.stoneRequired:fort.project.progress/fort.project.required;
     for(let i=0;i<6;i++){
@@ -336,6 +363,23 @@ export function createFortress(index,fort,label){
   part(projectBar,'box','#233d3c',[0,0,0],[1.8,.15,.04]);
   const fill=part(projectBar,'box','#f5cc78',[0,0,.04],[1.7,.1,.04],true);
   root.userData.project={root:projectBar,fill};root.userData.workers=workers;
+  return compileModel(root);
+}
+export function createVillagePerimeter(game){
+  const root=group();root.name='Santuário · muralha e portões';
+  const f=villageFootprint(game),r=f.right/UNIT,n=f.top/UNIT;
+  root.add(createVillageCurtain(game));
+  const owned=game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned);
+  const tower=octagonalTower(root,r-.95,-2.55,owned?2:1);
+  tower.position.y=villageElevation(r-.95,-2.55);
+  tower.scale.set(1.28,1.58,1.28);
+  customMesh(tower,new T.CylinderGeometry(.07,.88,.75,8,1), '#454b5d',0,2.76,0);
+  part(tower,'box',owned?'#bd774b':'#9e6050',[0,1.36,.62],[.43,.75,.03]);
+  if(f.top<-350){
+    const watch=octagonalTower(root,8.65,n+1.3,owned?2:1);
+    watch.position.y=villageElevation(8.65,n+1.3);
+    customMesh(watch,new T.CylinderGeometry(.05,.85,.68,8), '#605569',0,2.65,0);
+  }
   return compileModel(root);
 }
 export function createGate(label,next){
