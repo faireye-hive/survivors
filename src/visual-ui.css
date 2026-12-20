@@ -643,3 +643,16 @@ kbd {
 #hud .interior-exit:hover { background:#3a5141 }
 #hud .interior-exit[hidden],#hud[inert] .interior-exit { display:none }
 @media(max-width:760px) { #hud .interior-exit { min-height:46px } }
+
+#celestial-jump {
+  position: absolute; z-index: 7; right: max(1.2rem,env(safe-area-inset-right));
+  bottom: max(7.2rem,calc(env(safe-area-inset-bottom) + 5.6rem));
+  display: grid; place-items: center; width: 4.45rem; height: 4.45rem;
+  border: 1px solid #c6aafa; border-radius: 50%; touch-action: none;
+  background: #231b37ee; color: #fff3db; box-shadow: 0 4px 22px #0008;
+  font-size: 1.3rem; line-height: 1; padding: .66rem 0;
+}
+#celestial-jump span { font-size: .71rem; font-weight: 800; }
+#celestial-jump[hidden] { display: none; }
+#celestial-jump:active { background: #4a3468; }
+#hud[data-celestial="true"] .village-hud-strip > span { display: none; }

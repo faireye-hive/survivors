@@ -1,3 +1,4 @@
+import {CELESTIAL_ID,CELESTIAL_NAME} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
 import {inFarmland} from "../world/Farmland.js";
 import {CAVE_NAMES} from '../world/Cave.js';
@@ -30,7 +31,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
+      'world-interact','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -68,6 +69,9 @@ export class Interface {
     action('end-menu',()=>game.backToMenu());
     action('open-shop',()=>this.showShop());
     action('world-interact',()=>game.interact());
+    const jump=this.el['celestial-jump'];
+    jump.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();game.queueCelestialJump();}});
+    jump.addEventListener('click',e=>{if(e.detail===0)game.queueCelestialJump();});
     action('interior-exit',()=>{if(game.leaveRoom())this.focus(this.el.game);});
     action('world-farm-seed',()=>game.cycleFarmSeed());
     action('end-shop',()=>this.showShop());
@@ -227,12 +231,14 @@ export class Interface {
     this.focusDialog('level-screen');
   }
   showEnd(game,won){
+    const fell=game.interior?.id===CELESTIAL_ID&&!won;
+    this.el['celestial-jump'].hidden=true;
     this.hideScreens();this.el.hud.hidden=true;this.closeInfo();
     this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.el['end-screen'].hidden=false;
     this.el['end-kicker'].textContent=won?
-      '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
-    this.el['end-title'].textContent=won?'Lenda imortal':'A jornada terminou';
+      '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':fell?'✧ O FIRMAMENTO REIVINDICOU UM HERÓI ✧':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
+    this.el['end-title'].textContent=won?'Lenda imortal':fell?'Você caiu no vazio':'A jornada terminou';
     this.el['end-description'].textContent=won?
       'A fronteira foi explorada por completo. O ouro conquistado financia a próxima expedição.':
       'Esta expedição terminou, mas sua fortaleza, seus recursos e o ouro conquistado continuam guardados.';
@@ -433,9 +439,13 @@ export class Interface {
     camera.title=camera.getAttribute('aria-label');
     this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
     const room=game.interior;
+    const celestial=room?.id===CELESTIAL_ID;
+    const jump=this.el['celestial-jump'];
+    jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
+    this.el.hud.dataset.celestial=String(celestial);
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?(DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

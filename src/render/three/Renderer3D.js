@@ -102,7 +102,10 @@ export class Renderer3D{
     const first=game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
     this.firstPerson=first;
-    if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+    const far=setting.celestial?420:110;
+    if(this.camera.fov!==fov||this.camera.far!==far){
+      this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
+    }
     for(const node of setting.cutaway)node.visible=first;
     if(setting.sewer){
       setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
@@ -111,7 +114,8 @@ export class Renderer3D{
       setting.scene.fog.near=first?31:140;setting.scene.fog.far=first?64:210;
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
-    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.cave?caveGround(x,z):0;
+    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
+    if(setting.celestial)setting.room.userData.update(time,Boolean(this.motionPreference?.matches),{x,z});
     let camera=this.camera;
     if(first){
       const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;
@@ -119,7 +123,12 @@ export class Renderer3D{
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      if(id===SEWER_ID||id===CAVE_ID){
+      if(setting.celestial){
+        // Follow the player and show the next steps, rather than shrinking
+        // the entire 100-metre route into a tiny map.
+        this.camera.position.set(x+2,ground+20,z+6.5);
+        this.camera.lookAt(x,ground,z-4.5);
+      }else if(id===SEWER_ID||id===CAVE_ID){
         const center=setting.cave?1:0;
         const span=setting.cave?69:43,horizontal=setting.cave?61:49;
         const aspect=Math.max(.20,this.camera.aspect),height=Math.max(span,horizontal/aspect),width=height*aspect;
@@ -158,7 +167,7 @@ export class Renderer3D{
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
     const first=game.state==='playing'&&game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
-    if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+    if(this.camera.fov!==fov||this.camera.far!==110){this.camera.fov=fov;this.camera.far=110;this.camera.updateProjectionMatrix();}
     this.firstPerson=first;
     const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
     const nearVolcano=landmarkDistance<81;

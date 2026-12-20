@@ -17,7 +17,8 @@ import {SEWER_ID,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
-import {moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
+import {CELESTIAL_ID,celestialStart,nearCelestialExit,stepCelestial} from '../world/Celestial.js';
+import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
@@ -60,7 +61,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -130,6 +131,19 @@ export class Game {
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
+  enterCelestial(){
+    this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
+      outsideGaze:{...this.gaze},jumpQueued:false};
+    this.beaconLatched=true;
+    this.gaze={yaw:0,pitch:-.025};
+    this.input.reset();this.syncLook();this.audio.play('level');
+    this.updateRoomTarget();this.ui.closeInfo?.();this.ui.update(this,true);
+  }
+  queueCelestialJump(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior?.id!==CELESTIAL_ID)return false;
+    this.interior.jumpQueued=true;
+    return true;
+  }
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
@@ -167,6 +181,7 @@ export class Game {
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
       return true;
     }
+    if(room.id===CELESTIAL_ID&&!nearCelestialExit(room.actor))return false;
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
@@ -185,7 +200,9 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
-    if(room.id===SEWER_ID){
+    if(room.id===CELESTIAL_ID){
+      this.nearbyInteraction=nearCelestialExit(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
+    }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
       this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
         : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
@@ -205,10 +222,18 @@ export class Game {
     room.time+=dt;
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
-    const speed=this.player.speed*.82;
-    const next=moveInRoom(room,v.x*speed*dt,v.y*speed*dt,this.player.radius);
-    p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
-    p.x=next.x;p.y=next.y;
+    if(room.id===CELESTIAL_ID){
+      const jump=this.input.consumeKey('Space')||room.jumpQueued;
+      room.jumpQueued=false;
+      if(stepCelestial(p,dt,v,jump)){
+        this.player.hp=0;this.finish(false);return;
+      }
+    }else{
+      const speed=this.player.speed*.82;
+      const next=moveInRoom(room,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+      p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
+      p.x=next.x;p.y=next.y;
+    }
     if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
     else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
     this.updateRoomTarget();
@@ -231,6 +256,11 @@ export class Game {
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     const pos=this.villageActive?moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius):next;
     p.x=pos.x;p.y=pos.y;
+    if(this.villageActive){
+      const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
+      if(distance>2)this.beaconLatched=false;
+      if(distance<=1.05&&!this.beaconLatched){this.enterCelestial();return;}
+    }
     if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
     const protectedPlayer=insideFortress(this,p)||onVolcanicTrail(this,p),quiet=nearVillageFrontier(this,p);
     if(!protectedPlayer&&!quiet)this.elapsed+=dt;

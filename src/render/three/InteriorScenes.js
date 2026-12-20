@@ -1,3 +1,5 @@
+import {CELESTIAL_ID,CELESTIAL_LAYOUT,CELESTIAL_EXIT} from '../../world/Celestial.js';
+import {createCelestialScenery} from './assets/CelestialScenery.js';
 import {CAVE_ID,ABANDONED_ID} from '../../world/Cave.js';
 import {createLakeCave} from './assets/LakeCave.js';
 import {createAbandonedHouse,ABANDONED_HOUSE_OBSTACLES} from './assets/AbandonedHouse.js';
@@ -14,6 +16,25 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===CELESTIAL_ID){
+    const scene=new T.Scene();scene.name='Templos do Firmamento';
+    scene.background=new T.Color('#151329');
+    const room=createCelestialScenery(CELESTIAL_LAYOUT),cutaway=[];
+    room.traverse(node=>{if(node.userData.hideInOverview)cutaway.push(node);});
+    const fill=new T.HemisphereLight('#ecdaff','#575780',2.05);
+    const moonlight=new T.DirectionalLight('#ede4ff',2.4);
+    moonlight.position.set(-18,31,-40);
+    const warm=new T.DirectionalLight('#ffbc81',.75);warm.position.set(21,14,17);
+    const portal=new T.Group();
+    portal.position.set(CELESTIAL_EXIT.x,CELESTIAL_EXIT.y+.04,CELESTIAL_EXIT.z);
+    const mark=new T.Mesh(new T.TorusGeometry(1.27,.045,8,64),new T.MeshBasicMaterial({color:'#d9b7ff',toneMapped:false}));
+    mark.rotation.x=-Math.PI/2;portal.add(mark);
+    const tip=new T.Mesh(new T.OctahedronGeometry(.29),new T.MeshBasicMaterial({color:'#ffedbc',toneMapped:false}));
+    tip.position.y=1.5;portal.add(tip);room.add(portal);
+    for(const mesh of [mark,tip])mesh.userData.ownGeometry=mesh.userData.ownMaterial=true;
+    scene.add(room,fill,moonlight,warm);
+    return {scene,room,cutaway,celestial:true};
+  }
   if(id===SEWER_ID)return createSewerScene();
   if(id===CAVE_ID)return createLakeCave();
   const data=layouts[id];

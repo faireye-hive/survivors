@@ -176,3 +176,12 @@ mais de 18 m de diferença até o chão externo. A ponte de correntes nasce na
 borda e leva ao feixe luminoso da plataforma central. A lava e as encostas
 íngremes são intransponíveis nesta versão, sem dano ou queda. Não há ondas na
 trilha vulcânica; fora dela o modo sobrevivência continua normalmente.
+
+### Templos do Firmamento
+
+Pise na luz no centro da ponte do Vulcão da Brasa. Ela leva ao salão do
+primeiro templo. Saia pelo arco à frente para ver o céu e a trilha de pedras.
+Use **Espaço** ou **Pular** no celular. Aproxime-se da borda, aponte para a
+próxima pedra e mantenha a direção enquanto estiver no ar. Uma queda no vazio
+encerra a partida; o progresso permanente continua salvo. No segundo templo,
+o cristal central abre a passagem de volta para o vulcão com **E** ou toque.
