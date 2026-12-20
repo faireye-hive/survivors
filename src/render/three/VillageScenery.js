@@ -1,10 +1,10 @@
 import * as T from 'three';
+import { villageElevation } from '../../world/VillageElevation.js';
 
 const BROWN='#533226', FRAME='#70452d', WOOD='#9d6741', OAK='#b68151';
 const MORTAR='#988376', LIGHT='#efaa55', DARK='#403029';
 const SLATE=['#4d5365','#616878','#556075','#727b87','#46515f'];
 const STONE=['#b7a28c','#a89381','#c1ad97','#a28b79','#c7b39c'];
-const EARTH=['#ac8d66','#b49a75','#a38664','#bfab84','#ad9679','#c4ad90'];
 const GREEN=['#839653','#6c8546','#98a35c','#637948'];
 const rnd=(n,s=0)=>{const t=Math.sin(n*129.81+s*83.31+71.4)*43758.5453;return t-Math.floor(t);};
 const pick=(array,n,s)=>array[Math.floor(rnd(n,s)*array.length)];
@@ -29,6 +29,25 @@ function painter(){
       positions.push(v.x,v.y,v.z);normals.push(n.x,n.y,n.z);colours.push(c.r,c.g,c.b);
     }
   }
+  // Cobblestones are shallow convex fans, not one full box per stone.
+  // Sample each vertex instead of lifting a rigid slab above a steep ramp.
+  function surface(x,z,outline,color,lift,bevel=0){
+    const [positions,normals,colours]=parts.ground;
+    c.set(color);
+    const center=new T.Vector3(x,villageElevation(x,z)+lift+bevel,z);
+    const points=outline.map(([dx,dz])=>{
+      const xx=x+dx,zz=z+dz;
+      return new T.Vector3(xx,villageElevation(xx,zz)+lift,zz);
+    });
+    const edge=new T.Vector3();
+    for(let i=0;i<points.length;i++){
+      const a=points[(i+1)%points.length],b=points[i];
+      n.subVectors(a,center).cross(edge.subVectors(b,center)).normalize();
+      for(const v of [center,a,b]){
+        positions.push(v.x,v.y,v.z);normals.push(n.x,n.y,n.z);colours.push(c.r,c.g,c.b);
+      }
+    }
+  }
   function compile(parent){
     for(const [key,[positions,normals,colours]] of Object.entries(parts)){
       if(!positions.length)continue;
@@ -45,7 +64,7 @@ function painter(){
     }
     for(const g of Object.values(source))g.dispose();
   }
-  return {stamp,compile};
+  return {stamp,surface,compile};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -272,21 +291,55 @@ function well(stamp,x,z){
   stamp('prism',x,.56,z,.225,.19,.225,WOOD);
   roof(stamp,x,z,1.59,.79,1.63,.32);
 }
-function plaza(stamp){
-  const paved=(x,z)=>((x>-.99&&x<8.1&&Math.abs(z-.31)<1.19)||
-    (((x-.17)*.46)**2+((z+.38)*.50)**2<1)||
-    (x>-8.9&&x<-1.55&&Math.abs(z-(-.11+.10*(x+1)))<.69)||
-    (x>-8.75&&x<-5.40&&z> -3.7&&z<-.6)||
-    (x>1.1&&x<3.2&&z> -3.4&&z<-.6)||
-    (x>-2.05&&x<-.50&&z>.76&&z<5.8)||
-    (z>.60&&z<7.48&&Math.abs(x-(1.50+.17*Math.sin(z*.70)))<.93)||
-    (x>7.5&&Math.abs(z-.12)<.92));
-  for(let row=0;row<34;row++)for(let col=0;col<56;col++){
-    const z=-5.6+row*.40,x=-9.72+(col+(row%2)*.5)*.401;
-    if(!paved(x,z))continue;
-    const key=row*61+col;
-    stamp('box',x+(rnd(key,1)-.5)*.052,-.018+rnd(key,2)*.008,z+(rnd(key,3)-.5)*.033,
-      .32+rnd(key,4)*.065,.05,.32+rnd(key,5)*.059,pick(EARTH,key),0,(rnd(key,2)-.5)*.11,0,'ground');
+const paths=[
+  // Workshop and market open onto the wider central square.
+  {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
+  {width:.69,points:[[.55,-.44],[1.9,-1.24],[2.77,-2.67],[2.55,-3.93]]},
+  {width:.72,points:[[-.9,.44],[-1.30,2.05],[-1.38,4.24],[-1.36,5.42],[.62,5.17]]},
+  {width:.97,points:[[.72,.09],[1.41,1.55],[1.63,3.62],[1.59,5.6],[1.49,7.96]]},
+  {width:1.02,points:[[1.18,-.25],[3.62,.01],[6.36,.22],[8.82,.03],[11.9,.10],[15.90,.13],[18.12,.12],[21.37,.02]]},
+  // Beyond the eastern gate, a narrower route follows the grade to the lookout.
+  {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
+  {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
+  // Access from inside once the early north wall moves, even without Prado.
+  {width:.52,outer:true,points:[[5.66,.13],[6.1,-2.35],[5.92,-4.76],[6.15,-7.18],[7,-9.25]]}
+];
+function paving(x,z){
+  // Signed, in metres. The small organic variation avoids a mathematically sharp border.
+  let d=(Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77;
+  let outer=false;
+  for(const {width,points,outer:routeOuter} of paths)for(let i=1;i<points.length;i++){
+    const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
+    const next=Math.hypot(x-ax-t*dx,z-az-t*dz)-width;
+    if(next<d){d=next;outer=Boolean(routeOuter);}
+  }
+  return [d+.10*Math.sin(x*2.95+z*.97)+.06*Math.cos(z*5.1-x*.82),outer];
+}
+export function villagePathCoverage(x,z){
+  const [d]=paving(x,z);
+  const t=Math.max(0,Math.min(1,(d+.16)/.52));
+  return 1-t*t*(3-2*t);
+}
+const COBBLES=['#a58f7b','#ad947d','#a78f78','#b39b84','#b9a18a','#987f6d','#9d8676','#bea48b'];
+const GRAVEL=['#a18b71','#ae977c','#987d66','#b39a7e'];
+function plaza(surface){
+  const stride=.425;
+  const hex=[[-.96,-.48],[-.37,-.98],[.74,-.80],[1,.36],[.38,.98],[-.69,.76]];
+  for(let row=0;row<44;row++)for(let col=0;col<73;col++){
+    const i=row*79+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
+    const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
+    const [d,outer]=paving(x,z);
+    if(d>.31||d>-.06&&rnd(i,9)<(d>.10?.65:.23))continue;
+    const gravel=d>.09||outer&&rnd(i,8)<.64;
+    const width=gravel?.085+rnd(i,14)*.075:.18+rnd(i,14)*.045;
+    const depth=gravel?.080+rnd(i,15)*.07:.173+rnd(i,15)*.052;
+    const angle=(rnd(i,3)-.5)*1.2,ca=Math.cos(angle),sa=Math.sin(angle);
+    const shape=hex.map(([a,b],k)=>{
+      const dx=a*width*(.89+rnd(i,k+31)*.21),dz=b*depth*(.89+rnd(i,k+119)*.21);
+      return [dx*ca-dz*sa,dx*sa+dz*ca];
+    });
+    surface(x,z,shape,pick(gravel?GRAVEL:COBBLES,i,6),outer?.045:.027,gravel?.004:.017);
   }
 }
 function flowers(stamp,x,z,i){
@@ -302,8 +355,8 @@ function flowers(stamp,x,z,i){
 // Layout uses renderer world units: 1 = 50 game units, +Z faces the camera.
 export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
-  const {stamp,compile}=painter();
-  plaza(stamp);
+  const {stamp,surface,compile}=painter();
+  plaza(surface);
   villageWorkshop(stamp,-6.30,-5.12);
   lodge(stamp,2.37,-5.13,3.16,2.41,2.0);
   booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');

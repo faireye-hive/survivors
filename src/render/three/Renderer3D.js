@@ -7,9 +7,16 @@ import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
 import {createVillageScenery} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
+import {createVillageTerrain} from './VillageTerrain.js';
+import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {buildPickup} from './Opponents.js';
+
+const flat=()=>0;
+const elevatedPlots=Object.fromEntries(Object.entries(VILLAGE_PLOTS).map(([id,a])=>[
+  id,{...a,elevation:villageElevation(a.x/UNIT,a.y/UNIT)+.008}
+]));
 
 export class Renderer3D{
   constructor(canvas){
@@ -76,15 +83,17 @@ export class Renderer3D{
   }
   render(game){
     const p=game.player,t=game.worldTime??game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
+    const ground=game.villageActive?villageElevation:flat,py=ground(px,pz);
     const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
     const overview=closeVillage?1.16:1;
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
-    this.camera.position.set(px+angle,21*this.zoom*overview,pz+17*this.zoom*overview);this.camera.lookAt(px,.2,pz);
+    this.camera.position.set(px+angle,py+21*this.zoom*overview,pz+17*this.zoom*overview);this.camera.lookAt(px,py+.2,pz);
     if(game.villageActive){
       if(!this.villageScenery){
         this.villageScenery=createVillageScenery();
         this.villageFarms=createVillageFarms();
-        this.scene.add(this.villageScenery,this.villageFarms.group);
+        this.villageTerrain=createVillageTerrain();
+        this.scene.add(this.villageTerrain,this.villageScenery,this.villageFarms.group);
       }
       const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
       if(this.villageFootprintKey!==signature){
@@ -92,11 +101,11 @@ export class Renderer3D{
         this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
       }
       const visible=Math.abs(px)<40&&Math.abs(pz)<32;
-      this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
-      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,VILLAGE_PLOTS);this.lastFarm=game.farm;}
+      this.villageTerrain.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
-    this.sun.position.set(px-10,20,pz+8);this.sun.target.position.set(px,0,pz);this.sun.target.updateMatrixWorld();
+    this.sun.position.set(px-10,20+py,pz+8);this.sun.target.position.set(px,py,pz);this.sun.target.updateMatrixWorld();
     this.terrain.update(game);
     if(this.heroClass!==p.classId){
       if(this.hero)this.release(this.hero);
@@ -108,7 +117,7 @@ export class Renderer3D{
       this.canvas.dataset.heroModel=this.hero.userData.asset||'procedural';
     }
     const reducedMotion=this.motionPreference?.matches||false;
-    this.hero.position.set(px,0,pz);
+    this.hero.position.set(px,py,pz);
     const motion=animateActor(this.hero,p,t,{reducedMotion});
     this.hero.userData.playerMarker.visible=!(p.inv>0);
     if(this.canvas.dataset.heroMotion!==motion.label)this.canvas.dataset.heroMotion=motion.label;
@@ -121,7 +130,7 @@ export class Renderer3D{
       if(e.elite){const ring=part(root,'ring','#efd28a',[0,.04,0],[.72,.72,.72],true);ring.rotation.x=-Math.PI/2;ring.castShadow=false;ring.receiveShadow=false;}
       return root;
     },(root,e)=>{
-      root.position.set(e.x/UNIT,0,e.y/UNIT);animateActor(root,e,t);
+      root.position.set(e.x/UNIT,ground(e.x/UNIT,e.y/UNIT),e.y/UNIT);animateActor(root,e,t);
       const hp=root.userData.health;hp.visible=e.hp<e.maxHp||e.boss||e.miniBoss;
       hp.quaternion.copy(this.camera.quaternion);const fraction=Math.max(0,e.hp/e.maxHp);
       hp.userData.fill.scale.x=.96*fraction;hp.userData.fill.position.x=-(1-fraction)*.48;
@@ -156,12 +165,12 @@ export class Renderer3D{
         const dest=worksite?[worksite.x/UNIT,worksite.y/UNIT]:role==='guard'?[6,0]:role==='lumberjack'?[sites.lumber.x/UNIT,sites.lumber.y/UNIT]:[sites.quarry.x/UNIT,sites.quarry.y/UNIT];
         const blend=(Math.sin(t*.48+wi*2.1)+1)*.5;
         const wx=T.MathUtils.lerp(home[0],dest[0],blend),wz=T.MathUtils.lerp(home[1],dest[1],blend);
-        actor.position.set(wx,.1,wz);
+        actor.position.set(wx,.1+ground(wx+i*36,wz),wz);
         animateActor(actor,{vx:dest[0]-home[0],vy:dest[1]-home[1],facing:Math.atan2(dest[1]-home[1],dest[0]-home[0])},t);
       }
       const progressBar=entry.root.userData.project;
       progressBar.root.visible=!!fort.project;
-      if(fort.project){const pos=(i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS)[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5,pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
+      if(fort.project){const pos=(i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS)[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5+ground(i*36+pos.x/UNIT,pos.y/UNIT),pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
     }
     for(const [i,entry] of this.forts)if(i>=game.campaign.fortresses.length){this.release(entry.root);this.forts.delete(i);}
     const region=game.campaign.region;
@@ -169,7 +178,7 @@ export class Renderer3D{
       if(this.gate)this.release(this.gate);this.gate=null;this.gateRegion=region;
       if(REGIONS[region+1]){this.gate=createGate(this.label.bind(this),REGIONS[region+1]);this.gate.position.set(region*36+9,0,0);this.scene.add(this.gate);}
     }
-    if(this.gate&&region===0&&game.villageActive)this.gate.position.x=villageGateX(game)/UNIT;
+    if(this.gate&&region===0&&game.villageActive){this.gate.position.x=villageGateX(game)/UNIT;this.gate.position.y=ground(this.gate.position.x,0);}
     if(this.gate){this.gate.userData.ring.rotation.z=Math.sin(t)*.04;this.gate.userData.portal.scale.x=.61+Math.sin(t*3)*.025;}
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});
@@ -178,20 +187,20 @@ export class Renderer3D{
         part(root,'cylinder','#79543a',[0,.6,0],[.13,1.2,.13]);part(root,'cone','#50915e',[0,1.65,0],[.72,1.7,.72]);
       }
       return root;
-    },(root,node)=>root.position.set(node.x/UNIT,0,node.y/UNIT));
+    },(root,node)=>root.position.set(node.x/UNIT,ground(node.x/UNIT,node.y/UNIT),node.y/UNIT));
     this.sync('drops',game.drops.filter(nearby),drop=>buildPickup(drop,{group,part,compileModel}),
       (root,drop)=>{
-        root.position.set(drop.x/UNIT,.08+Math.sin(t*4+drop.x)*.05,drop.y/UNIT);
+        root.position.set(drop.x/UNIT,ground(drop.x/UNIT,drop.y/UNIT)+.08+Math.sin(t*4+drop.x)*.05,drop.y/UNIT);
         root.userData.item.rotation.y=t*(drop.kind==='relic'?1.1:.7);
       });
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
-    this.combatEffects.update(game,this.height,this.dpr,this.hero);
+    this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
     this.gpu.render(this.scene,this.camera);this.renderOverlay(game);
   }
   renderOverlay(game){
     const c=this.overlayCtx;if(!c)return;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
-    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion);
+    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion,game.villageActive?villageElevation:flat);
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
@@ -202,6 +211,7 @@ export class Renderer3D{
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
+    if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();

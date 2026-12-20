@@ -53,7 +53,8 @@ function batch(geometry, color, count, opacity = 1) {
   return mesh;
 }
 
-function shotMatrices(dummy, core, trail, shots, accept, unit, player, reducedMotion) {
+const flat=()=>0;
+function shotMatrices(dummy, core, trail, shots, accept, unit, player, reducedMotion, ground=flat) {
   let count = 0;
   for (const shot of shots) {
     if (count === SHOTS) break;
@@ -63,12 +64,13 @@ function shotMatrices(dummy, core, trail, shots, accept, unit, player, reducedMo
     const x = shot.x / unit, z = shot.y / unit;
     const dagger = shot.kind === 'dagger';
     dummy.rotation.set(0, angle, 0);
-    dummy.position.set(x, .65, z);
+    const y=.65+ground(x,z);
+    dummy.position.set(x,y,z);
     dummy.scale.set(dagger ? .075 : .125, .08 + (dagger ? 0 : .045), dagger ? .24 : .135);
     dummy.updateMatrix();
     core.setMatrixAt(count, dummy.matrix);
     if (!reducedMotion) {
-      dummy.position.set(x - Math.sin(angle) * .15, .65, z - Math.cos(angle) * .15);
+      dummy.position.set(x - Math.sin(angle) * .15, y, z - Math.cos(angle) * .15);
       dummy.scale.set(dagger ? .045 : .07, dagger ? .025 : .04, dagger ? .245 : .28);
       dummy.updateMatrix();
       trail.setMatrixAt(count, dummy.matrix);
@@ -161,6 +163,8 @@ export class CombatEffects {
     this.root.add(this.particles);
   }
 
+  ground=flat;
+
   get reducedMotion() { return Boolean(this.motion?.matches); }
 
   makeHazard() {
@@ -176,7 +180,7 @@ export class CombatEffects {
 
   updateHazard(node, hazard, time, reducedMotion) {
     const r = hazard.radius / this.unit, warning = hazard.warmup > 0;
-    node.position.set(hazard.x / this.unit, 0, hazard.y / this.unit);
+    node.position.set(hazard.x / this.unit, this.ground(hazard.x/this.unit,hazard.y/this.unit), hazard.y / this.unit);
     // Matches updateHazards' rx/ry; extra player radius there is a collision tolerance.
     node.scale.set(r, 1, r * .65);
     const parts = node.userData;
@@ -203,7 +207,8 @@ export class CombatEffects {
     const slash = fx.kind === 'slash', life = remaining(fx.life, fx.duration);
     const radius = fx.radius / this.unit;
     // The legacy 2D slash event sits 22 units above the actor's feet.
-    node.position.set(fx.x / this.unit, 0, (fx.y + (slash ? 22 : 0)) / this.unit);
+    const x=fx.x/this.unit,z=(fx.y+(slash?22:0))/this.unit;
+    node.position.set(x,this.ground(x,z),z);
     node.rotation.y = slash ? -fx.angle : 0;
     node.scale.set(radius, 1, radius);
     const {edge, accent} = node.userData;
@@ -243,7 +248,7 @@ export class CombatEffects {
       const particle = particles[i];
       const life = remaining(particle.life, particle.duration);
       this.color.set(particle.color);
-      attribs.position.setXYZ(i, particle.x / this.unit, reducedMotion ? .44 : .27 + (1 - life) * .58, particle.y / this.unit);
+      attribs.position.setXYZ(i, particle.x / this.unit, this.ground(particle.x/this.unit,particle.y/this.unit)+(reducedMotion ? .44 : .27 + (1 - life) * .58), particle.y / this.unit);
       attribs.color.setXYZ(i, this.color.r, this.color.g, this.color.b);
       attribs.diameter.setX(i, ((particle.radius || 2.5) / this.unit) * (reducedMotion ? 1.24 : 1.65));
       attribs.fade.setX(i, Math.min(.88, life * (reducedMotion ? 1.08 : 1.55)));
@@ -262,7 +267,7 @@ export class CombatEffects {
         Math.abs(actor.x - player.x) > 1350 || Math.abs(actor.y - player.y) > 1350) continue;
       const r = Math.max(.24, (actor.radius || 16) / this.unit)
         * (reducedMotion ? 1.0 : 1.0 + .26 * (1 - clamp(actor.hit / .12)));
-      this.dummy.position.set(actor.x / this.unit, .08, actor.y / this.unit);
+      this.dummy.position.set(actor.x / this.unit, .08+this.ground(actor.x/this.unit,actor.y/this.unit), actor.y / this.unit);
       this.dummy.rotation.set(FLOOR_ROTATION, 0, 0);
       this.dummy.scale.set(r, r, 1);
       this.dummy.updateMatrix();
@@ -273,23 +278,24 @@ export class CombatEffects {
     this.hurt.visible = player.inv > .44;
     if (this.hurt.visible) {
       const r = Math.max(.50, (player.radius || 20) / this.unit);
-      this.hurt.position.set(player.x / this.unit, FIELD_Y + .016, player.y / this.unit);
+      this.hurt.position.set(player.x / this.unit, FIELD_Y + .016+this.ground(player.x/this.unit,player.y/this.unit), player.y / this.unit);
       this.hurt.scale.set(r, r, 1);
       this.hurt.material.opacity = reducedMotion ? .76 : .36 + .54 * clamp((player.inv - .44) / .26);
     }
   }
 
-  update(game, height, ratio, hero) {
+  update(game, height, ratio, hero,ground=flat) {
+    this.ground=ground;
     const {player} = game, reducedMotion = this.reducedMotion;
     const aura = game.weapons.find(weapon => weapon.id === 'aura');
     this.aura.visible = Boolean(aura);
     if (aura) {
-      this.aura.position.set(player.x / this.unit, FIELD_Y, player.y / this.unit);
+      this.aura.position.set(player.x / this.unit, FIELD_Y+this.ground(player.x/this.unit,player.y/this.unit), player.y / this.unit);
       this.aura.scale.setScalar((92 + aura.level * 11) / this.unit);
     }
-    shotMatrices(this.dummy, ...this.shots.dagger, game.projectiles, isDagger, this.unit, player, reducedMotion);
-    shotMatrices(this.dummy, ...this.shots.bolt, game.projectiles, isBolt, this.unit, player, reducedMotion);
-    shotMatrices(this.dummy, ...this.shots.enemy, game.enemyShots || [], anyShot, this.unit, player, reducedMotion);
+    shotMatrices(this.dummy, ...this.shots.dagger, game.projectiles, isDagger, this.unit, player, reducedMotion,ground);
+    shotMatrices(this.dummy, ...this.shots.bolt, game.projectiles, isBolt, this.unit, player, reducedMotion,ground);
+    shotMatrices(this.dummy, ...this.shots.enemy, game.enemyShots || [], anyShot, this.unit, player, reducedMotion,ground);
     this.sync(this.hazards, game.hazards || [], this.makeHazard, this.updateHazard, game.elapsed, reducedMotion);
     this.sync(this.effects, game.effects, this.makeEffect, this.updateEffect, game.elapsed, reducedMotion);
     this.updateParticles(game.particles, height, ratio, reducedMotion);
@@ -322,7 +328,7 @@ const isBolt = shot => shot.kind !== 'dagger';
 const anyShot = () => true;
 const screenPoint = new T.Vector3();
 
-export function drawCombatText(context, texts, camera, width, height, unit, reducedMotion) {
+export function drawCombatText(context, texts, camera, width, height, unit, reducedMotion,ground=flat) {
   context.save();
   context.textAlign = 'center';
   context.textBaseline = 'middle';
@@ -333,7 +339,7 @@ export function drawCombatText(context, texts, camera, width, height, unit, redu
     // Recover the unanimated ground coordinate in reduced-motion mode. The
     // live event is moved by 28 world units/s by the original simulation.
     const groundY = text.y + (reducedMotion ? (text.duration - text.life) * 28 : 0);
-    screenPoint.set(text.x / unit, 1.3, groundY / unit).project(camera);
+    screenPoint.set(text.x / unit, 1.3+ground(text.x/unit,groundY/unit), groundY / unit).project(camera);
     if (Math.abs(screenPoint.z) > 1 || Math.abs(screenPoint.x) > 1.08 || Math.abs(screenPoint.y) > 1.08) continue;
     const value = String(text.text), number = /^-?\d/.test(value);
     const x = (screenPoint.x * .5 + .5) * width;

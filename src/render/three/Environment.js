@@ -2,6 +2,7 @@ import * as T from 'three';
 import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
+import {villageElevation} from '../../world/VillageElevation.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 import {VILLAGE_SITES,EAST_GATE,SOUTH_GATE,villageFootprint,villageGateX} from '../../world/Village.js';
 
@@ -21,6 +22,7 @@ const roadMix=(x,z,lastFort)=>Math.max(0,1-Math.abs(z-roadCurve(x))/2.6)*
   Math.max(0,Math.min(1,(x+4)/5,(lastFort+13-x)/4));
 
 function stamp(mesh,index,x,y,z,sx,sy,sz,angle=0,color){
+  y+=mesh.userData.ground?.(x,z)??0;
   position.set(x,y,z);scale.set(sx,sy,sz);rotation.setFromAxisAngle(up,angle);
   matrix.compose(position,rotation,scale);mesh.setMatrixAt(index,matrix);
   if(color)mesh.setColorAt(index,instanceColor.set(color));
@@ -84,6 +86,7 @@ export class Terrain{
     const forts=game.campaign.fortresses.length,region=game.campaign.region;
     const bounds=game.villageActive?villageFootprint(game):null;
     const key=px+':'+py+':'+region+':'+forts+':'+(bounds?bounds.right+':'+bounds.top:'');if(key===this.center)return;this.center=key;
+    for(const child of this.root.children)if(child.isInstancedMesh)child.userData.ground=bounds?villageElevation:null;
     const spacing=FORTRESS_BOUNDS.spacing/UNIT,lastFort=(forts-1)*spacing;
     const colorAttr=this.floor.geometry.getAttribute('color'),uvAttr=this.floor.geometry.getAttribute('uv');
     this.floor.position.set(px*TILE,0,py*TILE);
@@ -305,16 +308,16 @@ export function createFortress(index,fort,label,village=false){
   root.userData.constructionAssets??=[];
   const sites=village?VILLAGE_SITES:SITE_POSITIONS;
   for(const [key,pos] of Object.entries(sites)){
-    const x=pos.x/UNIT,z=pos.y/UNIT,level=fort.buildings[key]||0,project=fort.project?.type===key;
+    const x=pos.x/UNIT,z=pos.y/UNIT,alt=village?villageElevation(x,z):0,level=fort.buildings[key]||0,project=fort.project?.type===key;
     const progress=level?1:project?Math.min(1,fort.project.progress/fort.project.required):0;
     if(key==='house'){
-      if(level||project){const asset=cottage(root,x,z,'house',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'house',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='tower'){
       if(!village&&(level||project)){for(const [tx,tz] of [[-halfWidth,-halfDepth],[halfWidth,-halfDepth],[-halfWidth,halfDepth],[halfWidth,halfDepth]]){const asset=octagonalTower(root,tx,tz,level||1,progress);if(project)root.userData.constructionAssets.push(asset);}}
     }else if(key==='lumber'){
-      if(level||project){const asset=cottage(root,x,z,'storage',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'storage',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='quarry'){
-      if(level||project){const asset=cottage(root,x,z,'workshop',progress);if(project)root.userData.constructionAssets.push(asset);}
+      if(level||project){const asset=cottage(root,x,z,'workshop',progress);asset.position.y+=alt;if(project)root.userData.constructionAssets.push(asset);}
     }else if(key==='wall'){
       // Stone perimeter geometry is created above, with its opening aligned to the eastern path.
     }
@@ -325,7 +328,7 @@ export function createFortress(index,fort,label,village=false){
   }
   const materialPiles=[];
   if(fort.project){
-    const pos=sites[fort.project.type],pile=group(root,[pos.x/UNIT+.82,.04,pos.y/UNIT+.18]);
+    const pos=sites[fort.project.type],pile=group(root,[pos.x/UNIT+.82,.04+(village?villageElevation(pos.x/UNIT+.82,pos.y/UNIT+.18):0),pos.y/UNIT+.18]);
     const woodFraction=Number.isFinite(fort.project.woodRequired)?fort.project.woodDelivered/fort.project.woodRequired:fort.project.progress/fort.project.required;
     const stoneFraction=Number.isFinite(fort.project.stoneRequired)?fort.project.stoneDelivered/fort.project.stoneRequired:fort.project.progress/fort.project.required;
     for(let i=0;i<6;i++){
@@ -356,19 +359,24 @@ export function createVillagePerimeter(game){
     const length=Math.hypot(x2-x1,z2-z1);
     if(length<.12)return;
     const g=group(root,[(x1+x2)/2,0,(z1+z2)/2]);g.rotation.y=Math.atan2(z1-z2,x2-x1);
-    part(g,'box','#756d62',[0,.56,0],[length+.04,1.12,.48]);
     const n=Math.ceil(length/.74),w=length/n;
+    const lift=u=>villageElevation(g.position.x+u*Math.cos(g.rotation.y),g.position.z-u*Math.sin(g.rotation.y));
+    for(let i=0;i<n;i++){
+      const u=-length/2+(i+.5)*w,h=lift(u),low=Math.min(h,lift(u-w/2),lift(u+w/2));
+      const base=1.10+h-low;
+      part(g,'box','#756d62',[u,low+base/2-.048,0],[w+.05,base,.48]);
+      part(g,'box','#b6a894',[u,1.061+h,0],[w+.055,.15,.69]);
+      if(i%2===0)part(g,'box',tones[(i+3)%tones.length],[u,1.24+h,0],[w*.64,.28,.61]);
+    }
     for(let row=0;row<3;row++)for(let i=0;i<n+(row%2);i++){
       const a=Math.max(-length/2,-length/2+(i-(row%2)*.5)*w),b=Math.min(length/2,-length/2+(i+1-(row%2)*.5)*w);
       if(b-a<.04)continue;
-      const y=.18+row*.315,t=tones[(i*7+row*3+Math.round(x1+z1)*13+1000)%tones.length];
-      part(g,'box',t,[(a+b)/2,y,0],[b-a-.027,.285,.56+(i%3)*.023]);
+      const u=(a+b)/2,y=.18+row*.315+lift(u),t=tones[(i*7+row*3+Math.round(x1+z1)*13+1000)%tones.length];
+      part(g,'box',t,[u,y,0],[b-a-.027,.285,.56+(i%3)*.023]);
     }
-    part(g,'box','#b6a894',[0,1.061,0],[length+.07,.15,.69]);
-    for(let i=0;i<n;i+=2)part(g,'box',tones[(i+3)%tones.length],[-length/2+(i+.5)*w,1.24,0],[w*.64,.28,.61]);
   };
   const door=(x,z,rotation)=>{
-    const g=group(root,[x,0,z]);g.rotation.y=rotation;g.name='Portão da vila · passagem livre';
+    const g=group(root,[x,villageElevation(x,z),z]);g.rotation.y=rotation;g.name='Portão da vila · passagem livre';
     for(const side of [-1,1]){
       const sx=side*1.22;
       part(g,'box','#91877e',[sx,1.04,0],[.8,2.08,.85]);
@@ -384,25 +392,15 @@ export function createVillagePerimeter(game){
   const s=SOUTH_GATE.at/UNIT,h=SOUTH_GATE.half/UNIT,e=EAST_GATE.half/UNIT;
   run(l,b,s-h,b);run(s+h,b,r,b);door(s,b,0);
   run(r,n,r,-e);run(r,e,r,b);door(r,0,Math.PI/2);
-  // Weathered stones frame the prospect of a raised watch point without
-  // raising the gameplay plane or masking the marked expansion bed.
-  const trail=group(root);
-  for(let i=0;i<16;i++){
-    const x=6.8+(i%8)*.49,z=-11.05+Math.floor(i/8)*3.85+(i%3)*.23;
-    const rock=part(trail,'sphere',tones[i%tones.length],[x,.12+(i%4)*.12,z],[.55+(i%4)*.18,.31+(i%3)*.24,.6+(i%2)*.32]);
-    rock.rotation.y=i*.83;
-  }
-  for(let i=0;i<9;i++){
-    const x=12.0+i*.62,z=.4+Math.sin(i*.25)*.44;
-    part(trail,'box',i%2?'#c5a473':'#bea276',[x,-.006,z],[.57,.04,1.67]).rotation.y=.09;
-  }
   const owned=game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned);
   const tower=octagonalTower(root,r-.95,-2.55,owned?2:1);
+  tower.position.y=villageElevation(r-.95,-2.55);
   tower.scale.set(1.28,1.58,1.28);
   customMesh(tower,new T.CylinderGeometry(.07,.88,.75,8,1), '#454b5d',0,2.76,0);
   part(tower,'box',owned?'#bd774b':'#9e6050',[0,1.36,.62],[.43,.75,.03]);
   if(f.top<-350){
     const watch=octagonalTower(root,8.65,n+1.3,owned?2:1);
+    watch.position.y=villageElevation(8.65,n+1.3);
     customMesh(watch,new T.CylinderGeometry(.05,.85,.68,8), '#605569',0,2.65,0);
   }
   return compileModel(root);

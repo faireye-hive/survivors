@@ -62,3 +62,12 @@ fora do enquadramento, cruzam a borda do bosque e saem aos poucos. Há no
 máximo três errantes e seis criaturas comuns por perímetro. Mais longe, o
 ritmo e a progressão de combate continuam os da expedição. A vila não
 precisa do combate para plantar, colher, vender ou expandir.
+
+## Chão do Santuário
+
+O centro da praça fica no nível original. Há uma plataforma baixa de cultivo
+(+0,42 m), o Prado sobe +0,22 m e o Mirante chega a +2,10 m, com uma trilha
+ascendente pela encosta a leste. Caminhos de pedra e terra seguem o relevo;
+canteiros, personagens, efeitos e bases das muralhas usam a mesma altura.
+O relevo é local ao Santuário, sem mudar interações, limites da área
+protegida ou os dados gravados da campanha.
