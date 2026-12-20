@@ -51,8 +51,9 @@ ataques. Não há backend nem sincronização entre dispositivos.
 
 ## Perímetro e arte
 
-O Santuário começa com 1.100 × 700 unidades, em vez do perímetro inicial de
-600 × 330. A compra do Prado amplia a borda leste em 335 unidades; a do
+O Santuário começa com 1.375 × 775 unidades (27,5 × 15,5 m), cerca de 38%
+a mais. O terreno extra fica a oeste e ao norte, com um pátio público
+ligado à praça. A compra do Prado amplia a borda leste em 335 unidades; a do
 Mirante amplia a borda norte em 220 unidades. Paredes, portões, colisões e
 proteção usam os mesmos limites. A leste, a passagem para a próxima região
 acompanha a expansão sem ficar presa dentro do terreno.
@@ -105,8 +106,9 @@ A escala usa o Guerreiro de aproximadamente 2,22 unidades de render como
 referência. A parede chega a 1,74 até o coroamento, a 2,14 nos merlões e
 a 2,70 nos pilares dos portões. A base tem 0,72 de espessura e afina para
 0,55 no corpo. Pedras assentadas em fiadas e pilares facetados dão relevo
-às faces e esquinas. Os portões de madeira ficam recolhidos para as
-laterais, com a passagem lógica e o traçado da área protegida preservados.
+às faces e esquinas. No leste, a guarita coberta fica sobre o portão; a
+grade está erguida, com pelo menos 2,54 m de altura livre. O portão sul
+continua aberto e o caminho oeste contorna o perímetro ampliado.
 
 ## Visão em primeira pessoa
 

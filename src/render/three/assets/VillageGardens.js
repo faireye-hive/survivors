@@ -74,7 +74,7 @@ export function createVillageGardens(){
   }
   // Extract the outer boundary of the union of actual street ribbons, so
   // junctions stay open and a curb never cuts across the paved route.
-  const threshold=.28,step=.20,startX=-9.8,startZ=-6.72,cols=102,rows=66;
+  const threshold=.28,step=.20,startX=-15.94,startZ=-6.72,cols=133,rows=66;
   const distances=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>
     villageStreetDistance(startX+i*step,startZ+j*step)-threshold));
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){

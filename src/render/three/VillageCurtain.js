@@ -3,7 +3,7 @@ import {EAST_GATE,SOUTH_GATE,villageFootprint} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 
 const UNIT=50;
-export const CURTAIN_SCALE=Object.freeze({wall:1.74,merlon:2.14,tallPillar:2.70,foot:.72,body:.55});
+export const CURTAIN_SCALE=Object.freeze({wall:1.74,merlon:2.14,tallPillar:2.70,foot:.72,body:.55,gateClear:2.54,gatehouse:5.12});
 const STONE=['#9d8f84','#a4978c','#93857f','#a69b92','#928a85','#9b8c81','#ad9d90'];
 const EDGE=['#b9a99b','#ab9d96','#beb2a8'];
 const MORTAR='#706863',DARK_STONE='#8a7b73';
@@ -69,7 +69,7 @@ function painter(){
     }
     return root;
   }
-  return {block,build};
+  return {block,triangle,build};
 }
 function drawRun(stamp,run,index){
   const {wall,merlon,foot,body}=CURTAIN_SCALE;
@@ -142,10 +142,81 @@ function drawGate(stamp,{x,z,half,turn},gateIndex){
     for(const i of [-1,1])for(const v of [.434,.634])place(u+i*.11,1.27,v,.034,.31,.036,'#594237',{cut:.01,bevel:0});
   }
 }
+// Gate-facing local axes: u spans the opening; v is the depth of the tunnel.
+function drawGatehouse(mesh,{x,z,half,turn}){
+  const alt=villageElevation(x,z),cs=Math.cos(turn),sn=Math.sin(turn);
+  const point=(u,h,v)=>[x+u*cs+v*sn,alt+h,z-u*sn+v*cs];
+  const place=(u,h,v,w,height,d,shade,opt={})=>mesh.block(...point(u,h,v),w,height,d,turn,shade,opt);
+  const face=(a,b,c,color)=>mesh.triangle(point(...a),point(...b),point(...c),color);
+  const panel=(a,b,c,d,color)=>{face(a,b,c,color);face(a,c,d,color);face(c,b,a,color);face(d,c,a,color);};
+  const clearance=CURTAIN_SCALE.gateClear;
+  // Load-bearing masonry and a lintel leave at least 2.54 m clear beneath.
+  for(const side of [-1,1]){
+    const u=side*(half+.42);
+    place(u,-.09,0,.86,.27,1.61,DARK_STONE,{cut:.095,bevel:.025});
+    for(let i=0;i<7;i++)
+      place(u,.16+i*.34,0,.77,.333,1.45,pick(STONE,i,side),{cut:.07,bevel:.021,seed:i-4*side});
+    place(u,2.50,0,.80,.27,1.51,'#a4978c',{cut:.065,bevel:.019});
+    // Stone guides and iron tracks for the raised portcullis.
+    place(side*(half+.018),.08,-.79,.085,2.59,.17,'#695949',{bevel:.009,cut:.01});
+    place(side*(half-.014),.11,-.856,.034,2.55,.020,IRON,{bevel:0,cut:.005});
+    for(const v of [-.775,.775]){
+      place(u,1.43,v,.12,.11,.11,IRON);
+      place(u,1.54,v,.14,.20,.10,'#ffbf66',{light:true,bevel:0});
+      place(u,1.74,v,.17,.054,.14,IRON);
+    }
+  }
+  place(0,clearance+.185,0,3.85,.22,1.62,'#a99b90',{cut:.09,bevel:.035});
+  place(0,clearance+.385,0,4.01,.14,1.76,'#bbae9f',{cut:.105,bevel:.035});
+  // The visible lower comb is held up above the head of a fully armoured hero.
+  for(let i=-5;i<=5;i++){
+    const u=i*.197;
+    place(u,clearance+.021,-.874,.073,1.00,.089, i%2?'#4a443a':'#574b3d',{cut:.016,bevel:.006});
+    place(u,clearance,-.874,.049,.065,.054,IRON,{cut:.014,bevel:.011});
+  }
+  for(const h of [clearance+.20,clearance+.56])
+    place(0,h,-.884,2.15,.090,.105,IRON,{cut:.015,bevel:.009});
+  // Timber guard room, firing no projectiles: glazing/slits and a wooden
+  // windlass are visual detail only. Leave the main gateway open at all times.
+  const deck=clearance+.51,eave=4.33,ridge=5.12;
+  for(const v of [-.75,.75]){
+    const sign=Math.sign(v);
+    for(const u of [-1.79,-.62,.62,1.79]){
+      place(u,deck-.015,v,.14,eave-deck+.07,.15,'#5e4435',{bevel:.018,cut:.02});
+    }
+    for(const u of [-1.19,0,1.19]){
+      place(u,deck+.05,v,1.04,.52,.105,'#9a7957',{cut:.02,bevel:.015});
+      place(u,eave-.22,v,1.04,.27,.103,'#987854',{cut:.024,bevel:.018});
+      place(u,deck+.53,v+.03*sign,.63,.62,.04,'#3e3934',{bevel:0,cut:.009});
+      for(const s of [-.27,.27])place(u+s,deck+.58,v+.065*sign,.067,.55,.070,'#624837',{cut:.014});
+      place(u,deck+.49,v+.09*sign,.69,.084,.15,'#b69a76',{cut:.019});
+      place(u,deck+.63,v+.08*sign,.059,.42,.055,'#775640',{bevel:.009});
+    }
+    place(0,deck,v,3.72,.15,.16,'#5e4435');
+    place(0,eave-.12,v,3.84,.17,.18,'#614638');
+  }
+  for(const side of [-1,1]){
+    place(side*1.78,deck,0,.14,eave-deck,1.39,'#977554',{cut:.03,bevel:.022});
+    face([side*1.79,eave,-.75],[side*1.79,eave,.75],[side*1.79,ridge,0],'#88664c');
+    face([side*1.79,eave,.75],[side*1.79,eave,-.75],[side*1.79,ridge,0],'#88664c');
+    for(let row=0;row<5;row++){
+      const t=row/5,end=(row+1.06)/5;
+      const y=eave+(ridge-eave)*t,yy=eave+(ridge-eave)*end;
+      for(let i=0;i<10;i++){
+        const a=-2.08+i*.417,b=a+.407;
+        panel([a,y,side*1.01*(1-t)],[b,y,side*1.01*(1-t)],
+          [b,yy,side*1.01*(1-end)],[a,yy,side*1.01*(1-end)],
+          pick(['#594c53','#645662','#71616b','#4f4754'],row*19+i,side));
+      }
+    }
+    place(0,eave-.034,side*.99,4.22,.10,.13,'#6b5448',{cut:.02,bevel:.015});
+  }
+  place(0,ridge-.015,0,4.21,.16,.145,'#5b4851',{cut:.04,bevel:.03});
+}
 export function createVillageCurtain(game){
   const plan=curtainPlan(game),mesh=painter();
   plan.runs.forEach((run,i)=>drawRun(mesh.block,run,i));
   plan.corners.forEach(([x,z],i)=>corner(mesh.block,x,z,i));
-  plan.gates.forEach((gate,i)=>drawGate(mesh.block,gate,i));
+  plan.gates.forEach((gate,i)=>i===1?drawGatehouse(mesh,gate):drawGate(mesh.block,gate,i));
   return mesh.build();
 }

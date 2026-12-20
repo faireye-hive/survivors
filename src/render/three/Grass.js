@@ -3,7 +3,7 @@ import * as T from 'three';
 import {hash2,smoothNoise} from '../../core/math.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
-import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
+import {VILLAGE_BASE,VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage,villageStreetDistance} from './VillageScenery.js';
 import {villageRockSites} from './VillageRocks.js';
@@ -84,7 +84,7 @@ export function buildGrassBlades(type,far=false){
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
   if(onGardenCurb(x,z))return true;
-  if(x>-9.85&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
+  if(x>-15.99&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
   if(nearSewerHatch(x*50,z*50,53))return true;
   if(inFarmland(x*50,z*50,8)&&Math.abs(x*50-FARM_ENTRY.x)<52)return true;
   if(villagePathCoverage(x,z)>.10)return true;
@@ -92,8 +92,8 @@ export function grassReserved(x,z){
   if(Object.values(VILLAGE_SITES).some(p=>Math.hypot(x-p.x/50,z-p.y/50)<.57))return true;
   if(rect(x,z,-8.65,-6.62,-4.1,-2.55)||rect(x,z,.65,-6.43,4.13,-3.77))return true;
   if(rect(x,z,1.18,-2.26,5.64,-.79)||(x+.82)**2+(z-.12)**2<.98)return true;
-  if(x>-11.35&&x<18.1&&[-11.4,-7,7].some(w=>Math.abs(z-w)<.23))return true;
-  if(z>-11.7&&z<7.35&&[-11,11,17.7].some(w=>Math.abs(x-w)<.23))return true;
+  if(x>VILLAGE_BASE.left/50-.35&&x<18.1&&[(VILLAGE_BASE.top-220)/50,VILLAGE_BASE.top/50,7].some(w=>Math.abs(z-w)<.23))return true;
+  if(z>(VILLAGE_BASE.top-220)/50-.3&&z<7.35&&[VILLAGE_BASE.left/50,11,17.7].some(w=>Math.abs(x-w)<.23))return true;
   return rocks.some(p=>{
     if(Math.abs(x-p.x)>p.sx+p.sz||Math.abs(z-p.z)>p.sx+p.sz)return false;
     const dx=x-p.x,dz=z-p.z,cs=Math.cos(p.angle),sn=Math.sin(p.angle);

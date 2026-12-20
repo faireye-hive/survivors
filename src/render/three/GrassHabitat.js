@@ -5,6 +5,7 @@ import {VALLEY_SITES} from '../../world/Valley.js';
 import {RIVER,riverX,riverNear,riverBankOuter,inValleyWater,riverTaper} from '../../world/ValleyRiver.js';
 import {VOLCANO,volcanicDistance} from '../../world/Volcano.js';
 import {distanceToPathEdge} from './ValleyPaths.js';
+import {VILLAGE_BASE} from '../../world/Village.js';
 
 export const RELVA=0,TUFOS=1,CAPIM=2;
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -24,7 +25,7 @@ export function grassHabitat(x,z,biome,village){
     // Keep portão/plantação and its fence clear; only the outer verge grows.
     if(x>F.left/50+.76&&x<F.right/50-.76)return null;
   }
-  const lawn=x>-11.25&&x<17.85&&z>-11.5&&z<7.15;
+  const lawn=x>VILLAGE_BASE.left/50-.25&&x<17.85&&z>-13.&&z<7.15;
   if(riverNear(x,z,1.8)&&riverTaper(z)>.25){
     const dx=x-riverX(z),lip=riverBankOuter(z,Math.sign(dx));
     const crossing=Math.min(Math.abs(z-RIVER.bridgeZ),Math.abs(z-RIVER.fordZ));

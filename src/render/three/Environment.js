@@ -15,7 +15,7 @@ import {Forest,treeAtTile} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 import {createVillageCurtain} from './VillageCurtain.js';
-import {VILLAGE_SITES,villageFootprint,villageGateX} from '../../world/Village.js';
+import {VILLAGE_BASE,VILLAGE_SITES,villageFootprint,villageGateX} from '../../world/Village.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
@@ -379,12 +379,8 @@ export function createVillagePerimeter(game){
   const f=villageFootprint(game),r=f.right/UNIT,n=f.top/UNIT;
   root.add(createVillageCurtain(game));
   const owned=game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned);
-  const tower=octagonalTower(root,r-.95,-2.55,owned?2:1);
-  tower.position.y=villageElevation(r-.95,-2.55);
-  tower.scale.set(1.28,1.58,1.28);
-  customMesh(tower,new T.CylinderGeometry(.07,.88,.75,8,1), '#454b5d',0,2.76,0);
-  part(tower,'box',owned?'#bd774b':'#9e6050',[0,1.36,.62],[.43,.75,.03]);
-  if(f.top<-350){
+  // The new east gatehouse replaces the old freestanding watchtower.
+  if(f.top<VILLAGE_BASE.top){
     const watch=octagonalTower(root,8.65,n+1.3,owned?2:1);
     watch.position.y=villageElevation(8.65,n+1.3);
     customMesh(watch,new T.CylinderGeometry(.05,.85,.68,8), '#605569',0,2.65,0);

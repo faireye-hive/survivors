@@ -299,6 +299,8 @@ const paths=[
   {width:.72,points:[[-.9,.44],[-1.30,2.05],[-1.38,4.24],[-1.36,5.42],[.62,5.17]]},
   {width:.97,points:[[.72,.09],[1.41,1.55],[1.63,3.62],[1.59,5.6],[1.49,7.96]]},
   {width:1.02,points:[[1.18,-.25],[3.62,.01],[6.36,.22],[8.82,.03],[11.9,.10],[15.90,.13],[18.12,.12],[21.37,.02]]},
+  // New public courtyard west of the original workshop and market.
+  {width:.77,points:[[-4.85,-.63],[-7.88,-.47],[-10.26,.27],[-12.48,.62],[-14.25,.52]]},
   // Beyond the eastern gate, a narrower route follows the grade to the lookout.
   {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
   {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
@@ -307,7 +309,8 @@ const paths=[
 ];
 function measurePaving(x,z,urbanOnly=false){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
-  let d=(Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77;
+  let d=Math.min((Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77,
+    (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35);
   let outer=false;
   for(const {width,points,outer:routeOuter} of paths)for(let i=1;i<points.length;i++){
     if(urbanOnly&&routeOuter)continue;
@@ -333,7 +336,7 @@ const GRAVEL=['#a18b71','#ae977c','#987d66','#b39a7e'];
 function plaza(surface){
   const stride=.425;
   const hex=[[-.96,-.48],[-.37,-.98],[.74,-.80],[1,.36],[.38,.98],[-.69,.76]];
-  for(let row=0;row<44;row++)for(let col=0;col<73;col++){
+  for(let row=0;row<44;row++)for(let col=-20;col<73;col++){
     const i=row*79+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
     const [d,outer]=paving(x,z);
@@ -366,6 +369,17 @@ export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
   const {stamp,surface,compile}=painter();
   plaza(surface);
+  for(const z of [-.55,1.61]){
+    const x=-13.95,front=z<0?-1:1;
+    const y=Math.max(...[-.78,0,.78].flatMap(dx=>[-.19,.19].map(dz=>villageElevation(x+dx,z+dz))));
+    for(const dx of [-.64,.64]){
+      const base=villageElevation(x+dx,z)-.04,top=y+.306;
+      stamp('box',x+dx,(base+top)*.5,z,.19,top-base,.34,'#8c7d72');
+    }
+    for(const dz of [-.135,0,.135])stamp('box',x,y+.306,z+dz,1.63,.083,.122,WOOD);
+    for(const dx of [-.67,.67])stamp('box',x+dx,y+.41,z+.178*front,.07,.32,.07,FRAME);
+    stamp('box',x,y+.547,z+.178*front,1.65,.106,.054,WOOD);
+  }
   const foundation=(x,z)=>{
     const rise=villageGardenRise(x,z);
     return (kind,x,y,z,...args)=>stamp(kind,x,y+rise,z,...args);

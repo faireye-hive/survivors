@@ -21,11 +21,20 @@ test('both modeled openings allow traversal at the gates, including expansions',
     const plan=curtainPlan(state),b=villageFootprint(state);
     const down=new Vector3(0,-1,0);
     const hit=(x,z)=>new Raycaster(new Vector3(x,9,z),down).intersectObject(g.children[0],false);
-    for(const gate of plan.gates){
+    for(const [index,gate] of plan.gates.entries()){
+      const cs=Math.cos(gate.turn),sn=Math.sin(gate.turn);
+      const forward=new Vector3(sn,0,cs);
       for(const dx of [-.73,0,.73]){
-        for(const dz of [-.22,0,.22]){
-          assert.equal(hit(gate.x+Math.cos(gate.turn)*dx+Math.sin(gate.turn)*dz,gate.z-Math.sin(gate.turn)*dx+Math.cos(gate.turn)*dz).length,0);
+        for(const y of [.26,1.45,2.22]){
+          const origin=new Vector3(gate.x+cs*dx-sn*1.9,y,gate.z-sn*dx-cs*1.9);
+          assert.equal(new Raycaster(origin,forward,0,3.8).intersectObject(g.children[0],false).length,0,
+            [index,dx,y]);
         }
+      }
+      if(index===1){
+        const overhead=hit(gate.x,gate.z);
+        assert.ok(overhead.length&&overhead.every(h=>h.point.y>=CURTAIN_SCALE.gateClear));
+        assert.ok(overhead.some(h=>h.point.y>=4.95));
       }
     }
     assert.ok(hit(-b.right/100,b.bottom/50).length>0);
@@ -39,7 +48,7 @@ test('masonry and lanterns are batched and have finite colored geometry',()=>{
   const a=createVillageCurtain(game([])),b=createVillageCurtain(game(['plot-5','plot-6']));
   for(const g of [a,b]){
     assert.equal(g.children.length,2);
-    assert.ok(g.children[0].geometry.attributes.position.count/3<41000);
+    assert.ok(g.children[0].geometry.attributes.position.count/3<47500);
     for(const m of g.children){
       const p=m.geometry.attributes.position,c=m.geometry.attributes.color,n=m.geometry.attributes.normal;
       assert.equal(p.count,c.count);assert.equal(p.count,n.count);
