@@ -3,6 +3,8 @@ import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
 import {villageElevation} from '../../world/VillageElevation.js';
+import {Forest,treeAtTile} from './Forest.js';
+import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 import {VILLAGE_SITES,EAST_GATE,SOUTH_GATE,villageFootprint,villageGateX} from '../../world/Village.js';
 
@@ -72,8 +74,7 @@ export class Terrain{
     this.center='';
     this.cells=new Array(VERTICES);
     this.floor=makeGround(this.root);
-    this.trunks=instances(this.root,'cylinder','#ffffff',COUNT);
-    this.leaves=instances(this.root,'cone','#ffffff',COUNT*3);
+    this.forest=new Forest(this.root);
     this.rocks=instances(this.root,'sphere','#ffffff',COUNT*2,false);
     this.grass=instances(this.root,'cone','#ffffff',COUNT*2,false);
     this.crystals=instances(this.root,'crystal','#ffffff',COUNT*2,false);
@@ -103,7 +104,9 @@ export class Terrain{
       uvAttr.setXY(i,x/3.5,z/3.5);
     }
     colorAttr.needsUpdate=uvAttr.needsUpdate=true;
-    let t=0,l=0,r=0,g=0,c=0,u=0,b=0;
+    this.forest.begin(px*TILE,py*TILE,bounds?villageElevation:undefined);
+    if(bounds)this.forest.village();
+    let r=0,g=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
       const x=(tx+.5)*TILE,z=(ty+.5)*TILE;
@@ -122,13 +125,9 @@ export class Terrain{
       }
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);
-      if((cell.kind==='grove'||forestEdge)&&rng(2)>(forestEdge?.22:.44)){
-        const h=forestEdge?2.1+rng(3)*1.75:1.48+rng(3)*.96,a=rng(5)*6.28;
-        const xx=x+(rng(17)-.5)*.60,zz=z+(rng(19)-.5)*.60,lean=(rng(18)-.5)*.24;
-        stamp(this.trunks,t++,xx,h*.32,zz,.105,h*.72,.124,a,'#635143');
-        stamp(this.leaves,l++,xx,h*.65,zz,.65,h*.56,.59,a,'#2b4d36');
-        stamp(this.leaves,l++,xx+lean,h*.89,zz-.04,.53,h*.62,.51,a+.36,'#425f39');
-        stamp(this.leaves,l++,xx+lean*1.35,h*1.1,zz-.06,.36,h*.48,.35,a+.2,'#69834a');
+      const tree=(cell.kind==='grove'||forestEdge)?treeAtTile(tx,ty,x,z,Boolean(forestEdge)):null;
+      if(tree&&(!bounds||villagePathCoverage(tree.x,tree.z)<.10)){
+        this.forest.add(tree);
       }else if(cell.kind==='ruins'&&rng(3)>.74){
         const a=rng(5)*6.28,h=.55+rng(4)*.63,sx=.27+rng(3)*.12;
         stamp(this.ruins,u++,x,.065,z,sx*1.52,.13,.50,a,'#4b5861');
@@ -153,12 +152,14 @@ export class Terrain{
         stamp(this.embers,b++,x,.77,z,.18,.13,.19);
       }
     }
-    for(const [mesh,count] of [[this.trunks,t],[this.leaves,l],[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
+    this.forest.finish();
+    for(const [mesh,count] of [[this.rocks,r],[this.grass,g],[this.crystals,c],[this.ruins,u],[this.lanterns,b],[this.embers,b]]){
       mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
   }
   destroy(){
     this.floor.geometry.dispose();this.floor.material.map.dispose();this.floor.material.dispose();
+    this.forest.destroy();
     for(const mesh of this.root.children)if(mesh.isInstancedMesh)mesh.dispose();
     this.root.removeFromParent();
   }

@@ -183,9 +183,13 @@ export class Renderer3D{
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});
       const root=group();
-      if(node.kind==='wood'){
-        part(root,'cylinder','#79543a',[0,.6,0],[.13,1.2,.13]);part(root,'cone','#50915e',[0,1.65,0],[.72,1.7,.72]);
-      }
+      const forest=this.terrain.forest;
+      const tree=forest.detailed[2+(Math.abs(Math.round(node.x+node.y))%2)];
+      const sapling=new T.Mesh(tree.geometry,forest.material);
+      sapling.scale.set(.56,.51,.56);
+      sapling.rotation.y=(Math.abs(node.x)%315)*.02;
+      sapling.castShadow=true;sapling.receiveShadow=true;
+      root.add(sapling);
       return root;
     },(root,node)=>root.position.set(node.x/UNIT,ground(node.x/UNIT,node.y/UNIT),node.y/UNIT));
     this.sync('drops',game.drops.filter(nearby),drop=>buildPickup(drop,{group,part,compileModel}),

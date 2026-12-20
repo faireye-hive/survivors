@@ -71,3 +71,11 @@ ascendente pela encosta a leste. Caminhos de pedra e terra seguem o relevo;
 canteiros, personagens, efeitos e bases das muralhas usam a mesma altura.
 O relevo é local ao Santuário, sem mudar interações, limites da área
 protegida ou os dados gravados da campanha.
+
+## Árvores
+
+O bosque mistura quatro silhuetas procedurais: cedro largo, abeto alto,
+carvalho assimétrico e bétula dourada. A escala, rotação e tonalidade
+variam deterministamente dentro de cada espécie. Os troncos usam a altura
+do terreno e evitam caminhos e portões. Cada espécie é renderizada em
+lotes, com malhas simplificadas e sem projetar sombras à distância.
