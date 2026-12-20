@@ -1,26 +1,30 @@
 import * as T from 'three';
 import {humanoid,creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
-import {Terrain,UNIT,createFortress,createGate,disposeEnvironment} from './Environment.js';
+import {Terrain,UNIT,createFortress,createVillagePerimeter,createGate,disposeEnvironment} from './Environment.js';
 import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
+import {createVillageScenery} from './VillageScenery.js';
+import {createVillageFarms} from './VillageFarms.js';
+import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
+import {insideFortress} from '../../world/FortressBounds.js';
 import {buildPickup} from './Opponents.js';
 
 export class Renderer3D{
   constructor(canvas){
     this.canvas=canvas;
     this.gpu=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.gpu.setClearColor('#152933');this.gpu.outputColorSpace=T.SRGBColorSpace;
+    this.gpu.setClearColor('#849883');this.gpu.outputColorSpace=T.SRGBColorSpace;
     this.gpu.toneMapping=T.ACESFilmicToneMapping;this.gpu.toneMappingExposure=1.17;
     this.gpu.shadowMap.enabled=true;this.gpu.shadowMap.type=T.PCFShadowMap;
-    this.scene=new T.Scene();this.scene.background=new T.Color('#152933');this.scene.fog=new T.Fog('#152933',24,51);
+    this.scene=new T.Scene();this.scene.background=new T.Color('#849883');this.scene.fog=new T.Fog('#849883',34,65);
     this.camera=new T.PerspectiveCamera(43,1,.1,110);
-    this.scene.add(new T.HemisphereLight('#d0edf5','#30384a',2.15));
-    this.sun=new T.DirectionalLight('#ffe2ba',2.9);this.sun.position.set(-9,18,9);this.sun.castShadow=true;
+    this.scene.add(new T.HemisphereLight('#eef1d9','#5d584a',2.05));
+    this.sun=new T.DirectionalLight('#ffe0af',3.45);this.sun.position.set(-9,18,9);this.sun.castShadow=true;
     this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:65});
     this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.0003;this.scene.add(this.sun,this.sun.target);
-    const rim=new T.DirectionalLight('#77cde7',1.35);rim.position.set(8,7,-9);this.scene.add(rim);
+    const rim=new T.DirectionalLight('#b7d5d5',.65);rim.position.set(8,7,-9);this.scene.add(rim);
     this.terrain=new Terrain(this.scene);this.collections=new Map();this.forts=new Map();this.textures=new Map();
     this.hero=null;this.heroClass=null;this.zoom=.84;
     this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -71,8 +75,26 @@ export class Renderer3D{
     hp.userData.fill=fill;root.userData.health=hp;
   }
   render(game){
-    const p=game.player,t=game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
-    this.camera.position.set(px,19*this.zoom,pz+18*this.zoom);this.camera.lookAt(px,.2,pz);
+    const p=game.player,t=game.worldTime??game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
+    const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
+    const overview=closeVillage?1.16:1;
+    const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
+    this.camera.position.set(px+angle,21*this.zoom*overview,pz+17*this.zoom*overview);this.camera.lookAt(px,.2,pz);
+    if(game.villageActive){
+      if(!this.villageScenery){
+        this.villageScenery=createVillageScenery();
+        this.villageFarms=createVillageFarms();
+        this.scene.add(this.villageScenery,this.villageFarms.group);
+      }
+      const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
+      if(this.villageFootprintKey!==signature){
+        if(this.villagePerimeter)this.release(this.villagePerimeter);
+        this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
+      }
+      const visible=Math.abs(px)<40&&Math.abs(pz)<32;
+      this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,VILLAGE_PLOTS);this.lastFarm=game.farm;}
+    }
     this.camera.updateMatrixWorld();
     this.sun.position.set(px-10,20,pz+8);this.sun.target.position.set(px,0,pz);this.sun.target.updateMatrixWorld();
     this.terrain.update(game);
@@ -114,7 +136,7 @@ export class Renderer3D{
       let entry=this.forts.get(i);
       if(!entry||entry.signature!==signature){
         if(entry)this.release(entry.root);
-        const root=createFortress(i,fort,this.label.bind(this));this.scene.add(root);entry={root,signature};this.forts.set(i,entry);
+        const root=createFortress(i,fort,this.label.bind(this),i===0&&game.villageActive);this.scene.add(root);entry={root,signature};this.forts.set(i,entry);
       }
       entry.root.visible=Math.abs(px-i*36)<25;
       const construction=fort.project;
@@ -129,8 +151,9 @@ export class Renderer3D{
       }
       for(let wi=0;wi<entry.root.userData.workers.length;wi++){
         const actor=entry.root.userData.workers[wi],home=actor.userData.home,role=actor.userData.workerRole;
-        const worksite=fort.project&&SITE_POSITIONS[fort.project.type];
-        const dest=worksite?[worksite.x/UNIT,worksite.y/UNIT]:role==='guard'?[6,0]:role==='lumberjack'?[SITE_POSITIONS.lumber.x/UNIT,SITE_POSITIONS.lumber.y/UNIT]:[SITE_POSITIONS.quarry.x/UNIT,SITE_POSITIONS.quarry.y/UNIT];
+        const sites=i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS;
+        const worksite=fort.project&&sites[fort.project.type];
+        const dest=worksite?[worksite.x/UNIT,worksite.y/UNIT]:role==='guard'?[6,0]:role==='lumberjack'?[sites.lumber.x/UNIT,sites.lumber.y/UNIT]:[sites.quarry.x/UNIT,sites.quarry.y/UNIT];
         const blend=(Math.sin(t*.48+wi*2.1)+1)*.5;
         const wx=T.MathUtils.lerp(home[0],dest[0],blend),wz=T.MathUtils.lerp(home[1],dest[1],blend);
         actor.position.set(wx,.1,wz);
@@ -138,7 +161,7 @@ export class Renderer3D{
       }
       const progressBar=entry.root.userData.project;
       progressBar.root.visible=!!fort.project;
-      if(fort.project){const pos=SITE_POSITIONS[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5,pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
+      if(fort.project){const pos=(i===0&&game.villageActive?VILLAGE_SITES:SITE_POSITIONS)[fort.project.type],fraction=Math.min(1,fort.project.progress/fort.project.required);progressBar.root.position.set(pos.x/UNIT,2.5,pos.y/UNIT);progressBar.root.quaternion.copy(this.camera.quaternion);progressBar.fill.scale.x=1.7*fraction;progressBar.fill.position.x=-(1-fraction)*.85;}
     }
     for(const [i,entry] of this.forts)if(i>=game.campaign.fortresses.length){this.release(entry.root);this.forts.delete(i);}
     const region=game.campaign.region;
@@ -146,6 +169,7 @@ export class Renderer3D{
       if(this.gate)this.release(this.gate);this.gate=null;this.gateRegion=region;
       if(REGIONS[region+1]){this.gate=createGate(this.label.bind(this),REGIONS[region+1]);this.gate.position.set(region*36+9,0,0);this.scene.add(this.gate);}
     }
+    if(this.gate&&region===0&&game.villageActive)this.gate.position.x=villageGateX(game)/UNIT;
     if(this.gate){this.gate.userData.ring.rotation.z=Math.sin(t)*.04;this.gate.userData.portal.scale.x=.61+Math.sin(t*3)*.025;}
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});
@@ -171,13 +195,14 @@ export class Renderer3D{
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){label.dataset.stage=threat.stage;label.textContent=`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
+    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=safe?'ZONA SEGURA · SANTUÁRIO':nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
+    if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();
   }

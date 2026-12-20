@@ -6,6 +6,7 @@ import {renderShopGrid} from './MetaShop.js';
 import {createUpgradeIcon} from './UpgradeIcons.js';
 import { hudStats, minimapMarkers, MINIMAP_RADIUS } from './HudData.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
+import {nearVillageFrontier} from '../world/Village.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {HeroPreview} from '../render/three/HeroPreview.js';
 
@@ -23,7 +24,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','world-safe-zone',
+      'world-interact','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -60,6 +61,7 @@ export class Interface {
     action('end-menu',()=>game.backToMenu());
     action('open-shop',()=>this.showShop());
     action('world-interact',()=>game.interact());
+    action('world-farm-seed',()=>game.cycleFarmSeed());
     action('end-shop',()=>this.showShop());
     action('shop-close',()=>this.closeShop());
     this.el['shop-grid'].addEventListener('click',event=>{
@@ -138,7 +140,7 @@ export class Interface {
   showMenu(){
     const returning=this.el.menu.hidden;
     this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.closeInfo();
     const best=getProfile();
     this.el['menu-gold'].textContent=best.gold.toLocaleString('pt-BR');
@@ -175,7 +177,7 @@ export class Interface {
     this.focus(this.el.game);
   }
   showPause(paused){
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.el['pause-screen'].hidden=!paused;
     if(!paused){this.showPlaying();return;}
     this.el.hud.inert=true;
@@ -218,7 +220,7 @@ export class Interface {
   }
   showEnd(game,won){
     this.hideScreens();this.el.hud.hidden=true;this.closeInfo();
-    this.el['world-interact'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
     this.el['end-screen'].hidden=false;
     this.el['end-kicker'].textContent=won?
       '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
@@ -395,7 +397,22 @@ export class Interface {
     this.el['time-label'].textContent=formatTime(s.elapsed);
     this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
     if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
+    const feedback=this.el['world-action-feedback'];
+    const notice=game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
+    feedback.hidden=!notice;
+    if(feedback.textContent!==notice)feedback.textContent=notice;
+    this.el['world-farm-seed'].hidden=this.el['world-interact'].hidden||game.nearbyInteraction?.farmAction!=='plant';
+    if(!this.el['world-farm-seed'].hidden){
+      const crop=game.farm.crops.find(c=>c.id===game.farmSeed);
+      this.el['world-farm-seed'].textContent='Q · Trocar semente · '+(crop?.label??'');
+    }
     this.el['world-safe-zone'].hidden=game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    const village=nearVillageFrontier(game,game.player);
+    this.el.hud.dataset.village=String(village);
+    if(village&&game.farm){
+      this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');
+      this.el['village-hud-fields'].textContent=String(game.farm.plots.filter(p=>p.ready).length);
+    }
     const supplies=campaignSummary(game.campaign||getCampaign()),wallet=getProfile();
     this.el['world-gold'].textContent=wallet.gold.toLocaleString('pt-BR');
     this.el['world-wood'].textContent=supplies.wood.toLocaleString('pt-BR');

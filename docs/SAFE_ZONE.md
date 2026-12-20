@@ -2,8 +2,10 @@
 
 A Zona Segura complementa a expedição; não é uma nova partida e não troca o
 perfil de combate. Por enquanto há uma fazenda persistente no Santuário,
-acessível pelo menu ou dentro das fortalezas. Plantio e administração usam
-um painel próprio, inclusive quando o navegador não consegue iniciar o 3D.
+acessível pelo menu ou dentro das fortalezas. Plantio, colheita, mercado e compras de terras podem ser iniciados ao caminhar
+no mapa. O painel completo continua disponível, inclusive quando o navegador
+não consegue iniciar o 3D. O cenário procedural de referência tem praça,
+poço, oficina de madeira e ardósia, mercado e quatro canteiros em etapas.
 
 ## Ciclo jogável
 
@@ -40,9 +42,23 @@ ataques. Não há backend nem sincronização entre dispositivos.
    venda imediata e produto processado, não apenas margem maior.
 2. **Expedição e pesquisa:** recuperar plantas e projetos em ruínas; oferecer
    caminho sem combate para as melhorias básicas por encomendas.
-3. **Mapa jogável:** representar lotes e torres no 3D, mostrar rotas e alcance
-   e transformar as defesas voluntárias em ondas presenciais. Manter a
-   retirada sem perda da fazenda e nunca executar ataques offline.
+3. **Defesas jogáveis:** mostrar cobertura das torres e transformar as
+   defesas voluntárias em ondas presenciais. Manter a retirada sem perda da
+   fazenda e nunca executar ataques offline.
 4. **Longa duração:** setores com solo, água e acesso diferentes, contratos
    rotativos e cadeias de produção que mudam as escolhas. Não adicionar
    crescimento ilimitado de atributos por porcentagem.
+
+## Perímetro e arte
+
+O Santuário começa com 1.100 × 700 unidades, em vez do perímetro inicial de
+600 × 330. A compra do Prado amplia a borda leste em 335 unidades; a do
+Mirante amplia a borda norte em 220 unidades. Paredes, portões, colisões e
+proteção usam os mesmos limites. A leste, a passagem para a próxima região
+acompanha a expansão sem ficar presa dentro do terreno.
+
+Trilhas logo do lado de fora não avançam a ameaça: os errantes aparecem
+fora do enquadramento, cruzam a borda do bosque e saem aos poucos. Há no
+máximo três errantes e seis criaturas comuns por perímetro. Mais longe, o
+ritmo e a progressão de combate continuam os da expedição. A vila não
+precisa do combate para plantar, colher, vender ou expandir.

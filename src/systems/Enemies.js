@@ -1,9 +1,11 @@
+import {nearVillageFrontier} from '../world/Village.js';
 import { ENEMIES } from '../data/enemies.js';
 import {ENCOUNTERS,chooseEncounterType} from '../data/encounters.js';
 import { distanceSquared } from '../core/math.js';
 import {threatAt} from '../data/difficulty.js';
 import {milestoneForLevel,miniBossType,enemyLevelScaling,levelHordePressure} from '../data/levelMilestones.js';
-import {insideFortress,crossesFortress,excludeEnemyFromFortresses} from '../world/FortressBounds.js';
+import {insideFortress,crossesFortress,excludeEnemyFromFortresses,fortressRects} from '../world/FortressBounds.js';
+import {BOSS_STANDOFF_DISTANCE,PERIMETER_LIMIT,perimeterIndex,perimeterCounts,nearestPerimeter,peelAway,steerPatrol,updatePatrolSpawns,moveWithPerimeterCap} from './Patrols.js';
 
 const MAX_ENEMIES=170;
 const MAX_HAZARDS=24;
@@ -44,8 +46,8 @@ export function spawnEnemy(g,type=randomEnemyType(g.elapsed),options={}){
     id:++enemyId,type,boss,miniBoss,elite,
     milestoneLevel:milestone,bountyGold:options.bountyGold||0,
     name:boss?'Soberano do Eclipse':miniBoss?'Caçador de Elite · '+spec.name:spec.name,
-    x:g.player.x+Math.cos(angle)*radius,
-    y:g.player.y+Math.sin(angle)*radius,
+    x:options.position?.x??(g.player.x+Math.cos(angle)*radius),
+    y:options.position?.y??(g.player.y+Math.sin(angle)*radius),
     radius:spec.radius*(boss?1.35:miniBoss?1.75:elite?1.2:1),
     hp:health,maxHp:health,
     speed:spec.speed*threat.speed*levelScale.speed*(miniBoss?1.13:elite?1.12:1),
@@ -58,6 +60,7 @@ export function spawnEnemy(g,type=randomEnemyType(g.elapsed),options={}){
     novaCooldown:2.3,novaWarmup:0,novaAngle:0
   };
   excludeEnemyFromFortresses(g,enemy);
+  if(options.admit&&!options.admit(enemy))return null;
   g.enemies.push(enemy);
   return enemy;
 }
@@ -78,7 +81,7 @@ export function rescaleCommonEnemies(g,level){
   }
 }
 
-export function triggerEncounters(g){
+export function triggerEncounters(g,admit){
   g.encountersSeen??=new Set();
   for(const event of ENCOUNTERS){
     if(g.elapsed<event.at||g.encountersSeen.has(event.id))continue;
@@ -88,7 +91,7 @@ export function triggerEncounters(g){
       spawnEnemy(g,chooseEncounterType(event,i),{
         angle:(i/event.count)*Math.PI*2+Math.PI/9,
         radius,
-        elite:i<event.elite
+        elite:i<event.elite,admit
       });
     }
     g.eventBanner={title:event.title,subtitle:event.subtitle,remaining:4};
@@ -192,10 +195,18 @@ export function updateHazards(g,dt){
 }
 
 export function updateEnemies(g,dt){
-  g.spawnTimer-=dt;
+  const p=g.player,protectedPlayer=insideFortress(g,p),rects=fortressRects(g),counts=perimeterCounts(g,rects);
+  const allowHordes=!protectedPlayer&&!nearVillageFrontier(g,p);
+  const admit=e=>{
+    const index=perimeterIndex(rects,e);
+    if(index===-1||e.boss||e.miniBoss)return true;
+    if(counts[index]>=PERIMETER_LIMIT)return false;
+    counts[index]++;return true;
+  };
+  if(allowHordes)g.spawnTimer-=dt;
   const threat=threatAt(g.elapsed);
   const pressure=levelHordePressure(g.player.level,threat.pack,threat.interval);
-  if(g.spawnTimer<=0){
+  if(allowHordes&&g.spawnTimer<=0){
     g.spawnTimer=pressure.interval;
     // Add one monster per hero level, on top of the existing time stages.
     // Distribute packs around the player so running in one direction
@@ -203,59 +214,66 @@ export function updateEnemies(g,dt){
     const start=Math.random()*Math.PI*2;
     for(let i=0;i<pressure.pack&&g.enemies.length<MAX_ENEMIES;i++)
       spawnEnemy(g,undefined,{
-        angle:start+(i/pressure.pack)*Math.PI*2
+        angle:start+(i/pressure.pack)*Math.PI*2,admit
       });
   }
-  triggerEncounters(g);
+  if(allowHordes)triggerEncounters(g,admit);
+  updatePatrolSpawns(g,dt,rects,counts,(type,position)=>spawnEnemy(g,type,{position}));
   // Bosses are now triggered by levels 5, 10, 15, ... — not timers.
 
-  const p=g.player,protectedPlayer=insideFortress(g,p);
   for(const e of g.enemies){
     if(e.hp<=0)continue;
     excludeEnemyFromFortresses(g,e);
     const dx=p.x-e.x,dy=p.y-e.y,dist=Math.hypot(dx,dy)||1;
     const forward=dist>0?e.speed/dist:0;
-    const orbit=e.type==='spider'
-      ?Math.sin(g.elapsed*3.2+e.id*.9)*e.speed*.43:0;
-    const slow=e.type==='spore'&&dist<135?.52:1;
-    e.vx=(dx*forward-dy/dist*orbit)*slow;
-    e.vy=(dy*forward+dx/dist*orbit)*slow;
-    if(e.boss||e.miniBoss){
-      // Fast lunge for minibosses; mains alternate lunge and radial nova.
-      if(e.boss&&e.novaWarmup>0){
-        e.novaWarmup-=dt;e.vx=0;e.vy=0;
-        if(e.novaWarmup<=0){
-          fireBossNova(g,e);
-          e.novaCooldown=4.8;
-        }
-      }else if(e.rushWarmup>0){
-        e.rushWarmup-=dt;e.vx=0;e.vy=0;
-        if(e.rushWarmup<=0){
-          e.rushTime=.72;
-          e.rushVx=dx/dist*e.speed*4;
-          e.rushVy=dy/dist*e.speed*4;
-        }
-      }else if(e.rushTime>0){
-        e.rushTime-=dt;e.vx=e.rushVx;e.vy=e.rushVy;
-      }else{
-        e.rushCooldown-=dt;
-        if(e.boss)e.novaCooldown-=dt;
-        if(e.boss&&e.novaCooldown<=0&&dist<570){
-          e.novaWarmup=.85;
-          e.rushCooldown=Math.max(e.rushCooldown,1.5);
-          e.vx=0;e.vy=0;
-        }else if(e.rushCooldown<=0&&dist<470){
-          e.rushWarmup=e.miniBoss?.55:.7;
-          e.rushCooldown=e.miniBoss?4.4:5.6;
-          e.vx=0;e.vy=0;
+    if(e.patrol){
+      steerPatrol(g,e,dt,rects);
+    }else if(protectedPlayer){
+      e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;
+      const edge=nearestPerimeter(rects,e);
+      if((e.boss||e.miniBoss)&&edge?.distance>=BOSS_STANDOFF_DISTANCE){e.vx=0;e.vy=0;}
+      else peelAway(e,edge);
+    }else{
+      const orbit=e.type==='spider'
+        ?Math.sin(g.elapsed*3.2+e.id*.9)*e.speed*.43:0;
+      const slow=e.type==='spore'&&dist<135?.52:1;
+      e.vx=(dx*forward-dy/dist*orbit)*slow;
+      e.vy=(dy*forward+dx/dist*orbit)*slow;
+      if(e.boss||e.miniBoss){
+        // Fast lunge for minibosses; mains alternate lunge and radial nova.
+        if(e.boss&&e.novaWarmup>0){
+          e.novaWarmup-=dt;e.vx=0;e.vy=0;
+          if(e.novaWarmup<=0){
+            fireBossNova(g,e);
+            e.novaCooldown=4.8;
+          }
+        }else if(e.rushWarmup>0){
+          e.rushWarmup-=dt;e.vx=0;e.vy=0;
+          if(e.rushWarmup<=0){
+            e.rushTime=.72;
+            e.rushVx=dx/dist*e.speed*4;
+            e.rushVy=dy/dist*e.speed*4;
+          }
+        }else if(e.rushTime>0){
+          e.rushTime-=dt;e.vx=e.rushVx;e.vy=e.rushVy;
+        }else{
+          e.rushCooldown-=dt;
+          if(e.boss)e.novaCooldown-=dt;
+          if(e.boss&&e.novaCooldown<=0&&dist<570){
+            e.novaWarmup=.85;
+            e.rushCooldown=Math.max(e.rushCooldown,1.5);
+            e.vx=0;e.vy=0;
+          }else if(e.rushCooldown<=0&&dist<470){
+            e.rushWarmup=e.miniBoss?.55:.7;
+            e.rushCooldown=e.miniBoss?4.4:5.6;
+            e.vx=0;e.vy=0;
+          }
         }
       }
     }
-    const previous={x:e.x,y:e.y};
-    e.x+=e.vx*dt;e.y+=e.vy*dt;
-    excludeEnemyFromFortresses(g,e,previous);
+    moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from));
 
-    if(e.type==='spore'){
+    if(e.type==='spore'&&!e.patrol){
       e.sporeTimer-=dt;
       if(e.sporeTimer<=0&&dist<290&&!protectedPlayer&&(g.hazards?.length||0)<MAX_HAZARDS){
         g.hazards??=[];
@@ -267,7 +285,7 @@ export function updateEnemies(g,dt){
       }
     }
     if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
-    if(!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
+    if(!e.retired&&!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
       const damage=Math.max(1,e.damage-p.armor);
       p.hp=Math.max(0,p.hp-damage);p.inv=.7;
       g.addText('-'+damage,p.x,p.y-55,'#ff8a9b');
@@ -285,5 +303,5 @@ export function updateEnemies(g,dt){
     if(g.eventBanner.remaining<=0)g.eventBanner=null;
   }
   const limit=(Math.max(g.width,g.height)*1.8+600)**2;
-  g.enemies=g.enemies.filter(e=>e.hp>0&&(e.boss||e.miniBoss||distanceSquared(e,p)<limit));
+  g.enemies=g.enemies.filter(e=>!e.retired&&e.hp>0&&(e.boss||e.miniBoss||distanceSquared(e,p)<limit));
 }

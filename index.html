@@ -39,6 +39,10 @@
 
     <!-- Compact heads-up interface; combat remains automatic. -->
     <section id="hud" class="survivor-hud" hidden aria-label="Informações da partida">
+      <div class="village-hud-strip" aria-label="Fazenda do Santuário">
+        <strong>Santuário</strong><span><b id="village-hud-coins">0</b> moedas da vila</span>
+        <span><b id="village-hud-fields">0</b> prontas pra colher</span>
+      </div>
       <div class="hud-top">
         <div class="hud-left-stack">
           <div class="hud-profile panel">
@@ -68,7 +72,7 @@
         </div>
         <div class="hud-timer panel">
           <span class="timer-ornament" aria-hidden="true">❧</span>
-          <span class="micro-heading">⌛ TEMPO NA EXPEDIÇÃO</span>
+          <span class="micro-heading">⌛ TEMPO SOB AMEAÇA</span>
           <strong id="time-label">00:00</strong>
           <span class="kill-count"><span aria-hidden="true">✹</span> <span id="kills-label">0</span> inimigos derrotados</span>
           <span id="threat-label" class="threat-label" data-stage="1">AMEAÇA I · CALMARIA</span>
@@ -147,8 +151,8 @@
             <path d="M35 27v16m-8-8h16" stroke="currentColor" stroke-width="1.5"/>
           </svg>
           <h1 tabindex="-1">Crônicas <em>do</em><br><span>Éter</span></h1>
-          <p class="menu-subtitle">Sobreviva na fronteira, reúna recursos e erga fortalezas para abrir caminho até novas regiões.</p>
-          <div class="feature-tags"><span>✧ MUNDO PROCEDURAL</span><span>♜ FORTALEZAS</span><span>⚔ COMBATE AUTOMÁTICO</span></div>
+          <p class="menu-subtitle">Cultive no Santuário, amplie sua vila e explore a floresta quando quiser enfrentar a fronteira.</p>
+          <div class="feature-tags"><span>✧ EXPLORAÇÃO</span><span>❧ CULTIVO</span><span>♜ VILA EXPANSÍVEL</span></div>
         </header>
         <div class="record panel">
           <span class="micro-heading">MELHOR TEMPO DE EXPEDIÇÃO</span>
@@ -177,7 +181,7 @@
           <div class="class-readout-head"><span>PERFIL INICIAL</span><strong id="class-readout-weapon">Lâmina solar</strong></div>
           <div class="class-readout-stats"><span><b id="class-readout-hp">140</b> PV</span><span><b id="class-readout-armor">2</b> ARM</span><span><b id="class-readout-speed">205</b> MOV</span></div>
         </div>
-        <button type="button" id="start-button" class="primary-button">Iniciar expedição <span aria-hidden="true">→</span></button>
+        <button type="button" id="start-button" class="primary-button">Entrar no Santuário <span aria-hidden="true">→</span></button>
         <button type="button" id="open-safe-zone" class="ghost-button farm-menu-entry" aria-haspopup="dialog">
           <span aria-hidden="true">❧</span><span><strong>Zona Segura</strong><small>Plante, negocie e expanda a fortaleza</small></span><span aria-hidden="true">↗</span>
         </button>
@@ -249,7 +253,11 @@
         <button type="button" id="shop-close" class="ghost-button">Voltar <span aria-hidden="true">←</span></button>
       </div>
     </section>
+    <div class="world-action-stack">
+      <p id="world-action-feedback" class="world-action-feedback" role="status" aria-live="polite" hidden></p>
       <button id="world-interact" class="world-interact" type="button" hidden></button>
+      <button id="world-farm-seed" class="world-farm-seed" type="button" hidden>Q · Trocar semente</button>
+    </div>
     <div id="joystick" hidden><div id="joystick-knob"></div></div>
   </div>
   <script type="module" src="./src/main.js"></script>

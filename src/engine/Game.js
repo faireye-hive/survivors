@@ -3,12 +3,16 @@ import { Input } from '../core/Input.js';
 import { World } from '../world/World.js';
 import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
-import { spawnEnemy, updateEnemies } from '../systems/Enemies.js';
+import { updateEnemies } from '../systems/Enemies.js';
 import { updateCombat } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
+
+import {getFarm,farmAction} from '../storage/Farm.js';
+import {insideFortress} from '../world/FortressBounds.js';
+import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,VILLAGE_WORKSHOP,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
   static DURATION=Infinity;
@@ -33,7 +37,9 @@ export class Game {
     const bonuses=permanentBonuses(getProfile());
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
-    this.player={x:this.campaign.region*1800+200,y:0,vx:0,vy:0,radius:16,hp,maxHp:hp,
+    this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
+    this.patrolTimer=undefined;this.worldTime=0;
+    this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
       experienceGain:bonuses.experience,
@@ -56,11 +62,7 @@ export class Game {
   }
   start(classId=this.lastClass){
     cancelAnimationFrame(this.raf);this.reset(classId);
-    // Inimigos próximos garantem que os primeiros segundos já sejam jogáveis.
-    for(let i=0;i<6;i++){
-      spawnEnemy(this,i%3===0?'bat':'slime',{angle:i*Math.PI/3,radius:500+i*16});
-    }
-    this.state='playing';this.ui.showPlaying();this.audio.unlock();
+    this.state='playing';this.updateInteractionTarget();this.ui.showPlaying();this.audio.unlock();
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
@@ -104,19 +106,27 @@ export class Game {
     }
   }
   step(dt){
-    this.elapsed+=dt;
+    this.worldTime+=dt;
     const v=this.input.vector(),p=this.player;
-    p.vx=v.x*p.speed;p.vy=v.y*p.speed;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.vx=v.x*p.speed;p.vy=v.y*p.speed;
+    const x=p.x,y=p.y,pos=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
+    p.x=pos.x;p.y=pos.y;
+    if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
+    const protectedPlayer=insideFortress(this,p),quiet=nearVillageFrontier(this,p);
+    if(!protectedPlayer&&!quiet)this.elapsed+=dt;
+    this.farmTimer-=dt;
+    if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
     if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
     p.inv=Math.max(0,p.inv-dt);
     p.attackPose=Math.max(0,(p.attackPose||0)-dt);
     this.updateInteractionTarget();
+    if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
+    if(this.safeZoneOpen)return;
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
-    this.updateCampaign(dt);
-    updateCombat(this,dt);
-    updateProgression(this,dt);
+    this.updateCampaign(dt,protectedPlayer||quiet);
+    if(!protectedPlayer){updateCombat(this,dt);updateProgression(this,dt);}
     for(const fx of this.effects)fx.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     for(const t of this.floatTexts){t.y-=28*dt;t.life-=dt;}
@@ -127,7 +137,7 @@ export class Game {
     this.particles=this.particles.filter(p=>p.life>0);
     this.ui.update(this);
   }
-  updateCampaign(dt){
+  updateCampaign(dt,protectedPlayer=false){
     this.campaignSync-=dt;
     if(this.campaignSync<=0){this.campaign=getCampaign();this.campaignSync=3;}
     const p=this.player;
@@ -142,7 +152,7 @@ export class Game {
     const project=this.campaign.fortresses[this.campaign.region]?.project;
     if(project&&Number.isFinite(project.woodRequired)){
       const activeFort=this.campaign.fortresses[this.campaign.region],workers=activeFort.workers||[];
-      const pos=SITE_POSITIONS[project.type],siteX=this.campaign.region*1800+pos.x,nearSite=Math.hypot(p.x-siteX,p.y-pos.y)<48;
+      const pos=(this.campaign.region===0&&this.villageActive?VILLAGE_SITES:SITE_POSITIONS)[project.type],siteX=this.campaign.region*1800+pos.x,nearSite=Math.hypot(p.x-siteX,p.y-pos.y)<48;
       if(nearSite||workers.length){
         this.constructionDepositTimer-=dt;
         if(this.constructionDepositTimer<=0){
@@ -171,11 +181,12 @@ export class Game {
           const x=p.x+Math.cos(angle)*dist,y=p.y+Math.sin(angle)*dist;
           const biome=this.world.biomeAt(Math.floor(x/96),Math.floor(y/96));
           const kind=biome==='grove'?'wood':biome==='ruins'?'stone':null;
-          if(!kind||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
+          if(!kind||insideFortress(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
           this.resourceNodes.push({id:Date.now()+Math.random(),x,y,kind,value:kind==='wood'?4:3});break;
         }
       }
     }
+    if(protectedPlayer)return;
     this.raidTimer-=dt;
     if(this.raidTimer<=0&&this.campaign.fortresses.length){
       this.raidTimer=55;
@@ -193,9 +204,22 @@ export class Game {
   }
   updateInteractionTarget(){
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    for(const plot of this.farm.plots){
+      const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
+      if(dist>91||(!plot.ready&&plot.cropId))continue;
+      const seed=this.farm.crops.find(c=>c.id===this.farmSeed)?.label??'Trigo';
+      const action=plot.locked?'unlock':plot.ready?'harvest':'plant';
+      options.push({kind:'farm',farmAction:action,key:plot.id,...anchor,dist,label:action==='unlock'
+        ?`E · Expandir: ${plot.label} · ${plot.unlockCost} moedas`:action==='harvest'
+          ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
+    }
+    for(const [key,anchor] of [['Mercado',VILLAGE_MARKET],['Oficina da vila',VILLAGE_WORKSHOP]]){
+      const dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
+      if(dist<85)options.push({kind:'farm-panel',key,...anchor,dist,label:`E · Abrir ${key.toLowerCase()}`});
+    }
     for(let i=0;i<this.campaign.fortresses.length;i++){
       const fort=this.campaign.fortresses[i],x0=i*1800;
-      for(const [key,pos] of Object.entries(SITE_POSITIONS)){
+      for(const [key,pos] of Object.entries(i===0?VILLAGE_SITES:SITE_POSITIONS)){
         const x=x0+pos.x,y=pos.y,dist=Math.hypot(p.x-x,p.y-y),def=SITE_DEFS[key];
         if(dist<62){
           const level=fort.buildings[key]||0,wood=Math.ceil(def.wood*(1+level*.55)),stone=Math.ceil(def.stone*(1+level*.55));
@@ -219,14 +243,30 @@ export class Game {
       if(dist<92)options.push({kind:'resource',key:node.id,x:node.x,y:node.y,dist,
         label:`E · ${node.kind==='wood'?'Cortar árvore · +'+node.value+' madeira':'Minerar veio · +'+node.value+' pedra'}`});
     }
-    const gateX=baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
+    const gateX=region===0?villageGateX(this):baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
     if(gateDist<108)options.push({kind:'gate',key:'frontier',x:gateX,y:gateY,dist:gateDist,label:'E · Abrir passagem para a próxima região'});
     options.sort((a,b)=>a.dist-b.dist);this.nearbyInteraction=options[0]||null;
-    this.interactionHint=this.nearbyInteraction?(this.interactionMessageTime>0?this.interactionMessage:this.nearbyInteraction.label):null;
+    this.interactionHint=this.nearbyInteraction?.label??null;
+  }
+  cycleFarmSeed(){
+    const crops=this.farm.crops;
+    this.farmSeed=crops[(crops.findIndex(c=>c.id===this.farmSeed)+1)%crops.length].id;
+    this.updateInteractionTarget();this.ui.update(this,true);
   }
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
-    if(target.kind==='project')return false;
+    if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='farm-panel'){this.ui.openVillagePanel?.();return true;}
+    if(target.kind==='farm'){
+      const id=target.farmAction==='plant'?{plotId:target.key,cropId:this.farmSeed}:target.key;
+      const result=farmAction(target.farmAction,id);
+      this.farm=result.farm;
+      if(result.ok)this.campaign=getCampaign();
+      this.interactionMessage=result.message;this.interactionMessageTime=2.5;
+      this.addText(result.message,target.x,target.y-18,result.ok?'#fff0a3':'#ffd2b3');
+      this.updateInteractionTarget();this.ui.update(this,true);
+      return result.ok;
+    }
     let result;
     if(target.kind==='site')result=startConstruction(target.region,target.key);
     else if(target.kind==='worker')result=hireWorker(target.region,target.key);

@@ -1,3 +1,4 @@
+import {villageFootprint} from './Village.js';
 // Logical gameplay bounds match the palisade in the 3D scene (50 units/metre).
 export const FORTRESS_BOUNDS=Object.freeze({halfWidth:300,halfDepth:165,spacing:1800});
 // Include the visible wings, legs and shoulders, not just the combat hitbox.
@@ -7,11 +8,14 @@ export function fortressClearance(enemy){
   return Math.max(enemy.radius||0,(MODEL_CLEARANCE[enemy.type]||0)*scale);
 }
 export function fortressRects(game,margin=0){
-  return (game.campaign?.fortresses||[]).map((_,index)=>({
-    left:index*FORTRESS_BOUNDS.spacing-FORTRESS_BOUNDS.halfWidth-margin,
-    right:index*FORTRESS_BOUNDS.spacing+FORTRESS_BOUNDS.halfWidth+margin,
-    top:-FORTRESS_BOUNDS.halfDepth-margin,bottom:FORTRESS_BOUNDS.halfDepth+margin
-  }));
+  return (game.campaign?.fortresses||[]).map((_,index)=>{
+    const center=index*FORTRESS_BOUNDS.spacing;
+    const area=index===0&&game.villageActive?villageFootprint(game):{
+      left:center-FORTRESS_BOUNDS.halfWidth,right:center+FORTRESS_BOUNDS.halfWidth,
+      top:-FORTRESS_BOUNDS.halfDepth,bottom:FORTRESS_BOUNDS.halfDepth
+    };
+    return {left:area.left-margin,right:area.right+margin,top:area.top-margin,bottom:area.bottom+margin};
+  });
 }
 const contains=(r,p)=>p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom;
 export function insideFortress(game,point){return fortressRects(game).some(r=>contains(r,point));}
