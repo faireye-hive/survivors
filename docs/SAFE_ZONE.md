@@ -119,3 +119,16 @@ com os dois dedos apoiados. **E** e os botões de ação continuam
 servindo para plantar, colher e interagir. O foco da interação favorece
 o que está à frente. Pausar, trocar de câmera ou abrir a Zona Segura solta
 o ponteiro. A aparência do herói e o combate automático não mudaram.
+
+## Entrar nos prédios
+
+Aproxime-se da porta da casa ou do vão da oficina e pressione **E** ou
+toque em **Entrar**. Cada interior tem uma cena própria para manter a
+escala da fachada e dar espaço para circular. Móveis grandes têm
+colisão. O ciclo da expedição não avança lá dentro; as colheitas
+continuam calculadas pelo relógio do save.
+
+**V** alterna entre os olhos do personagem e a vista de cima com o teto
+e a parede da entrada retirados. Use **E** junto à saída ou **Voltar à
+vila** para retornar ao mesmo ponto da entrada. Na oficina, a bancada
+e a bigorna também dão acesso ao painel de melhorias existente.

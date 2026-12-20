@@ -1,0 +1,50 @@
+// All logical coordinates are in existing world pixels, 50 to a render metre.
+// Interior coordinates are separate: no exterior object is moved to enter a room.
+export const ROOM_METRE=50;
+export const ROOM_BOUNDS=Object.freeze({left:-4.55,right:4.55,top:-3.7,bottom:3.7});
+export const ROOM_EXIT=Object.freeze({x:0,y:153,range:81});
+export const DOORS=Object.freeze({
+  house:Object.freeze({id:'house',name:'Casa do Santuário',x:119,y:-187,range:72}),
+  workshop:Object.freeze({id:'workshop',name:'Oficina do Santuário',x:-315,y:-151,range:90}),
+});
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+export function roomSession(id,outsideGaze,obstacles=[]){
+  if(!Object.hasOwn(DOORS,id))return null;
+  return {id,actor:{x:0,y:109,vx:0,vy:0,facing:-Math.PI/2},time:0,
+    outsideGaze:{...outsideGaze},obstacles:obstacles.map(o=>({
+      left:o.left*ROOM_METRE,right:o.right*ROOM_METRE,top:o.top*ROOM_METRE,bottom:o.bottom*ROOM_METRE
+    }))};
+}
+export function nearRoomExit(actor){
+  return Math.abs(actor.x-ROOM_EXIT.x)<58&&Math.hypot(actor.x-ROOM_EXIT.x,actor.y-ROOM_EXIT.y)<=ROOM_EXIT.range;
+}
+function slide(p,nx,ny,obstacles,radius){
+  const epsilon=.001;
+  for(const o of obstacles){
+    const l=o.left-radius,r=o.right+radius,t=o.top-radius,z=o.bottom+radius;
+    if(p.y>t&&p.y<z){
+      if(p.x<=l&&nx>=l)nx=Math.min(nx,l-epsilon);
+      if(p.x>=r&&nx<=r)nx=Math.max(nx,r+epsilon);
+    }
+  }
+  for(const o of obstacles){
+    const l=o.left-radius,r=o.right+radius,t=o.top-radius,z=o.bottom+radius;
+    if(nx>l&&nx<r){
+      if(p.y<=t&&ny>=t)ny=Math.min(ny,t-epsilon);
+      if(p.y>=z&&ny<=z)ny=Math.max(ny,z+epsilon);
+    }
+  }
+  return {x:nx,y:ny};
+}
+
+export function moveInRoom(room,dx,dy,radius=14){
+  const p=room.actor,b=ROOM_BOUNDS,u=ROOM_METRE;
+  return slide(p,clamp(p.x+dx,b.left*u+radius,b.right*u-radius),
+    clamp(p.y+dy,b.top*u+radius,b.bottom*u-radius),room.obstacles,radius);
+}
+// Solid volumes of the two enterable buildings, excluding the open porches.
+const FACADES=[
+  {left:39.5,right:197.5,top:-316.75,bottom:-196.25},
+  {left:-413.75,right:-216.25,top:-321,bottom:-191}
+];
+export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,FACADES,radius);

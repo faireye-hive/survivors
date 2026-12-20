@@ -13,6 +13,7 @@ import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {buildInteriorScene} from './InteriorScenes.js';
 import {buildPickup} from './Opponents.js';
 
 const flat=()=>0;
@@ -34,7 +35,7 @@ export class Renderer3D{
     this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:65});
     this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.0003;this.scene.add(this.sun,this.sun.target);
     const rim=new T.DirectionalLight('#b7d5d5',.65);rim.position.set(8,7,-9);this.scene.add(rim);
-    this.terrain=new Terrain(this.scene);this.collections=new Map();this.forts=new Map();this.textures=new Map();
+    this.terrain=new Terrain(this.scene);this.interiors=new Map();this.collections=new Map();this.forts=new Map();this.textures=new Map();
     this.hero=null;this.heroClass=null;this.zoom=.84;
     this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.onWheel=e=>{if(this.firstPerson||this.canvas.style.pointerEvents==='none')return;e.preventDefault();this.zoom=T.MathUtils.clamp(this.zoom+e.deltaY*.0005,.72,1.4);};
@@ -83,7 +84,45 @@ export class Renderer3D{
     for(const layer of [plate,fill]){layer.castShadow=false;layer.receiveShadow=false;}
     hp.userData.fill=fill;root.userData.health=hp;
   }
+  renderInterior(game){
+    const {id,actor,time}=game.interior;
+    let setting=this.interiors.get(id);
+    if(!setting){
+      setting=buildInteriorScene(id);
+      if(!setting)return;
+      this.interiors.set(id,setting);
+    }
+    const first=game.viewMode===FIRST;
+    const fov=first?(this.camera.aspect<.8?77:67):43;
+    this.firstPerson=first;
+    if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+    for(const node of setting.cutaway)node.visible=first;
+    const x=actor.x/UNIT,z=actor.y/UNIT;
+    if(first){
+      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=1.87;
+      this.camera.position.set(x,eye,z);
+      this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
+    }else{
+      const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
+      this.camera.position.set(.75,height,6.9);this.camera.lookAt(0,.25,0);
+      if(!this.roomHero||this.roomHeroForm!==game.player.classId){
+        if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
+        this.roomHero=humanoid(game.player.classId);
+        this.roomHeroForm=game.player.classId;
+      }
+      if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
+      this.roomHero.position.set(x,0,z);
+      animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
+    }
+    if(this.roomHero)this.roomHero.visible=!first;
+    this.camera.updateMatrixWorld();
+    this.banner.hidden=true;
+    const c=this.overlayCtx;
+    if(c){c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);}
+    this.gpu.render(setting.scene,this.camera);
+  }
   render(game){
+    if(game.interior){this.renderInterior(game);return;}
     const p=game.player,t=game.worldTime??game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
     const ground=game.villageActive?villageElevation:flat,py=ground(px,pz);
     const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
@@ -233,6 +272,12 @@ export class Renderer3D{
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
+    for(const setting of this.interiors.values()){
+      setting.room.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      setting.room.removeFromParent();this.release(setting.room);setting.shadow.dispose();
+    }
+    this.interiors.clear();
+    if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageRocks)this.release(this.villageRocks);

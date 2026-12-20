@@ -1,3 +1,4 @@
+import {DOORS} from '../world/Interiors.js';
 import {FIRST} from '../core/CameraView.js';
 import { CLASSES } from '../data/classes.js';
 import { WEAPONS } from '../data/weapons.js';
@@ -25,7 +26,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields',
+      'world-interact','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -63,6 +64,7 @@ export class Interface {
     action('end-menu',()=>game.backToMenu());
     action('open-shop',()=>this.showShop());
     action('world-interact',()=>game.interact());
+    action('interior-exit',()=>{if(game.leaveRoom())this.focus(this.el.game);});
     action('world-farm-seed',()=>game.cycleFarmSeed());
     action('end-shop',()=>this.showShop());
     action('shop-close',()=>this.closeShop());
@@ -400,7 +402,7 @@ export class Interface {
     this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
     if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
     const feedback=this.el['world-action-feedback'];
-    const notice=game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
+    const notice=!game.interior&&game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
     feedback.hidden=!notice;
     if(feedback.textContent!==notice)feedback.textContent=notice;
     this.el['world-farm-seed'].hidden=this.el['world-interact'].hidden||game.nearbyInteraction?.farmAction!=='plant';
@@ -408,15 +410,19 @@ export class Interface {
       const crop=game.farm.crops.find(c=>c.id===game.farmSeed);
       this.el['world-farm-seed'].textContent='Q · Trocar semente · '+(crop?.label??'');
     }
-    this.el['world-safe-zone'].hidden=game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    this.el['world-safe-zone'].hidden=Boolean(game.interior)||game.state!=='playing'||game.paused||!insideFortress(game,game.player);
     const first=game.viewMode===FIRST;
     const camera=this.el['camera-toggle'];
     this.el.hud.dataset.camera=first?'first':'overhead';
     camera.setAttribute('aria-pressed',String(first));
     camera.setAttribute('aria-label',first?'Trocar para vista de cima (V)':'Usar primeira pessoa (V)');
     camera.title=camera.getAttribute('aria-label');
-    this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||game.worldTime>game.cameraHintUntil;
-    const village=nearVillageFrontier(game,game.player);
+    this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
+    const room=game.interior;
+    this.el.hud.dataset.interior=room?'true':'false';
+    this.el['interior-exit'].hidden=!room||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?DOORS[room.id].name:'Santuário';
+    const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){
       this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');

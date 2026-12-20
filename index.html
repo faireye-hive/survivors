@@ -40,9 +40,10 @@
     <!-- Compact heads-up interface; combat remains automatic. -->
     <section id="hud" class="survivor-hud" hidden aria-label="Informações da partida">
       <div class="village-hud-strip" aria-label="Fazenda do Santuário">
-        <strong>Santuário</strong><span><b id="village-hud-coins">0</b> moedas da vila</span>
+        <strong id="village-area-name">Santuário</strong><span><b id="village-hud-coins">0</b> moedas da vila</span>
         <span><b id="village-hud-fields">0</b> prontas pra colher</span>
       </div>
+      <button id="interior-exit" type="button" class="interior-exit" hidden>Voltar à vila</button>
       <div class="view-reticle" aria-hidden="true"></div>
       <p id="camera-controls" class="camera-controls" hidden>
         <span class="guide-keyboard">Clique no cenário pra olhar com o mouse · J/L e I/K também olham · V troca a vista</span>

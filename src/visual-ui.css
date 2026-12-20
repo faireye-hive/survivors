@@ -631,3 +631,15 @@ kbd {
   #hud[data-village=true] .camera-controls {top:max(72px,calc(env(safe-area-inset-top) + 58px))}
   #hud[data-village=true] .village-hud-strip {max-width:calc(100% - 162px)}
 }
+
+#hud[data-interior=true] .hud-minimap,
+#hud[data-interior=true] .village-hud-strip span { display:none }
+#hud[data-interior=true] .village-hud-strip strong { font-size:.84rem;white-space:normal }
+#hud .interior-exit {
+ position:absolute;bottom:max(19px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));z-index:8;
+ padding:8px 14px;min-height:42px;border:1px solid #b7a785;border-radius:8px;
+ background:#29352bea;color:#faf0d5;font:700 .75rem system-ui,sans-serif;pointer-events:auto;
+}
+#hud .interior-exit:hover { background:#3a5141 }
+#hud .interior-exit[hidden],#hud[inert] .interior-exit { display:none }
+@media(max-width:760px) { #hud .interior-exit { min-height:46px } }

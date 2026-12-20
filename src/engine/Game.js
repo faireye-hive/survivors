@@ -12,8 +12,10 @@ import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
 import {getFarm,farmAction} from '../storage/Farm.js';
+import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
+import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
-import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,VILLAGE_WORKSHOP,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
+import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
   static DURATION=Infinity;
@@ -55,7 +57,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.safeZoneOpen=false;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -69,7 +71,7 @@ export class Game {
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
-    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;
+    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;this.interior=null;
     this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
@@ -121,21 +123,70 @@ export class Game {
     rememberCamera(this.viewMode);
     this.input.reset();this.syncLook();
     this.cameraHintUntil=this.worldTime+8;
+    if(this.interior)this.interior.hintUntil=this.interior.time+8;
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
+  enterRoom(id){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
+    const door=DOORS[id];
+    if(Math.hypot(this.player.x-door.x,this.player.y-door.y)>door.range)return false;
+    this.interior=roomSession(id,this.gaze,roomObstacles(id));
+    this.interior.hintUntil=8;
+    this.gaze={yaw:0,pitch:-.06};
+    this.input.reset();this.syncLook();
+    this.nearbyInteraction=null;
+    this.ui.closeInfo?.();this.ui.update(this,true);
+    return true;
+  }
+  leaveRoom(){
+    if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
+    this.gaze=this.interior.outsideGaze;
+    this.interior=null;
+    this.input.reset();this.syncLook();
+    this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
+    this.updateInteractionTarget();this.ui.update(this,true);
+    return true;
+  }
+  updateRoomTarget(){
+    const room=this.interior,p=room.actor;
+    if(nearRoomExit(p)){
+      this.nearbyInteraction={kind:'room-exit',label:'E · Voltar à vila'};
+    } else if(room.id==='workshop'&&(Math.hypot(p.x-117,p.y+104)<70||Math.hypot(p.x+165,p.y+88)<70)){
+      this.nearbyInteraction={kind:'room-workshop',label:'E · Abrir oficina da vila'};
+    }else this.nearbyInteraction=null;
+    this.interactionHint=this.nearbyInteraction?.label??null;
+  }
+  stepRoom(dt){
+    const room=this.interior,p=room.actor;
+    room.time+=dt;
+    const movement=this.input.vector();
+    const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    const speed=this.player.speed*.82;
+    const next=moveInRoom(room,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+    p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
+    p.x=next.x;p.y=next.y;
+    if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
+    else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+    this.updateRoomTarget();
+    if(this.input.consumeKey('KeyE'))this.interact();
+    if(this.interior)this.ui.update(this);
+  }
   step(dt){
-    this.worldTime+=dt;
     if(this.input.consumeKey('KeyV'))this.toggleView();
     if(this.viewMode===FIRST&&this.input.held){
       const dx=Number(this.input.held.has('KeyL'))-Number(this.input.held.has('KeyJ'));
       const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
       this.turnView(dx*440*dt,dy*385*dt);
     }
+    if(this.interior){this.stepRoom(dt);return;}
+    this.worldTime+=dt;
     const movement=this.input.vector(),p=this.player;
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
-    const x=p.x,y=p.y,pos=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
+    const x=p.x,y=p.y;
+    const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
+    const pos=this.villageActive?moveAtFacades(p,next,p.radius):next;
     p.x=pos.x;p.y=pos.y;
     if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
     const protectedPlayer=insideFortress(this,p),quiet=nearVillageFrontier(this,p);
@@ -149,7 +200,7 @@ export class Game {
     this.updateInteractionTarget();
     if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
-    if(this.safeZoneOpen)return;
+    if(this.safeZoneOpen||this.interior)return;
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
     this.updateCampaign(dt,protectedPlayer||quiet);
@@ -230,6 +281,7 @@ export class Game {
     }
   }
   updateInteractionTarget(){
+    if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
@@ -240,7 +292,11 @@ export class Game {
         ?`E · Expandir: ${plot.label} · ${plot.unlockCost} moedas`:action==='harvest'
           ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
     }
-    for(const [key,anchor] of [['Mercado',VILLAGE_MARKET],['Oficina da vila',VILLAGE_WORKSHOP]]){
+    for(const door of Object.values(DOORS)){
+      const dist=Math.hypot(p.x-door.x,p.y-door.y);
+      if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:`E · Entrar: ${door.name}`});
+    }
+    for(const [key,anchor] of [['Mercado',VILLAGE_MARKET]]){
       const dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
       if(dist<85)options.push({kind:'farm-panel',key,...anchor,dist,label:`E · Abrir ${key.toLowerCase()}`});
     }
@@ -289,6 +345,9 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='room-door')return this.enterRoom(target.key);
+    if(target.kind==='room-exit')return this.leaveRoom();
+    if(target.kind==='room-workshop'){this.ui.openVillagePanel?.(this.ui.el?.['world-interact']);return true;}
     if(target.kind==='farm-panel'){this.ui.openVillagePanel?.();return true;}
     if(target.kind==='farm'){
       const id=target.farmAction==='plant'?{plotId:target.key,cropId:this.farmSeed}:target.key;
