@@ -1,3 +1,4 @@
+import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
 import {inFarmland} from "../world/Farmland.js";
 import {CAVE_NAMES} from '../world/Cave.js';
 import {SEWER_ID} from '../world/Sewer.js';
@@ -348,7 +349,8 @@ export class Interface {
       const worldY=p.y+(y/h-.5)*2*r;
       const tileX=Math.floor(worldX/96),tileY=Math.floor(worldY/96);
       const kind=game.world.biomeAt(tileX,tileY);
-      ctx.fillStyle=tones[kind]||'#1a453b';
+      const ash=game.villageActive&&volcanicDistance(worldX/VOLCANO_UNIT,worldY/VOLCANO_UNIT)<VOLCANO.mantle;
+      ctx.fillStyle=ash?'#573f37':tones[kind]||'#1a453b';
       ctx.fillRect(x,y,step+1,step+1);
     }
     ctx.strokeStyle='#b6c98d38';ctx.lineWidth=.75;
@@ -360,6 +362,15 @@ export class Interface {
       const q=toScreen(markers.sanctuary);
       ctx.strokeStyle='#d3b780';ctx.lineWidth=1.2;
       ctx.beginPath();ctx.arc(q.x,q.y,6,0,Math.PI*2);ctx.stroke();
+    }
+    if(game.villageActive&&!game.interior){
+      const climbing=onVolcanicTrail(game,p),goal=climbing?VOLCANO:VOLCANO_ENTRANCE;
+      const dx=(goal.x*VOLCANO_UNIT-p.x)/r,dy=(goal.z*VOLCANO_UNIT-p.y)/r,k=Math.max(1,Math.abs(dx)/.82,Math.abs(dy)/.82);
+      const q=toScreen({x:dx/k,y:dy/k});
+      if(Math.hypot(dx,dy)>.15){
+        ctx.fillStyle='#ffb679';ctx.beginPath();ctx.moveTo(q.x,q.y-5.5);ctx.lineTo(q.x+4.4,q.y);
+        ctx.lineTo(q.x,q.y+5.5);ctx.lineTo(q.x-4.4,q.y);ctx.closePath();ctx.fill();
+      }
     }
     for(const m of markers.drops){
       const q=toScreen(m);

@@ -17,6 +17,7 @@ import {SEWER_ID,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
+import {moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
@@ -228,10 +229,10 @@ export class Game {
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
-    const pos=this.villageActive?moveAtFacades(p,next,p.radius):next;
+    const pos=this.villageActive?moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius):next;
     p.x=pos.x;p.y=pos.y;
     if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
-    const protectedPlayer=insideFortress(this,p),quiet=nearVillageFrontier(this,p);
+    const protectedPlayer=insideFortress(this,p)||onVolcanicTrail(this,p),quiet=nearVillageFrontier(this,p);
     if(!protectedPlayer&&!quiet)this.elapsed+=dt;
     this.farmTimer-=dt;
     if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
@@ -301,7 +302,7 @@ export class Game {
           const x=p.x+Math.cos(angle)*dist,y=p.y+Math.sin(angle)*dist;
           const biome=this.world.biomeAt(Math.floor(x/96),Math.floor(y/96));
           const kind=biome==='grove'?'wood':biome==='ruins'?'stone':null;
-          if(!kind||insideFortress(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
+          if(!kind||insideFortress(this,{x,y})||onVolcanicTrail(this,{x,y})||this.resourceNodes.some(node=>Math.hypot(node.x-x,node.y-y)<100))continue;
           this.resourceNodes.push({id:Date.now()+Math.random(),x,y,kind,value:kind==='wood'?4:3});break;
         }
       }

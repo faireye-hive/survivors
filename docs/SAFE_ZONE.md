@@ -165,3 +165,14 @@ um alçapão que dá acesso a uma casa abandonada. A porta de saída devolve voc
 ao mesmo ponto da ilha. A galeria de terra leva de volta ao ramal do esgoto.
 As três escadas que levam à superfície continuam funcionando. A água é um
 limite físico: use a ponte, não há natação. **V** mostra o terreno por cima.
+
+### Vulcão da Brasa (superfície)
+
+O maciço fica a noroeste do Santuário, no mapa da superfície. A saída do
+esgoto para o **Bosque Oeste** deixa você mais perto da subida. Siga o losango
+laranja no minimapa até o começo da trilha de cinzas, marcada por balizas.
+A trilha dá quase uma volta inteira na montanha e chega ao anel do cume, com
+mais de 18 m de diferença até o chão externo. A ponte de correntes nasce na
+borda e leva ao feixe luminoso da plataforma central. A lava e as encostas
+íngremes são intransponíveis nesta versão, sem dano ou queda. Não há ondas na
+trilha vulcânica; fora dela o modo sobrevivência continua normalmente.

@@ -4,6 +4,7 @@ import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {GrassCover} from './Grass.js';
+import {VOLCANO,volcanicDistance} from '../../world/Volcano.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {inFarmland} from '../../world/Farmland.js';
 import {Forest,treeAtTile} from './Forest.js';
@@ -121,6 +122,7 @@ export class Terrain{
         &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
       const road=roadMix(x,z,lastFort);
+      if(bounds&&volcanicDistance(x,z)<VOLCANO.mantle+1.6)continue;
       if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }

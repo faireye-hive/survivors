@@ -11,6 +11,8 @@ import {createVillageScenery} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
 import {createVillageRocks} from './VillageRocks.js';
+import {VOLCANO_NAME,surfaceElevation,volcanicDistance,onVolcanicTrail} from '../../world/Volcano.js';
+import {createVolcanoScenery} from './VolcanoScenery.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
@@ -150,7 +152,7 @@ export class Renderer3D{
   render(game){
     if(game.interior){this.renderInterior(game);return;}
     const p=game.player,t=game.worldTime??game.elapsed,px=p.x/UNIT,pz=p.y/UNIT;
-    const ground=game.villageActive?villageElevation:flat,py=ground(px,pz);
+    const ground=game.villageActive?surfaceElevation:flat,py=ground(px,pz);
     const closeVillage=game.villageActive&&Math.hypot(px,pz)<16;
     const overview=closeVillage?1.16:1;
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
@@ -158,18 +160,29 @@ export class Renderer3D{
     const fov=first?(this.camera.aspect<.8?77:67):43;
     if(this.camera.fov!==fov){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
     this.firstPerson=first;
-    this.scene.fog.near=first?17:34;
-    this.scene.fog.far=first?52:65;
+    const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
+    const nearVolcano=landmarkDistance<81;
+    const crater=onVolcanicTrail(game,p);
+    this.scene.fog.near=nearVolcano?(first?30:36):first?17:34;
+    this.scene.fog.far=nearVolcano?(first?91:103):first?52:65;
     if(first){
       const d=lookDirection(game.gaze??DEFAULT_GAZE);
       const eye=py+1.87; // hero models are ~2.2 m tall including headgear
       this.camera.position.set(px,eye,pz);
       this.camera.lookAt(px+d.x,eye+d.y,pz+d.z);
     }else{
-      this.camera.position.set(px+angle,py+21*this.zoom*overview,pz+17*this.zoom*overview);
+      const wide=crater?1.46:1;
+      this.camera.position.set(px+angle,py+21*this.zoom*overview*wide,pz+17*this.zoom*overview*wide);
       this.camera.lookAt(px,py+.2,pz);
     }
     if(game.villageActive){
+      if(!this.volcano&&nearVolcano){
+        this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
+      }
+      if(this.volcano){
+        this.volcano.group.visible=landmarkDistance<122;
+        if(this.volcano.group.visible)this.volcano.update(t,Boolean(this.motionPreference?.matches));
+      }
       if(!this.villageScenery){
         this.villageScenery=createVillageScenery();
         this.sewerHatches=createSurfaceHatches();this.scene.add(this.sewerHatches);
@@ -290,11 +303,11 @@ export class Renderer3D{
   renderOverlay(game){
     const c=this.overlayCtx;if(!c)return;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
-    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion,game.villageActive?villageElevation:flat);
+    drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion,game.villageActive?surfaceElevation:flat);
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
+    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=onVolcanicTrail(game,game.player)?VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME':safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
@@ -307,6 +320,10 @@ export class Renderer3D{
     this.interiors.clear();
     if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
+    if(this.volcano){
+      this.volcano.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+      this.release(this.volcano.group);
+    }
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageRocks)this.release(this.villageRocks);
     if(this.sewerHatches)this.release(this.sewerHatches);

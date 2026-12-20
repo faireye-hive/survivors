@@ -1,3 +1,4 @@
+import {onVolcanicTrail,crossesVolcano,keepEnemyOffVolcano} from '../world/Volcano.js';
 import {nearVillageFrontier} from '../world/Village.js';
 import { ENEMIES } from '../data/enemies.js';
 import {ENCOUNTERS,chooseEncounterType} from '../data/encounters.js';
@@ -59,7 +60,7 @@ export function spawnEnemy(g,type=randomEnemyType(g.elapsed),options={}){
     rushVx:0,rushVy:0,
     novaCooldown:2.3,novaWarmup:0,novaAngle:0
   };
-  excludeEnemyFromFortresses(g,enemy);
+  excludeEnemyFromFortresses(g,enemy);keepEnemyOffVolcano(g,enemy);
   if(options.admit&&!options.admit(enemy))return null;
   g.enemies.push(enemy);
   return enemy;
@@ -158,7 +159,7 @@ export function updateEnemyShots(g,dt){
   for(const shot of g.enemyShots){
     const from={x:shot.x,y:shot.y};
     shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
-    if(crossesFortress(g,from,shot,shot.radius||0)){shot.life=0;continue;}
+    if(crossesFortress(g,from,shot,shot.radius||0)||crossesVolcano(g,from,shot)){shot.life=0;continue;}
     if(shot.life<=0||p.inv>0)continue;
     if(distanceSquared(shot,p)>(shot.radius+p.radius*.65)**2)continue;
     shot.life=0;
@@ -173,11 +174,11 @@ export function updateEnemyShots(g,dt){
 
 export function updateHazards(g,dt){
   g.hazards??=[];
-  const p=g.player,protectedPlayer=insideFortress(g,p);
+  const p=g.player,protectedPlayer=insideFortress(g,p)||onVolcanicTrail(g,p);
   for(const h of g.hazards){
     h.life-=dt;
     h.warmup-=dt;
-    if(insideFortress(g,h)){h.life=0;continue;}
+    if(insideFortress(g,h)||onVolcanicTrail(g,h)){h.life=0;continue;}
     if(h.life<=0||h.warmup>0||p.inv>0||protectedPlayer)continue;
     // Collision matches the elliptical warning drawn on the ground.
     const rx=h.radius+p.radius*.35,ry=h.radius*.65+p.radius*.35;
@@ -195,7 +196,7 @@ export function updateHazards(g,dt){
 }
 
 export function updateEnemies(g,dt){
-  const p=g.player,protectedPlayer=insideFortress(g,p),rects=fortressRects(g),counts=perimeterCounts(g,rects);
+  const p=g.player,volcanic=onVolcanicTrail(g,p),protectedPlayer=insideFortress(g,p)||volcanic,rects=fortressRects(g),counts=perimeterCounts(g,rects);
   const allowHordes=!protectedPlayer&&!nearVillageFrontier(g,p);
   const admit=e=>{
     const index=perimeterIndex(rects,e);
@@ -230,8 +231,9 @@ export function updateEnemies(g,dt){
       steerPatrol(g,e,dt,rects);
     }else if(protectedPlayer){
       e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;
-      const edge=nearestPerimeter(rects,e);
-      if((e.boss||e.miniBoss)&&edge?.distance>=BOSS_STANDOFF_DISTANCE){e.vx=0;e.vy=0;}
+      const edge=volcanic?null:nearestPerimeter(rects,e);
+      if(volcanic){e.vx=0;e.vy=0;}
+      else if((e.boss||e.miniBoss)&&edge?.distance>=BOSS_STANDOFF_DISTANCE){e.vx=0;e.vy=0;}
       else peelAway(e,edge);
     }else{
       const orbit=e.type==='spider'
@@ -271,7 +273,7 @@ export function updateEnemies(g,dt){
         }
       }
     }
-    moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from));
+    moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from)||keepEnemyOffVolcano(g,enemy));
 
     if(e.type==='spore'&&!e.patrol){
       e.sporeTimer-=dt;
