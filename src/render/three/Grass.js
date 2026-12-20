@@ -1,12 +1,12 @@
 import * as T from 'three';
-import {hash2} from '../../core/math.js';
+import {hash2,smoothNoise} from '../../core/math.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {villageRockSites} from './VillageRocks.js';
-import {VILLAGE_TREES} from './Forest.js';
+import {grassHabitat,RELVA,TUFOS,CAPIM} from './GrassHabitat.js';
 
 const TAU=Math.PI*2,NEAR=19.5,FAR=38;
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -14,11 +14,12 @@ const n=(i,j)=>hash2(i*13+7,j*37+3,654);
 const rocks=villageRockSites();
 const tint=new T.Color();
 const style=[
-  ['#344c25','#688443','#a0a851'],
-  ['#293e28','#537743','#819a5f'],
-  ['#45522a','#7f8843','#c1b365'],
+  ['#4e5e2c','#6c843e','#9aa357'],
+  ['#43572b','#617a36','#929c4e'],
+  ['#555f2d','#77843c','#b8a756'],
 ];
-const ranges=[[.24,.34,.019],[.18,.30,.028],[.30,.40,.019]];
+// Nominal blade height, variation, width and bend, all in metres.
+const ranges=[[.090,.090,.016,.11],[.17,.205,.018,.28],[.34,.29,.014,.26]];
 const TINTS=['#fff5e2','#e8f2d9','#e4e6c5','#f9efd0','#edf6e4'];
 const color=new T.Color();
 const rootColor=new T.Color(),bodyColor=new T.Color(),tipColor=new T.Color();
@@ -31,29 +32,52 @@ export function buildGrassBlades(type,far=false){
     const c=t<.62?color.copy(rootColor).lerp(bodyColor,t/.62):color.copy(bodyColor).lerp(tipColor,(t-.62)/.38);
     return [c.r,c.g,c.b];
   };
-  const tri=(p,q,r)=>{for(const x of [p,q,r]){pos.push(x[0],x[1],x[2]);cols.push(...rgb(x[3]));}};
-  const count=far?3:type===1?7:8;
+  const tri=(p,q,r,shade=null)=>{for(const x of [p,q,r]){
+    pos.push(x[0],x[1],x[2]);cols.push(...(shade??rgb(x[3])));
+  }};
+  const count=far?3:type===RELVA?8:type===TUFOS?7:6;
   for(let b=0;b<count;b++){
     const a=b*2.39996+n(b,type)*.74,k=n(b+13,type+6);
-    const len=range[0]+range[1]*k,base=.026+n(b+18,type)*.11;
+    const len=range[0]+range[1]*k,base=.023+n(b+18,type)*(type===RELVA?.145:.17);
     const w=range[2]*(.72+n(b+20,type)*.75);
-    const lean=(type===1?.17:.21+n(b+27,type)*.13)*(.68+k*.49);
+    const lean=range[3]*(.48+n(b+27,type)*.65+k*.33);
     const dx=Math.cos(a),dz=Math.sin(a),wx=-dz,wz=dx;
     const ox=dx*base,oz=dz*base,h=.001;
     const at=(t,s)=>{
-      const curve=lean*t*t,spread=s*w*Math.pow(1-t,.64);
-      return [ox+dx*curve+wx*spread,h+len*t,oz+dz*curve+wz*spread,t];
+      const curve=lean*(.15*t+.85*t*t*t),spread=s*w*Math.pow(1-t,.65);
+      const twist=t*.025*Math.sin(a*3.1);
+      return [ox+dx*curve+wx*(spread+twist),h+len*t,oz+dz*curve+wz*(spread+twist),t];
     };
     let left=at(0,-1),right=at(0,1);
-    for(const t of far?[.54]:[.34,.68]){
+    for(const t of far?[.56]:[.37,.71]){
       const L=at(t,-1),R=at(t,1);
       tri(left,right,L);tri(right,R,L);left=L;right=R;
     }
     tri(left,right,at(1,0));
+    // A few golden seed heads on mature stems; no extra draw or texture.
+    if(type===CAPIM&&!far&&b%2===0){
+      const ochre=[.47,.35,.15];
+      for(let i=0;i<3;i++){
+        const t=.78+i*.072,q=at(t,0),sign=i%2?1:-1;
+        const point=[q[0]+sign*wx*.039,q[1]+.029,q[2]+sign*wz*.039,t];
+        const low=[q[0]+dx*.005,q[1]-.004,q[2]+dz*.005,t];
+        const high=[q[0]+sign*wx*.016,q[1]+.048,q[2]+sign*wz*.016,t];
+        tri(low,point,high,ochre);
+      }
+    }
   }
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-  g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+  g.computeVertexNormals();
+  // Orient leaf lighting toward the sky to approximate diffuse transmission
+  // through thin blades; otherwise the broad strips go almost black edge-on.
+  const normals=g.attributes.normal;
+  for(let i=0;i<normals.count;i++){
+    const x=normals.getX(i),y=.65+.35*Math.abs(normals.getY(i)),z=normals.getZ(i);
+    const l=Math.hypot(x*.48,y,z*.48)||1;
+    normals.setXYZ(i,x*.48/l,y/l,z*.48/l);
+  }
+  g.computeBoundingBox();g.computeBoundingSphere();
   return g;
 }
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
@@ -74,30 +98,36 @@ export function grassReserved(x,z){
   });
 }
 const slope=(x,z)=>Math.hypot(villageElevation(x+.31,z)-villageElevation(x-.31,z),villageElevation(x,z+.31)-villageElevation(x,z-.31))/.62;
+// The first four samples are spread across the tile, and are identical at
+// both distances. Switching LOD removes detail without relocating clumps.
+const SLOTS=[0,10,2,8,5,15,7,13,1,11,3,9,4,14,6,12];
 export function grassAtTile(tx,tz,x,z,biome,village,near){
   const pieces=[];
   const r=i=>hash2(tx*23+i*7,tz*37-i*11,337+i);
-  const local=village&&Math.abs(x)<24&&Math.abs(z)<21;
-  const lawn=local&&rect(x,z,-10.8,-6.9,10.95,6.9);
-  const cropRim=local&&rect(x,z,-9.83,1,-1.68,6.52);
-  const patch=hash2(Math.floor(tx/3),Math.floor(tz/3),425);
-  const underTree=local&&VILLAGE_TREES.some(t=>Math.hypot(x-t.x,z-t.z)<2.3);
-  const shade=biome==='grove'||underTree;
-  const wild=!lawn&&!shade;
-  const type=shade?1:wild&&patch>.61?2:0;
-  const candidates=near?(local?16:8):3;
-  for(let i=0;i<candidates;i++){
-    const spread=near&&local?4:near?3:2;
-    const ox=((i%spread+.5)/spread-.5)*1.92+(r(i*9+11)-.5)*.39;
-    const oz=((Math.floor(i/spread)+.5)/spread-.5)*1.92+(r(i*9+12)-.5)*.39;
-    const xx=x+ox,zz=z+oz;
-    const density=lawn?(cropRim?.73:.43):local?.69:shade?.70:.48;
-    if(r(i*9+13)>clamp(density+(patch-.5)*.38)||(biome==='ruins'&&r(i*9+14)<.72)||(biome==='blight'&&r(i*9+14)<.61))continue;
-    if(local&&(grassReserved(xx,zz)||slope(xx,zz)>.49))continue;
-    const trim=local&&Math.max(villagePathCoverage(xx+.26,zz),villagePathCoverage(xx-.26,zz),
-      villagePathCoverage(xx,zz+.26),villagePathCoverage(xx,zz-.26))>.10;
-    const height=(lawn?(cropRim?.61:.37):shade?.76:1.02)*(.64+r(i*9+15)*.47)*(trim?.60:1);
-    pieces.push({type,x:xx,z:zz,height,width:(trim?.6:1)*(.80+r(i*9+16)*.48),angle:TAU*r(i*9+17),tint:Math.floor(r(i*9+18)*TINTS.length)});
+  const useful=village&&x> -50&&x<62&&z> -37&&z<58;
+  const max=near?(useful?16:8):4;
+  for(let i=0;i<max;i++){
+    const slot=SLOTS[i],ox=((slot%4+.5)/4-.5)*1.92+(r(i*9+11)-.5)*.39;
+    const oz=((Math.floor(slot/4)+.5)/4-.5)*1.92+(r(i*9+12)-.5)*.39;
+    const xx=x+ox,zz=z+oz,habitat=grassHabitat(xx,zz,biome,village);
+    if(!habitat||(village&&grassReserved(xx,zz)))continue;
+    const {greenness,edge}=habitat;
+    const type=habitat.type===TUFOS&&greenness>.15&&r(i*9+14)<.29?RELVA:habitat.type;
+    if(type===RELVA&&village&&slope(xx,zz)>.52)continue;
+    // Two patch frequencies create dense islands and sparse seams, not a
+    // uniform carpet. Terrain tint uses the same broad variation.
+    const patch=smoothNoise(xx*.31,zz*.31,425),detail=smoothNoise(xx*.78,zz*.78,526);
+    const sparse=biome==='blight'||biome==='ruins';
+    let density=type===RELVA?.87:type===CAPIM?.62:.38+.44*greenness;
+    if(sparse)density*=.45+.50*greenness;
+    density+=(patch-.50)*.89+(detail-.50)*.30;
+    if(r(i*9+13)>clamp(density))continue;
+    const trim=edge<.60||type===RELVA&&village&&Math.max(villagePathCoverage(xx+.25,zz),villagePathCoverage(xx-.25,zz),
+      villagePathCoverage(xx,zz+.25),villagePathCoverage(xx,zz-.25))>.10;
+    const height=(type===RELVA?.73:type===TUFOS?.92:.84)*(.75+r(i*9+15)*.55)*(trim?.67:1);
+    const nearEdge=edge<.60?.78:1;
+    pieces.push({type,x:xx,z:zz,height,width:nearEdge*(.86+r(i*9+16)*.52),angle:TAU*r(i*9+17),
+      tint:Math.floor(r(i*9+18)*TINTS.length)});
   }
   return pieces;
 }
@@ -109,6 +139,11 @@ export class GrassCover{
     this.material.onBeforeCompile=shader=>{
       shader.uniforms.grassWind=this.wind;
       shader.uniforms.grassMotion=this.motion;
+      // Both sides of each thin blade receive the same sky-facing lighting.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+        #ifdef DOUBLE_SIDED
+          normal *= faceDirection;
+        #endif`);
       shader.vertexShader='uniform float grassWind;\nuniform float grassMotion;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -119,11 +154,11 @@ export class GrassCover{
           transformed.z+=grassMotion*y*y*(0.10*sin(phase*0.76));
         #endif`);
     };
-    this.material.customProgramCacheKey=()=>'sanctuary-grass-wind-v1';
+    this.material.customProgramCacheKey=()=>'valley-grass-wind-v3';
     this.batches=[0,1,2].map((type)=>[false,true].map(far=>{
-      const cap=far?1500:2850;
+      const cap=far?1750:2550;
       const mesh=new T.InstancedMesh(buildGrassBlades(type,far),this.material,cap);
-      mesh.name=`Grama · ${['relva','sombra','capim alto'][type]} · ${far?'distante':'próxima'}`;
+      mesh.name=`Grama · ${['relva baixa','tufos irregulares','capim da margem'][type]} · ${far?'distante':'próxima'}`;
       mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.setColorAt(0,tint.set('#ffffff'));root.add(mesh);

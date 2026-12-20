@@ -4,9 +4,10 @@ import {villageElevation} from '../../world/VillageElevation.js';
 import {occupiesValleyScenery} from '../../world/Valley.js';
 import * as T from 'three';
 import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
-import {hash2} from '../../core/math.js';
+import {hash2,smoothNoise} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
 import {GrassCover} from './Grass.js';
+import {valleyGreen} from './GrassHabitat.js';
 import {VOLCANO,volcanicDistance,surfaceElevation} from '../../world/Volcano.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {inFarmland} from '../../world/Farmland.js';
@@ -26,6 +27,7 @@ const LAND=Object.fromEntries(Object.entries({
 }).map(([name,hex])=>[name,new T.Color(hex)]));
 const WORN_EARTH=new T.Color('#a68a63');
 const MOON_MOSS=new T.Color('#405744');
+const FIELD_DARK=new T.Color('#536236'),FIELD_LIGHT=new T.Color('#858c49'),field=new T.Color();
 const roadCurve=x=>1.25*Math.sin(x*Math.PI/36);
 const roadMix=(x,z,lastFort)=>Math.max(0,1-Math.abs(z-roadCurve(x))/2.6)*
   Math.max(0,Math.min(1,(x+4)/5,(lastFort+13-x)/4));
@@ -61,11 +63,11 @@ function makeGround(parent){
   geo.setAttribute('uv',new T.BufferAttribute(uvs,2).setUsage(T.DynamicDrawUsage));
   geo.computeBoundingSphere();
   // Repeatable, neutral grit, baked once: no asset download or per-pixel noise shader.
-  const size=64,texels=new Uint8Array(size*size*4);
+  const size=128,texels=new Uint8Array(size*size*4);
   const grit=(x,y)=>hash2((x+size)%size,(y+size)%size,889);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const i=(y*size+x)*4;
-    const grain=227+16*grit(x,y)+6*grit(x+1,y)+6*grit(x,y+1);
+    const grain=210+21*grit(x,y)+11*grit(x+1,y)+9*grit(x,y+1);
     texels[i]=texels[i+1]=texels[i+2]=grain;texels[i+3]=255;
   }
   const map=new T.DataTexture(texels,size,size,T.RGBAFormat);
@@ -108,6 +110,11 @@ export class Terrain{
       this.cells[i]=cell;
       positions.setY(i,(bounds?trailRawHeight(x,z):0)-.035);
       instanceColor.copy(LAND[cell.kind]||LAND.meadow);
+      const green=bounds?valleyGreen(x,z):0;
+      if(green){
+        field.copy(FIELD_DARK).lerp(FIELD_LIGHT,smoothNoise(x*.31,z*.31,425));
+        instanceColor.lerp(field,.77*green);
+      }
       const mottling=.91+cell.noise*.11+.07*Math.sin(tx*.56+ty*.31);
       instanceColor.multiplyScalar(mottling);
       if(cell.kind==='meadow'||cell.kind==='grove')instanceColor.lerp(MOON_MOSS,cell.detail*.2);
@@ -131,10 +138,12 @@ export class Terrain{
         &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
       const road=roadMix(x,z,lastFort);
-      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)))continue;
+      // Grass has a per-blade-clump habitat mask, including sloping banks.
+      // The coarser exclusion stays for large rocks, trees and ruins.
       if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
+      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)))continue;
       if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065)continue;
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);

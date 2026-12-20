@@ -1,4 +1,5 @@
-import {TRAIL_ROUTES,TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
+import {TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
+import {VALLEY_PATHS} from '../ValleyPaths.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
 import {createTrailLandmarks} from './TrailLandmarks.js';
 import {createTrailCuts} from './TrailCuts.js';
@@ -58,10 +59,7 @@ export function createValleySurface(){
     const mesh=own(new T.Mesh(geo,shader));root.add(mesh);
     return mesh;
   }
-  function trail(coords,width,color){
-    // Arc samples follow each authored bend and drape over the rolling ground.
-    const curve=new T.CatmullRomCurve3(coords.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
-    const samples=curve.getSpacedPoints(Math.ceil(curve.getLength()*4)).map(v=>[v.x,v.z]);
+  function trail({points:samples,width,color}){
     ribbon(samples,width,.01,new T.MeshLambertMaterial({color,side:T.DoubleSide}));
     for(let i=0;i<2;i++){
       const sign=i===0?-1:1;
@@ -75,9 +73,7 @@ export function createValleySurface(){
       }
     }
   }
-  trail(TRAIL_ROUTES.west,.88,'#9e8d63');
-  trail(TRAIL_ROUTES.east,1.08,'#ab9273');
-  trail(TRAIL_ROUTES.southeast,.79,'#bf946a');
+  VALLEY_PATHS.forEach(trail);
   const river=createValleyRiver();root.add(river);
   for(let i=0;i<68;i++){
     const z=-43+i*1.52;
@@ -88,8 +84,7 @@ export function createValleySurface(){
       const x=cx+side*(lip-.44+rand()*.70);
       const y=riverBed(x,z,undisturbedElevation(x,z));
       if(i%3===0)stone(i%2?'ash':'light',x,y+.07,z,.29+rand()*.34,.15+rand()*.24,.4+rand()*.51,rand()*6);
-      if(i%4===0)for(let j=0;j<3;j++)
-        box('fern',x+(rand()-.5)*.17,y+.14+rand()*.12,z+(rand()-.5)*.22,.034,.20+rand()*.23,.038,rand()*6,(rand()-.5)*.55);
+
     }
   }
   const bridgeZ=RIVER.bridgeZ,bridgeX=riverX(bridgeZ);

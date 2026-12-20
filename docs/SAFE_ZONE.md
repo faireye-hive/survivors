@@ -236,3 +236,13 @@ As rotas preservam as entradas anteriores. A água, o entulho e as bordas
 das fendas bloqueiam o movimento, mas não causam morte instantânea: siga
 a trilha para contornar. As lagoas e fendas aparecem no minimapa quando
 estão ao alcance.
+
+#### Vegetação do Vale
+
+A relva é gerada em três alturas: baixa na vila, folhas curvas em tufos
+misturados à relva nas trilhas, e capim com espigas em partes da margem.
+A distribuição é estável pela seed e acompanha a altura do terreno.
+As trilhas usam a mesma curva que delimita o crescimento; a água,
+travessias, entradas, escotilhas e canteiros ficam livres. Cada tipo
+tem uma versão distante simplificada, com até seis lotes de instâncias
+no total. A opção de movimento reduzido imobiliza o vento.
