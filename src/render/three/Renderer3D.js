@@ -8,6 +8,7 @@ import {CombatEffects,drawCombatText} from './CombatEffects.js';
 import {createVillageScenery} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
+import {createVillageRocks} from './VillageRocks.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
@@ -93,7 +94,8 @@ export class Renderer3D{
         this.villageScenery=createVillageScenery();
         this.villageFarms=createVillageFarms();
         this.villageTerrain=createVillageTerrain();
-        this.scene.add(this.villageTerrain,this.villageScenery,this.villageFarms.group);
+        this.villageRocks=createVillageRocks();
+        this.scene.add(this.villageTerrain,this.villageRocks,this.villageScenery,this.villageFarms.group);
       }
       const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
       if(this.villageFootprintKey!==signature){
@@ -101,7 +103,7 @@ export class Renderer3D{
         this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
       }
       const visible=Math.abs(px)<40&&Math.abs(pz)<32;
-      this.villageTerrain.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      this.villageTerrain.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
       if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
@@ -216,6 +218,7 @@ export class Renderer3D{
     for(const fort of this.forts.values())this.release(fort.root);
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
     if(this.villageTerrain)this.release(this.villageTerrain);
+    if(this.villageRocks)this.release(this.villageRocks);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();

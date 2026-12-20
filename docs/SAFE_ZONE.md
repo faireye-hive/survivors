@@ -79,3 +79,11 @@ carvalho assimétrico e bétula dourada. A escala, rotação e tonalidade
 variam deterministamente dentro de cada espécie. Os troncos usam a altura
 do terreno e evitam caminhos e portões. Cada espécie é renderizada em
 lotes, com malhas simplificadas e sem projetar sombras à distância.
+
+## Pedras
+
+Formações decorativas em camadas contornam a subida do Mirante e aparecem
+na borda do bosque, junto de blocos menores com incrustações de musgo e
+líquen. As bases acompanham o relevo e as áreas reservadas a caminhos,
+canteiros e portões ficam livres. As novas pedras não são minérios,
+não alteram a coleta e são renderizadas em três lotes estáticos.
