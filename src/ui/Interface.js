@@ -1,3 +1,4 @@
+import {inFarmland} from "../world/Farmland.js";
 import {DOORS} from '../world/Interiors.js';
 import {FIRST} from '../core/CameraView.js';
 import { CLASSES } from '../data/classes.js';
@@ -421,7 +422,7 @@ export class Interface {
     const room=game.interior;
     this.el.hud.dataset.interior=room?'true':'false';
     this.el['interior-exit'].hidden=!room||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?DOORS[room.id].name:'Santuário';
+    this.el['village-area-name'].textContent=room?DOORS[room.id].name:game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

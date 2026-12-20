@@ -1,3 +1,4 @@
+import { FARM_FIELDS, FIELD_OBSTACLES } from '../world/Farmland.js';
 import { readFarmState, writeFarmState } from './Campaign.js';
 
 const MAX = 999999;
@@ -7,10 +8,7 @@ const CROPS = [
   {id:'carrot',label:'Cenoura',durationMs:32000,price:7,yield:2}
 ];
 const PLOTS = [
-  {id:'plot-1',label:'Canteiro 1',unlockCost:0},
-  {id:'plot-2',label:'Canteiro 2',unlockCost:0},
-  {id:'plot-3',label:'Canteiro 3',unlockCost:0},
-  {id:'plot-4',label:'Canteiro 4',unlockCost:0},
+  ...FARM_FIELDS,
   {id:'plot-5',label:'Prado fértil',unlockCost:70,yieldBonus:1,description:'Uma unidade adicional por colheita.'},
   {id:'plot-6',label:'Mirante',unlockCost:110,description:'Mais cobertura na defesa e outro espaço para plantar.'}
 ];
@@ -29,7 +27,10 @@ const find = (items,id) => items.find(item=>item.id===id);
 const includes=(list,id)=>Array.isArray(list)&&list.includes(id);
 function normalize(raw){
   const unlocked=PLOTS.filter(p=>p.unlockCost&&includes(raw?.unlocked,p.id)).map(p=>p.id);
-  return {version:1,coins:integer(raw?.coins),unlocked,
+  // A crop already in an old save keeps its timer and opens its relocated field.
+  const cleared=FARM_FIELDS.filter(p=>p.obstacle&&(includes(raw?.cleared,p.id)
+    ||(find(CROPS,raw?.planted?.[p.id]?.cropId)&&timestamp(raw.planted[p.id].readyAt)))).map(p=>p.id);
+  return {version:1,coins:integer(raw?.coins),unlocked,cleared,
     inventory:Object.fromEntries(CROPS.map(({id})=>[id,integer(raw?.inventory?.[id])])),
     upgrades:UPGRADES.filter(u=>includes(raw?.upgrades,u.id)).map(u=>u.id),
     planted:Object.fromEntries(PLOTS.flatMap(p=>{
@@ -71,7 +72,9 @@ function view(s,now){
     crops:CROPS.map(c=>({...c,durationMs:s.upgrades.includes('irrigation')?Math.round(c.durationMs*.65):c.durationMs})),
     plots:PLOTS.map(p=>{
       const row=s.planted[p.id];
-      return {...p,locked:Boolean(p.unlockCost&&!s.unlocked.includes(p.id)),cropId:row?.cropId??null,
+      const blocked=Boolean(p.obstacle&&!s.cleared.includes(p.id));
+      return {...p,blocked,obstacleLabel:blocked?FIELD_OBSTACLES[p.obstacle]:null,
+        locked:blocked||Boolean(p.unlockCost&&!s.unlocked.includes(p.id)),cropId:row?.cropId??null,
         readyAt:row?.readyAt??null,durationMs:row?.durationMs??null,ready:Boolean(row&&row.readyAt<=now)};
     }),upgrades:UPGRADES.map(u=>({...u,owned:s.upgrades.includes(u.id)})),
     contracts:CONTRACTS.map(c=>({...c,available:s.inventory[c.cropId]>=c.quantity})),defense:defenseFor(s)};
@@ -93,6 +96,7 @@ export function farmAction(action,id,now=Date.now()){
     case 'plant': {
       const plot=find(PLOTS,id?.plotId),crop=find(farm.crops,id?.cropId);
       if(!plot||!crop||(plot.unlockCost&&!s.unlocked.includes(plot.id)))return reject('Canteiro ou cultura indisponível.');
+      if(plot.obstacle&&!s.cleared.includes(plot.id))return reject('Remova o obstáculo antes de plantar.');
       if(s.planted[plot.id])return reject('Este canteiro já está plantado.');
       s.planted[plot.id]={cropId:crop.id,readyAt:timestamp(at+crop.durationMs),durationMs:crop.durationMs};
       message=crop.label+' plantado.';break;
@@ -107,6 +111,11 @@ export function farmAction(action,id,now=Date.now()){
       if(!crop||!s.inventory[crop.id])return reject('Você não tem esse produto para vender.');
       if(!addCoins(s,crop.price))return reject('A carteira está cheia.');
       s.inventory[crop.id]--;message='Venda feita: +'+crop.price+' moedas.';break;
+    }
+    case 'clear': {
+      const plot=find(FARM_FIELDS,id);
+      if(!plot?.obstacle||s.cleared.includes(plot.id))return reject('Este talhão já está limpo ou não existe.');
+      s.cleared.push(plot.id);message=plot.label+' limpo. Já pode plantar.';break;
     }
     case 'unlock': {
       const plot=find(PLOTS,id);

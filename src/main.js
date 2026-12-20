@@ -35,7 +35,7 @@ const resumeFromSafeZone=()=>{
   game.lastTick=performance.now();
   game.safeZoneOpen=false;game.syncLook();
 };
-const safeZone=createSafeZone({onClose:resumeFromSafeZone,onExpedition:ready?()=>{
+const safeZone=createSafeZone({allowRemoteClearing:!ready,onClose:resumeFromSafeZone,onExpedition:ready?()=>{
   const inRun=game.safeZoneOpen;
   resumeFromSafeZone();
   if(inRun){game.canvas.focus();return;}

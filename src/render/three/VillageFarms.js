@@ -32,7 +32,34 @@ function meshGeometry(stage,irrigated){
     const length=to.length(),rot=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,to.normalize()));
     shape(shaft,0xcfab71,(x0+x1)/2,y,(z0+z1)/2,.023,length,.023,rot.x,rot.y,rot.z);
   }
-  if(stage==='locked'){
+  if(stage.startsWith('blocked-')){
+    // Keep exposed soil/wood out of uncleared land; only the debris is drawn.
+    const type=stage.slice(8);
+    const random=i=>((Math.sin(i*91.7+2.7)*43758.5463)%1+1)%1;
+    for(let i=0;i<19;i++){
+      const x=(random(i*7)-.5)*2.39,z=(random(i*7+1)-.5)*1.37;
+      const h=.16+random(i*7+2)*.28;
+      if(type==='brush'||i<8){
+        for(let j=0;j<4;j++)shape(leaf,[0x56763a,0x7b8c45,0x9c9f55][(i+j)%3],
+          x+(j-1.5)*.037,h*.47,z,.034,h,.046,.26,j*.8,(j-1.5)*.31);
+      }
+    }
+    if(type==='stump'){
+      shape(taper,0x74503b,-.09,.32,.01,1.04,.64,.92,0,.41,-.09);
+      shape(shaft,0xc39b65,-.06,.645,.01,.39,.033,.37,0,.41,-.09);
+      shape(shaft,0x98724b,-.057,.664,.01,.22,.014,.22,0,.41,-.09);
+      for(let j=0;j<5;j++){
+        const a=j*1.25;
+        shape(leaf,0x6b5138,-.1+Math.sin(a)*.33,.11,.02+Math.cos(a)*.3,.13,.14,.42,0,a);
+      }
+    }else if(type==='rocks'){
+      for(let j=0;j<5;j++){
+        const a=j*2.39,s=j===0?.59:.22+random(j+20)*.22;
+        shape(leaf,[0x8b8b73,0x777f71,0x9a9680][j%3],
+          Math.sin(a)*j*.226,s*.37,Math.cos(a)*j*.127,s,s*.85,s*.79,.32,a,.24);
+      }
+    }
+  }else if(stage==='locked'){
     const x=WIDTH/2,z=DEPTH/2;
     for(const [px,pz] of [[-x,-z],[x,-z],[x,z],[-x,z]]){
       box(0x755636,px,.19,pz,.09,.38,.09,0,.09);
@@ -121,6 +148,7 @@ function meshGeometry(stage,irrigated){
 }
 
 export function villageCropStage(plot,now){
+  if(plot.blocked)return 'blocked-'+plot.obstacle;
   if(plot.locked)return 'locked';
   if(!plot.cropId||!Number.isFinite(plot.readyAt))return 'empty';
   if(plot.ready||now>=plot.readyAt)return plot.cropId==='carrot'?'carrot-ripe':'wheat-ripe';
@@ -140,7 +168,7 @@ export function createVillageFarms(){
       const anchor=anchors instanceof Map?anchors.get(plot.id):anchors?.[plot.id];
       if(!anchor||!Number.isFinite(anchor.x)||!Number.isFinite(anchor.y))continue;
       seen.add(plot.id);
-      const stage=villageCropStage(plot,now),key=(irrigated&&stage!=='locked'?'water:':'')+stage;
+      const stage=villageCropStage(plot,now),key=(irrigated&&!plot.locked?'water:':'')+stage;
       if(!geometry.has(key))geometry.set(key,meshGeometry(stage,irrigated));
       const g=geometry.get(key);
       let mesh=beds.get(plot.id);

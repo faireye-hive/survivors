@@ -33,3 +33,13 @@ test('moving a wall moves its projectile and creature protection but not the dis
   assert.equal(nearVillageFrontier(before,{x:620,y:0}),true);
   assert.equal(nearVillageFrontier(before,{x:920,y:0}),false);
 });
+
+test('o portão sul liga a vila à fazenda sem interromper a proteção',()=>{
+  const state=game([]);
+  for(const y of [342,347,350,360,500,1245])assert.ok(insideFortress(state,{x:75,y}));
+  const original={x:75,y:340};
+  assert.deepEqual(moveAtVillageWall(state,original,75,371),{x:75,y:371});
+  assert.deepEqual(moveAtVillageWall(state,{x:580,y:700},627,700),{x:580,y:700});
+  assert.deepEqual(moveAtVillageWall(state,{x:75,y:1250},75,1290),{x:75,y:1290});
+  assert.equal(insideFortress(state,{x:75,y:1290}),false);
+});

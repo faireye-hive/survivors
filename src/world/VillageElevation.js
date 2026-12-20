@@ -1,3 +1,4 @@
+import {FARM_PADDOCK} from './Farmland.js';
 // Metric map shared by render terrain, paths, fields, props and actors.
 // No change to interaction radii, planar collisions or the campaign save.
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
@@ -28,5 +29,8 @@ export function villageElevation(x,z){
   const mirante=Math.min(2.10,blend(blend(hill,lookoutBed),rampAt(x,z)));
   const west=.56*shelf(Math.hypot((x+16.8)/6.4,(z+4.1)/7.3),.14,1);
   const south=.35*shelf(Math.hypot((x-8.8)/7.8,(z-13.2)/4.6),.19,1);
-  return Math.max(farm,meadow,mirante,west,south);
+  const f=FARM_PADDOCK;
+  const pasture=terrace(x,z,(f.left+f.right)/100,(f.top+f.bottom)/100,
+    (f.right-f.left)/100,(f.bottom-f.top)/100,1.2);
+  return Math.max(farm,meadow,mirante,west,south*(1-pasture));
 }

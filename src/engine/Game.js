@@ -285,10 +285,11 @@ export class Game {
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
-      if(dist>91||(!plot.ready&&plot.cropId))continue;
+      if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
       const seed=this.farm.crops.find(c=>c.id===this.farmSeed)?.label??'Trigo';
-      const action=plot.locked?'unlock':plot.ready?'harvest':'plant';
-      options.push({kind:'farm',farmAction:action,key:plot.id,...anchor,dist,label:action==='unlock'
+      const action=plot.blocked?'clear':plot.locked?'unlock':plot.ready?'harvest':'plant';
+      options.push({kind:'farm',farmAction:action,key:plot.id,...anchor,dist,label:action==='clear'?
+        `E · Remover: ${plot.obstacleLabel.toLowerCase()} · ${plot.label}`:action==='unlock'
         ?`E · Expandir: ${plot.label} · ${plot.unlockCost} moedas`:action==='harvest'
           ?`E · Colher · ${plot.label}`:`E · Plantar ${seed.toLowerCase()} · ${plot.label}`});
     }

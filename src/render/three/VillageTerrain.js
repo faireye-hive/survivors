@@ -2,7 +2,7 @@ import * as T from 'three';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
 
-const X0=-28,X1=32,Z0=-24,Z1=22;
+const X0=-28,X1=32,Z0=-24,Z1=30;
 // Denser only across the Mirante corridors, so the path's analytic height and
 // the rasterized hillside stay near each other without an overly large mesh.
 function axis(start,end,fineStart,fineEnd,coreStart,coreEnd){
@@ -13,7 +13,7 @@ function axis(start,end,fineStart,fineEnd,coreStart,coreEnd){
   }
   return result;
 }
-const XS=axis(X0,X1,3,16,7.5,10.5),ZS=axis(Z0,Z1,-14,1,-10.75,-7.25);
+const XS=axis(X0,X1,3,16,7.5,10.5),ZS=[...axis(Z0,20,-14,1,-10.75,-7.25),22,24,27,Z1];
 const GRID_X=XS.length-1,GRID_Z=ZS.length-1;
 const c=(v)=>new T.Color(v);
 const MOSS=c('#718753'),SUN_GRASS=c('#9a9b51'),DARK_GRASS=c('#526b40'),SOIL=c('#a27e57');

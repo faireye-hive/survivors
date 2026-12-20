@@ -1,3 +1,5 @@
+import {createFarmlandScenery} from './FarmlandScenery.js';
+import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
 import {humanoid,creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
 import {Terrain,UNIT,createFortress,createVillagePerimeter,createGate,disposeEnvironment} from './Environment.js';
@@ -149,7 +151,8 @@ export class Renderer3D{
         this.villageFarms=createVillageFarms();
         this.villageTerrain=createVillageTerrain();
         this.villageRocks=createVillageRocks();
-        this.scene.add(this.villageTerrain,this.villageRocks,this.villageScenery,this.villageFarms.group);
+        this.farmlandScenery=createFarmlandScenery();
+        this.scene.add(this.villageTerrain,this.villageRocks,this.villageScenery,this.villageFarms.group,this.farmlandScenery);
       }
       const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
       if(this.villageFootprintKey!==signature){
@@ -157,7 +160,7 @@ export class Renderer3D{
         this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
       }
       const visible=Math.abs(px)<40&&Math.abs(pz)<32;
-      this.villageTerrain.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
+      this.farmlandScenery.visible=this.villageTerrain.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
       if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
@@ -266,7 +269,7 @@ export class Renderer3D{
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
     const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=safe?'ZONA SEGURA · SANTUÁRIO':nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
+    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`;}
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
@@ -281,6 +284,7 @@ export class Renderer3D{
     if(this.hero)this.release(this.hero);if(this.gate)this.release(this.gate);this.combatEffects?.destroy();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageRocks)this.release(this.villageRocks);
+    if(this.farmlandScenery)this.release(this.farmlandScenery);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();

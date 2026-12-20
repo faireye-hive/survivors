@@ -9,7 +9,7 @@ poço, oficina de madeira e ardósia, mercado e quatro canteiros em etapas.
 
 ## Ciclo jogável
 
-- Quatro canteiros livres. Trigo: 18 s, duas unidades a quatro moedas cada.
+- Um canteiro livre e onze talhões a limpar. Trigo: 18 s, duas unidades a quatro moedas cada.
   Cenoura: 32 s, duas unidades a sete moedas cada. Sementes são gratuitas.
 - Duas encomendas repetíveis consomem quatro unidades da cultura correspondente
   e pagam mais por unidade que a venda avulsa.
@@ -132,3 +132,14 @@ continuam calculadas pelo relógio do save.
 e a parede da entrada retirados. Use **E** junto à saída ou **Voltar à
 vila** para retornar ao mesmo ponto da entrada. Na oficina, a bancada
 e a bigorna também dão acesso ao painel de melhorias existente.
+
+### Fazenda do Portão Sul
+
+A fazenda fica no mesmo mapa, além da muralha sul, e continua protegida.
+Caminhe pelo portão sul para chegar aos 12 talhões. Em um save novo, apenas
+o primeiro está limpo. Aproxime-se do capim alto, das pedras ou do toco e use
+**E** ou toque em **Remover**; a limpeza é permanente e não custa moedas.
+Pressione **E** novamente para plantar e volte quando o cultivo estiver pronto.
+Prado e Mirante seguem sendo expansões da vila. Plantios de saves anteriores
+foram realocados para os novos talhões sem perder o tempo de crescimento.
+Sem WebGL, a limpeza também funciona pelo painel da Zona Segura.

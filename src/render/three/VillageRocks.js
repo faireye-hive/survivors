@@ -1,3 +1,4 @@
+import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
@@ -36,10 +37,10 @@ const base=[
   record('boulder',-15.31,5.51,.71,.60,.73,.17),
   record('boulder',-12.92,-4.18,1.18,.64,.91,.21),
   record('boulder',-14.25,-3.55,.96,.69,.63,.82),
-  record('boulder',-5.9,9.81,1.14,.76,1.03,.43),
-  record('boulder',-4.55,10.25,.72,.64,.59,-.21),
-  record('boulder',5.87,10.89,1.26,.56,.83,.16),
-  record('boulder',6.98,11.12,.68,.59,.60,-.34),
+  record('boulder',-11.45,11.8,1.14,.76,1.03,.43),
+  record('boulder',-12.98,12.42,.72,.64,.59,-.21),
+  record('boulder',14.8,12.33,1.26,.56,.83,.16),
+  record('boulder',16.1,12.66,.68,.59,.60,-.34),
   record('boulder',19.63,7.34,1.15,.78,.91,.62),
   record('boulder',20.84,7.73,.76,.58,.62,-.43),
   record('boulder',17.05,-8.65,1.23,.68,.87,-.54),
@@ -53,6 +54,7 @@ const base=[
   record('scree',2.99,8.96,.35,.23,.23,.54)
 ];
 const reserve=(x,z)=>{
+  if(inFarmland(x*50,z*50,8))return true;
   if(villagePathCoverage(x,z)>.16||VILLAGE_TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.54))return true;
   if(Object.values(VILLAGE_PLOTS).some(p=>Math.abs(x-p.x/50)<(p.width??2.75)/2+.16&&Math.abs(z-p.y/50)<(p.depth??1.62)/2+.16))return true;
   if(Object.values(VILLAGE_SITES).some(p=>Math.hypot(x-p.x/50,z-p.y/50)<.88))return true;

@@ -13,7 +13,7 @@ test('terrain is deterministic and stays within two batched surfaces',()=>{
   assert.ok(floor.geometry.index.count/3<44000);
   assert.ok(details.geometry.attributes.position.count/3<2000);
   const box=floor.geometry.boundingBox;
-  assert.deepEqual([box.min.x,box.max.x,box.min.z,box.max.z],[-28,32,-24,22]);
+  assert.deepEqual([box.min.x,box.max.x,box.min.z,box.max.z],[-28,32,-24,30]);
   assert.ok(box.min.y<-.035&&box.max.y>2);
   assert.ok(a.children.every(m=>m.userData.ownGeometry&&m.userData.ownMaterial));
   for(const arr of inspect(a))assert.ok(arr.every(Number.isFinite));
@@ -26,7 +26,7 @@ test('rendered ground matches feet at the plot terrace and on the Mirante ramp',
     ray.set(new Vector3(x,6,z),down);
     return ray.intersectObject(floor,false)[0]?.point.y??NaN;
   };
-  for(const [x,z] of [[-7,3],[-4,4.5],[14.1,3.6],[0,0],[7,-9.36]]){
+  for(const [x,z] of [[-2.7,10.96],[9.9,21.8],[14.1,3.6],[0,0],[7,-9.36]]){
     assert.ok(Math.abs(height(x,z)-villageElevation(x,z))<.034,[x,z,height(x,z)]);
   }
   for(let i=1;i<MIRANTE_PATH.length;i++){

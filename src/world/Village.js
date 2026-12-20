@@ -1,8 +1,8 @@
+import {FARM_FIELDS,FARM_ENTRY,FARM_PADDOCK,inFarmland} from './Farmland.js';
 // Gameplay coordinates, not render units. Used by scenery, player and enemies.
 export const VILLAGE_BASE=Object.freeze({left:-550,right:550,top:-350,bottom:350});
 export const VILLAGE_PLOTS=Object.freeze({
-  'plot-1':{x:-357,y:125},'plot-2':{x:-197,y:125},
-  'plot-3':{x:-357,y:237},'plot-4':{x:-197,y:237},
+  ...Object.fromEntries(FARM_FIELDS.map(field=>[field.id,field])),
   'plot-5':{x:705,y:180,width:4.2,depth:2.8},
   'plot-6':{x:350,y:-468,width:3.7,depth:2.1}
 });
@@ -23,6 +23,7 @@ export function villageFootprint(game){
 export function nearVillageFrontier(game,p,margin=165){
   if(!game.villageActive)return false;
   const b=villageFootprint(game);
+  if(inFarmland(p.x,p.y,margin))return true;
   return p.x>b.left-margin&&p.x<b.right+margin&&p.y>b.top-margin&&p.y<b.bottom+margin;
 }
 export const villageGateX=game=>villageFootprint(game).right+185;
@@ -38,5 +39,8 @@ export function moveAtVillageWall(game,p,x,y){
   if(x>left&&x<right){
     if(hit(p.y,y,top)||(hit(p.y,y,bottom)&&Math.abs(x-SOUTH_GATE.at)>SOUTH_GATE.half))y=p.y;
   }
+  const f=FARM_PADDOCK;
+  if(p.y>VILLAGE_BASE.bottom&&p.y<f.bottom&&(hit(p.x,x,f.left)||hit(p.x,x,f.right)))x=p.x;
+  if(x>f.left&&x<f.right&&hit(p.y,y,f.bottom)&&Math.abs(x-FARM_ENTRY.x)>FARM_ENTRY.half)y=p.y;
   return {x,y};
 }

@@ -24,7 +24,7 @@ export const VILLAGE_TREES=Object.freeze([
   {species:0,x:-14.45,z:-4.08,width:.98,height:1.04,angle:1.3},
   {species:1,x:-12.9,z:8.6,width:.89,height:1.0,angle:3.9},
   {species:2,x:-8.8,z:9.68,width:1.0,height:1.01,angle:4.9},
-  {species:3,x:4.90,z:9.45,width:.88,height:.97,angle:.87},
+  {species:3,x:13.4,z:14.1,width:.88,height:.97,angle:.87},
   {species:2,x:19.4,z:5.7,width:1.13,height:.96,angle:4.83},
 ].map(Object.freeze));
 

@@ -41,7 +41,7 @@ function row(name, iconText, onClick, initial) {
   return { root, title, note, btn };
 }
 
-export function createSafeZone({ onClose = () => {}, onExpedition } = {}) {
+export function createSafeZone({ onClose = () => {}, onExpedition, allowRemoteClearing = false } = {}) {
   let ui, timer, returnFocus, current, seed;
   const plots = new Map(), seeds = new Map(), market = new Map(), workshop = new Map(), orders = new Map();
   const lookup = id => current.crops.find(crop => crop.id === id);
@@ -72,13 +72,13 @@ export function createSafeZone({ onClose = () => {}, onExpedition } = {}) {
       item.root.dataset.stage = stage;
       item.root.dataset.crop = crop?.id || '';
       item.title.textContent = plot.label;
-      item.note.textContent = plot.locked ? 'Terreno fechado · ' + price(plot.unlockCost)
+      item.note.textContent = plot.blocked ? plot.obstacleLabel + ' · limpe antes de plantar' : plot.locked ? 'Terreno fechado · ' + price(plot.unlockCost)
         : crop ? crop.label + ' · ' + (plot.ready ? 'Pronto para colher' : duration(plot.readyAt - now) + ' restantes')
           : 'Livre para plantar';
       item.benefit.textContent = plot.description || '';
-      item.btn.textContent = plot.locked ? 'Comprar terreno' : plot.ready ? 'Colher' : crop ? 'Crescendo' : 'Plantar';
+      item.btn.textContent = plot.blocked ? (allowRemoteClearing ? 'Limpar talhão' : 'Limpar no campo') : plot.locked ? 'Comprar terreno' : plot.ready ? 'Colher' : crop ? 'Crescendo' : 'Plantar';
       item.btn.setAttribute('aria-label', item.btn.textContent + ' · ' + plot.label);
-      enabled(item.btn, plot.locked ? coins >= plot.unlockCost : !crop || plot.ready);
+      enabled(item.btn, plot.blocked ? allowRemoteClearing : plot.locked ? coins >= plot.unlockCost : !crop || plot.ready);
       item.progress.hidden = stage !== 'growing';
       if (stage === 'growing') item.progress.value = Math.max(0, Math.min(1, 1 - (plot.readyAt - now) / (plot.durationMs || crop.durationMs)));
     }
@@ -114,7 +114,8 @@ export function createSafeZone({ onClose = () => {}, onExpedition } = {}) {
   }
   function plotClick(id) {
     const plot = current.plots.find(value => value.id === id);
-    if (plot.locked) act('unlock', id);
+    if (plot.blocked) { if (allowRemoteClearing) act('clear', id); }
+    else if (plot.locked) act('unlock', id);
     else if (plot.ready) act('harvest', id);
     else if (!plot.cropId) act('plant', { plotId: id, cropId: seed });
   }

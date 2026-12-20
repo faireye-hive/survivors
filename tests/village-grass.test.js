@@ -23,7 +23,7 @@ test('blade shapes, colors and distance meshes are distinct, grounded and finite
   assert.equal(new Set(sizes).size,3);
 });
 test('the village scatter keeps doors, paths, buildings and planted beds clear',()=>{
-  for(const [x,z] of [[0,0],[1.5,7],[11,0],[17.7,0],[-7.14,2.5],[7,-9.36],[-6.30,-5.12]])assert.equal(grassReserved(x,z),true);
+  for(const [x,z] of [[0,0],[1.5,7],[11,0],[17.7,0],[-2.7,10.96],[7,-9.36],[-6.30,-5.12]])assert.equal(grassReserved(x,z),true);
   const generate=()=>{
     const near=[];
     for(let tx=-11;tx<13;tx++)for(let tz=-10;tz<10;tz++){
