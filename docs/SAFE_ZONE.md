@@ -216,8 +216,10 @@ saídas do esgoto e o vulcão. Cada marco tem uma entrada com **E** ou toque:
 **V** mostra a planta dos novos interiores. Portas de saída voltam ao
 destino indicado; não é preciso abrir todas as passagens para chegar a
 uma ruína. Os atalhos descobertos persistem no navegador, em um registro
-separado da campanha e da fazenda. O rio de superfície tem ponte e vau
-com colisão; não há mecânica de nado.
+separado da campanha e da fazenda. O rio corre em um leito escavado: a
+água fica cerca de 1,1 m abaixo das margens de terra. A ponte cruza acima
+das duas margens, e o vau desce por pedras em uma faixa rasa. Fora dessas
+passagens a água bloqueia a travessia; não há natação.
 
 #### Trilhas do Vale
 

@@ -1,3 +1,4 @@
+import {RIVER,riverX,riverHalfWidth} from '../world/ValleyRiver.js';
 import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
 import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
@@ -367,6 +368,26 @@ export class Interface {
     for(let y=0;y<=h;y+=h/4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
     const markers=minimapMarkers(game,r);
     const toScreen=(m)=>({x:w*(.5+m.x*.5),y:h*(.5+m.y*.5)});
+    if(game.villageActive&&!game.interior&&Math.abs(p.x/50-RIVER.axis)<r/50+7){
+      const from=Math.max(RIVER.start,(p.y-r)/50),to=Math.min(RIVER.end,(p.y+r)/50),n=Math.ceil((to-from)*1.5);
+      if(n>0){
+        ctx.beginPath();
+        for(const side of [-1,1])for(let i=0;i<=n;i++){
+          const z=from+(to-from)*(side<0?i:n-i)/n,x=riverX(z)+side*riverHalfWidth(z,side);
+          const q=toScreen({x:(x*50-p.x)/r,y:(z*50-p.y)/r});
+          if(i===0&&side<0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);
+        }
+        ctx.fillStyle='#234b50';ctx.strokeStyle='#5a9090';ctx.lineWidth=.85;
+        ctx.closePath();ctx.fill();ctx.stroke();
+        for(const [z,width] of [[RIVER.bridgeZ,3],[RIVER.fordZ,1.6]]){
+          if(z<from||z>to)continue;
+          const x=riverX(z),a=toScreen({x:((x-3.1)*50-p.x)/r,y:(z*50-p.y)/r});
+          const b=toScreen({x:((x+3.1)*50-p.x)/r,y:(z*50-p.y)/r});
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+          ctx.strokeStyle='#d1b799';ctx.lineWidth=width;ctx.stroke();
+        }
+      }
+    }
     if(markers.sanctuary){
       const q=toScreen(markers.sanctuary);
       ctx.strokeStyle='#d3b780';ctx.lineWidth=1.2;

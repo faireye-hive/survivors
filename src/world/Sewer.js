@@ -28,7 +28,7 @@ export const SEWER_EXITS=Object.freeze([
   opening('village','Praça do Santuário','V','#efbc6d',6,10,null,0,1),
   opening('western','Bosque Oeste','O','#65c6a3',0,6,{x:-1730,y:380,yaw:-Math.PI/2},-1,0),
   opening('north','Pedreiras do Norte','N','#8abdf7',6,0,{x:-345,y:-1870,yaw:0},0,-1),
-  opening('east','Trilha do Sudeste','SE','#e6a5d1',12,5,{x:1375,y:1710,yaw:Math.PI*.7},1,0),
+  opening('east','Trilha do Sudeste','SE','#e6a5d1',12,5,{x:1225,y:1825,yaw:1.1},1,0),
 ]);
 export const SEWER_CAVE_LINK=opening('cave','Ramal de terra','C','#c99d6d',1,10,null,0,1);
 export const nearSewerCave=p=>Math.hypot(p.x-SEWER_CAVE_LINK.x,p.y-SEWER_CAVE_LINK.y)<=80;

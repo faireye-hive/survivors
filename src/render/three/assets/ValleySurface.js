@@ -2,8 +2,11 @@ import {TRAIL_ROUTES,TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
 import {createTrailLandmarks} from './TrailLandmarks.js';
 import {createTrailCuts} from './TrailCuts.js';
+import {createValleyRiver} from './ValleyRiver.js';
 import * as T from 'three';
-import {riverX,VALLEY_SITES,VALLEY_UNIT} from '../../../world/Valley.js';
+import {VALLEY_SITES,VALLEY_UNIT} from '../../../world/Valley.js';
+import {RIVER,riverX,riverBankOuter,riverFordHeight,riverBed,inValleyWater} from '../../../world/ValleyRiver.js';
+import {undisturbedElevation} from '../../../world/Volcano.js';
 
 // Metres in the exterior scene. Structural ruins are kept off the centre of
 // each approach so the logical entrances match the visible openings.
@@ -13,7 +16,7 @@ const pal={
   slate:0x555752, fern:0x708a58, blue:0x72aec5, crater:0xc6a67e, marker:0xb25c48,
 };
 const landmark=id=>[VALLEY_SITES[id].x/VALLEY_UNIT,VALLEY_SITES[id].y/VALLEY_UNIT];
-const docks=[0,34];
+const docks=[RIVER.bridgeZ,RIVER.fordZ];
 export function createValleySurface(){
   const root=new T.Group(), batches=new Map(), dummy=new T.Object3D();
   root.name='Vale das Ruínas';
@@ -32,16 +35,22 @@ export function createValleySurface(){
   const mat=()=>masonry[Math.floor(rand()*masonry.length)];
   const footprint=(x,z,width,depth,style='earth')=>box(style,x,.014,z,width,.018,depth);
   const own=m=>{m.userData.ownGeometry=m.userData.ownMaterial=true;return m;};
-  function ribbon(samples,width,layer,shader,alongX=false,drape=false){
+  function ribbon(samples,width,layer,shader){
     const pos=[],uv=[],idx=[];
     samples.forEach(([x,z],i)=>{
       const a=samples[Math.max(i-1,0)],b=samples[Math.min(i+1,samples.length-1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
       for(const side of [-1,1]){
-        const u=x+side*(alongX?1:dz/len)*width,v=z-side*(alongX?0:dx/len)*width;
-        pos.push(u,layer+(drape?surfaceElevation(u,v):0),v);
+        const u=x+side*dz/len*width,v=z-side*dx/len*width;
+        pos.push(u,layer+surfaceElevation(u,v),v);
         uv.push((side+1)/2,i/(samples.length-1));
       }
-      if(i>0){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}
+      if(i>0){
+        // The built crossings, not a strip of dirt, show over the river.
+        const [px,pz]=samples[i-1];
+        if(!inValleyWater((x+px)*.5,(z+pz)*.5,1.18)){
+          const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);
+        }
+      }
     });
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -53,7 +62,7 @@ export function createValleySurface(){
     // Arc samples follow each authored bend and drape over the rolling ground.
     const curve=new T.CatmullRomCurve3(coords.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
     const samples=curve.getSpacedPoints(Math.ceil(curve.getLength()*4)).map(v=>[v.x,v.z]);
-    ribbon(samples,width,.01,new T.MeshLambertMaterial({color,side:T.DoubleSide}),false,true);
+    ribbon(samples,width,.01,new T.MeshLambertMaterial({color,side:T.DoubleSide}));
     for(let i=0;i<2;i++){
       const sign=i===0?-1:1;
       for(let j=0;j<62;j++){
@@ -61,6 +70,7 @@ export function createValleySurface(){
         const [x,z]=samples[k],a=samples[k-1],b=samples[k+1];
         const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
         const offset=sign*width*(.84+rand()*.46),px=x+dz/len*offset,pz=z-dx/len*offset;
+        if(inValleyWater(px,pz,1.22))continue;
         box(rand()<.5?'soil':'crater',px,surfaceElevation(px,pz)+.022,pz,.07+rand()*.16,.012,.10+rand()*.32,rand()*3);
       }
     }
@@ -68,69 +78,47 @@ export function createValleySurface(){
   trail(TRAIL_ROUTES.west,.88,'#9e8d63');
   trail(TRAIL_ROUTES.east,1.08,'#ab9273');
   trail(TRAIL_ROUTES.southeast,.79,'#bf946a');
-  const samples=Array.from({length:130},(_,i)=>{const z=-45+105*i/129;return [riverX(z),z];});
-  // Water uses a single strip, always y ~= 0 to share the playable crossing level.
-  // At bridges and at the ford nothing protrudes through the walking path.
-  const banks=samples.map(([x,z])=>[x,z]);
-  ribbon(banks,2.84,.032,new T.MeshLambertMaterial({color:'#9a8865',side:T.DoubleSide}),true);
-  const waterMaterial=new T.ShaderMaterial({
-    side:T.DoubleSide,fog:true,uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{time:{value:0}}]),
-    vertexShader:`varying vec2 flowUV;
-      #include <fog_pars_vertex>
-      void main(){
-        flowUV=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
-        #include <fog_vertex>
-      }`,
-    fragmentShader:`varying vec2 flowUV;uniform float time;
-      #include <fog_pars_fragment>
-      void main(){
-        vec2 v=flowUV;
-        float a=sin(115.*v.y-time*1.9+5.*sin(v.x*6.6));
-        float b=sin(234.*v.y-time*1.3+v.x*14.0);
-        float buzz=pow(max(0.,a*.64+b*.36),4.);
-        float edge=pow(abs(v.x*2.-1.),5.);
-        vec3 c=mix(vec3(.049,.211,.195),vec3(.21,.34,.262),edge);
-        c+=buzz*vec3(.074,.104,.085)+vec3(.018,.035,.032)*b;
-        if((v.y<.009||v.y>.992)&&edge>.65) c*=.94;
-        gl_FragColor=vec4(c,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }`,
-  });
-  ribbon(samples,2.3,.038,waterMaterial,true);
-  root.userData.update=(time,reducedMotion=false)=>{waterMaterial.uniforms.time.value=reducedMotion?0:time;};
-  for(let i=0;i<67;i++){
+  const river=createValleyRiver();root.add(river);
+  for(let i=0;i<68;i++){
     const z=-43+i*1.52;
-    if(docks.some(k=>Math.abs(z-k)<3.0))continue;
+    if(docks.some(k=>Math.abs(z-k)<3.1))continue;
     for(const side of [-1,1]){
-      const x=riverX(z)+side*(2.6+rand()*.5);
-      if(i%3===0)stone(i%2?'ash':'light',x,.05,z,.30+rand()*.32,.13+rand()*.18,.40+rand()*.58,rand()*6);
+      const cx=riverX(z);
+      const lip=riverBankOuter(z,side);
+      const x=cx+side*(lip-.44+rand()*.70);
+      const y=riverBed(x,z,undisturbedElevation(x,z));
+      if(i%3===0)stone(i%2?'ash':'light',x,y+.07,z,.29+rand()*.34,.15+rand()*.24,.4+rand()*.51,rand()*6);
       if(i%4===0)for(let j=0;j<3;j++)
-        box('fern',x+(rand()-.5)*.17,.15+rand()*.13,z+(rand()-.5)*.22,.034,.20+rand()*.23,.038,rand()*6,(rand()-.5)*.55);
+        box('fern',x+(rand()-.5)*.17,y+.14+rand()*.12,z+(rand()-.5)*.22,.034,.20+rand()*.23,.038,rand()*6,(rand()-.5)*.55);
     }
   }
-  const bridgeX=riverX(0);
-  footprint(bridgeX,0,5.85,3.12,'stone');
-  for(let ix=0;ix<13;ix++){
-    const x=bridgeX-2.8+ix*.46;
+  const bridgeZ=RIVER.bridgeZ,bridgeX=riverX(bridgeZ);
+  // The visible masonry deck spans the channel; abutments sit on the banks,
+  // with space for the water to flow through between them.
+  box('ash',bridgeX,-.14,bridgeZ,8.6,.30,3.55);
+  for(const side of [-1,1]){
+    box('mortar',bridgeX+side*3.3,-.46,bridgeZ,1.38,.91,3.53);
+    box('ash',bridgeX+side*3.48,-.86,bridgeZ,1.23,.40,3.31);
+  }
+  for(let ix=0;ix<18;ix++){
+    const x=bridgeX-4.08+ix*.48;
     for(let iz=0;iz<4;iz++)
-      box(ix%5===0?'light':mat(),x,.059,-1.13+iz*.75,.453,.08,.742);
+      box(ix%5===0?'light':mat(),x,.055,bridgeZ-1.13+iz*.75,.473,.08,.742);
     for(const side of [-1,1]){
-      box('stone',x,.31,side*1.78,.45,.54,.35);
-      box('light',x,.61,side*1.78,.453,.12,.46);
-      if(ix%4===0){
-        box('mortar',x,.54,side*1.78,.5,1.08,.50);
-        box('light',x,1.10,side*1.78,.56,.14,.59);
+      box('stone',x,.31,bridgeZ+side*1.78,.47,.54,.35);
+      box('light',x,.61,bridgeZ+side*1.78,.473,.12,.46);
+      if(ix%4===0||ix===17){
+        box('mortar',x,.54,bridgeZ+side*1.78,.5,1.08,.50);
+        box('light',x,1.10,bridgeZ+side*1.78,.56,.14,.59);
       }
     }
   }
-  const fordX=riverX(34);
-  for(let i=0;i<9;i++){
-    const x=fordX-2.63+i*.64;
+  const fordZ=RIVER.fordZ,fordX=riverX(fordZ);
+  for(let i=0;i<12;i++){
+    const x=fordX-3.47+i*.63;
     for(let j=0;j<3;j++){
-      const z=34+(j-1)*.79+(i%2?.10:-.10);
-      stone(i%3?'light':'stone',x,.05,z,.55+rand()*.15,.16,.54+rand()*.16,rand()*6);
+      const z=fordZ+(j-1)*.78+(i%2?.08:-.08);
+      stone(i%3?'light':'stone',x,riverFordHeight(x,z)-.13,z,.62+rand()*.12,.24+rand()*.14,.59+rand()*.17,rand()*6);
     }
   }
   function wall(x,z,rows,cols,dir=0,style=mat){
@@ -286,7 +274,6 @@ export function createValleySurface(){
   }
   const cuts=createTrailCuts();
   root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation));
-  const flow=root.userData.update;
-  root.userData.update=(time,reduced)=>{flow?.(time,reduced);cuts.userData.update?.(time,reduced);};
+  root.userData.update=(time,reduced)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);};
   return root;
 }

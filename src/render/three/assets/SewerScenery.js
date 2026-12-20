@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_H,SEWER_TILES,SEWER_W,sewerCell} from '../../../world/Sewer.js';
-import {villageElevation} from '../../../world/VillageElevation.js';
+import {surfaceElevation} from '../../../world/Volcano.js';
 
 const unit=50,cell=SEWER_CELL/unit,half=cell/2;
 const shale=[0x45544d,0x4c5954,0x596760,0x64716a,0x4e615b,0x687569];
@@ -51,7 +51,7 @@ export function createSurfaceHatches(){
   const b=batch();
   for(const exit of SEWER_EXITS){
     const p=exit.surface??SEWER_DOOR,x=p.x/unit,z=p.y/unit;
-    hatch(b,x,z,villageElevation(x,z),exit.tint);
+    hatch(b,x,z,surfaceElevation(x,z),exit.tint);
   }
   const m=b.finish('Tampas do Esgoto');m.receiveShadow=true;return m;
 }

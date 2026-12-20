@@ -14,8 +14,7 @@ export const TRAIL_FEATURES=freeze([
   {id:'cut-stela',kind:'rock',x:38.4,z:43.6,rx:.86,rz:1.22,angle:.54}
 ]);
 export const TRAIL_WATERS=freeze([
-  {id:'forest-pool',kind:'pool',x:-27,z:13,rx:4.9,rz:3.2,angle:-.24},
-  {id:'backwater',kind:'pool',x:34,z:8.8,rx:3.3,rz:2.3,angle:.24}
+  {id:'forest-pool',kind:'pool',x:-27,z:13,rx:4.9,rz:3.2,angle:-.24}
 ]);
 export const TRAIL_PITS=freeze([
   {id:'sinkhole',kind:'pit',x:21.1,z:31.1,rx:2.15,rz:1.72,angle:.33,depth:3.9},
