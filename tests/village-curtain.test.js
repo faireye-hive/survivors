@@ -48,7 +48,7 @@ test('masonry and lanterns are batched and have finite colored geometry',()=>{
   const a=createVillageCurtain(game([])),b=createVillageCurtain(game(['plot-5','plot-6']));
   for(const g of [a,b]){
     assert.equal(g.children.length,2);
-    assert.ok(g.children[0].geometry.attributes.position.count/3<47500);
+    assert.ok(g.children[0].geometry.attributes.position.count/3<49500);
     for(const m of g.children){
       const p=m.geometry.attributes.position,c=m.geometry.attributes.color,n=m.geometry.attributes.normal;
       assert.equal(p.count,c.count);assert.equal(p.count,n.count);

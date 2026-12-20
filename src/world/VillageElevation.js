@@ -33,7 +33,9 @@ export function baseVillageElevation(x,z){
   const f=FARM_PADDOCK;
   const pasture=terrace(x,z,(f.left+f.right)/100,(f.top+f.bottom)/100,
     (f.right-f.left)/100,(f.bottom-f.top)/100,1.2);
-  return Math.max(farm,meadow,mirante,west,south*(1-pasture));
+  // Level terrace for the new houses. The existing wooded hill blends around it.
+  const district=terrace(x,z,-17.05,-.83,4.58,7.27,1.35);
+  return Math.max(farm,meadow,mirante,west*(1-district)+.19*district,south*(1-pasture));
 }
 
 export const villageElevation=(x,z)=>baseVillageElevation(x,z)+villageGardenRise(x,z);

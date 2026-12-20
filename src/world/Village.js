@@ -1,6 +1,6 @@
 import {FARM_FIELDS,FARM_ENTRY,FARM_PADDOCK,inFarmland} from './Farmland.js';
 // Gameplay coordinates, not render units. Used by scenery, player and enemies.
-export const VILLAGE_BASE=Object.freeze({left:-825,right:550,top:-425,bottom:350});
+export const VILLAGE_BASE=Object.freeze({left:-1075,right:550,top:-425,bottom:350});
 export const VILLAGE_PLOTS=Object.freeze({
   ...Object.fromEntries(FARM_FIELDS.map(field=>[field.id,field])),
   'plot-5':{x:705,y:180,width:4.2,depth:2.8},
@@ -19,6 +19,11 @@ export const ownsPlot=(game,id)=>game.farm?.plots?.some(p=>p.id===id&&!p.locked)
 export function villageFootprint(game){
   return {left:VILLAGE_BASE.left,right:VILLAGE_BASE.right+(ownsPlot(game,'plot-5')?335:0),
     top:VILLAGE_BASE.top-(ownsPlot(game,'plot-6')?220:0),bottom:VILLAGE_BASE.bottom};
+}
+export function inVillage(game,p){
+  if(!game.villageActive)return false;
+  const b=villageFootprint(game);
+  return p.x>b.left&&p.x<b.right&&p.y>b.top&&p.y<b.bottom;
 }
 export function nearVillageFrontier(game,p,margin=165){
   if(!game.villageActive)return false;

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {hash2,smoothNoise} from '../../core/math.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
+import {districtReserved} from '../../world/VillageDistrict.js';
 import {VILLAGE_BASE,VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage,villageStreetDistance} from './VillageScenery.js';
@@ -83,8 +84,8 @@ export function buildGrassBlades(type,far=false){
 }
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
-  if(onGardenCurb(x,z))return true;
-  if(x>-15.99&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
+  if(districtReserved(x,z)||onGardenCurb(x,z))return true;
+  if(x>-21.39&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
   if(nearSewerHatch(x*50,z*50,53))return true;
   if(inFarmland(x*50,z*50,8)&&Math.abs(x*50-FARM_ENTRY.x)<52)return true;
   if(villagePathCoverage(x,z)>.10)return true;

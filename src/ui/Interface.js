@@ -16,7 +16,8 @@ import {hudStats} from './HudData.js';
 import {paintMinimap} from './WorldMinimap.js';
 import {mapActor,mapYaw} from './MapProjection.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
-import {nearVillageFrontier} from '../world/Village.js';
+import {WEST_DISTRICT_EDGE} from '../world/VillageDistrict.js';
+import {inVillage,nearVillageFrontier} from '../world/Village.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {HeroPreview} from '../render/three/HeroPreview.js';
 
@@ -417,7 +418,11 @@ export class Interface {
     this.el.hud.dataset.celestial=String(celestial||planet);
     this.el.hud.dataset.interior=room?'true':'false';
     this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:DOORS[room.id]?.name??CAVE_NAMES[room.id]??VALLEY_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':valleyArea(game.player)??'Santuário';
+    const p=game.player;
+    const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
+      game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':valleyArea(p)??'Santuário';
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:
+      DOORS[room.id]?.name??CAVE_NAMES[room.id]??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

@@ -19,7 +19,7 @@ test('irregular cobbles conform per vertex to the sloping ground, with upward fa
     }
     assert.ok(low>1000,'the plaza has paved ground');
     assert.ok(high>100,'the approach has cobbles at lookout elevation');
-    assert.ok(position.count/3<5600,'paths do not need box side walls');
+    assert.ok(position.count/3<6400,'paths do not need box side walls');
   }finally{
     scenery.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
   }

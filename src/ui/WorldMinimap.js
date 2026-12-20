@@ -1,5 +1,6 @@
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from './MapProjection.js';
 import {VALLEY_PATHS} from '../render/three/ValleyPaths.js';
+import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
 import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
 import {curtainPlan} from '../render/three/VillageCurtain.js';
 import {VILLAGE_GARDENS} from '../world/VillageGardens.js';
@@ -82,6 +83,8 @@ function surface(ctx,map,game,view){
     }
     for(const {points,width} of VILLAGE_STREET_PATHS)m.path(points.map(([x,z])=>[x*U,z*U]),'#a58a66',Math.max(1,2*width*U*scale));
     m.oval(.48*U,-.19*U,3.56*U,1.71*U,0,'#9e8462');
+    m.oval(westSquare.x*U,westSquare.z*U,westSquare.rx*U,westSquare.rz*U,0,'#9e8462');
+    m.oval(WEST_FOUNTAIN.x*U,WEST_FOUNTAIN.z*U,WEST_FOUNTAIN.r*U,WEST_FOUNTAIN.r*U,0,'#69a3a2','#d3bba4');
     for(const o of VILLAGE_GARDENS)m.box(metric(o.x0,o.z0,o.x1,o.z1),'#4c6348','#95856d',.75);
     // Exact closed wall runs, with the real east and south openings.
     const f=curtainPlan(game);

@@ -18,7 +18,7 @@ test('vila combina caminhos, construções e luzes em apenas três malhas estát
     assert.ok(mesh.userData.ownGeometry&&mesh.userData.ownMaterial);
     mesh.geometry.dispose();mesh.material.dispose();
   }
-  assert.ok(triangles<25000);
+  assert.ok(triangles<35000);
 });
 
 test('calçamento alcança os dois portões sem levar construções para fora da base',()=>{

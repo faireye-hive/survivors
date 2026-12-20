@@ -13,7 +13,7 @@ test('ruas, portões, canteiros de cultivo e escotilha mantêm as cotas originai
     ...Object.values(VILLAGE_PLOTS).map(p=>[p.x/50,p.y/50])]){
     assert.equal(villageElevation(x,z),baseVillageElevation(x,z),[x,z]);
   }
-  assert.equal(VILLAGE_GARDENS.length,2);
+  assert.equal(VILLAGE_GARDENS.length,5);
   for(const [x,z] of [[-6.30,-5.12],[2.37,-5.13]])
     assert.equal(VILLAGE_GARDENS.filter(g=>gardenDistance(g,x,z)<0).length,1);
   for(const g of VILLAGE_GARDENS){
@@ -50,7 +50,7 @@ test('a relva elevada tem altura física no ponto em que o jogador pisa',()=>{
   assert.equal(scene.children.length,3);
   for(const m of scene.children){
     assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
-    assert.ok(m.geometry.attributes.position.count/3<8000);
+    assert.ok(m.geometry.attributes.position.count/3<10300);
     assert.ok(m.userData.ownGeometry&&m.userData.ownMaterial);
   }
   for(const g of VILLAGE_GARDENS){

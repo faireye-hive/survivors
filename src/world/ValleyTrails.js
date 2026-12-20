@@ -2,12 +2,12 @@
 // water/obstacle collision, and the render meshes.
 const freeze=arr=>Object.freeze(arr.map(Object.freeze));
 export const TRAIL_ROUTES=Object.freeze({
-  west:freeze([[1.5,25.9],[-3,26.9],[-11,26.8],[-15.62,22.0],[-18.84,13.0],[-18.15,8.6],[-17.65,3.0],[-19.8,1.5],[-23.7,2.55],[-28.8,4.6],[-32.7,6.7],[-34.6,7.6],[-34.45,12.6],[-34.45,16.5],[-38.1,18.6],[-41,17],[-41,14.6]]),
+  west:freeze([[1.5,25.9],[-3,26.9],[-11,26.8],[-15.62,22.0],[-18.84,13.0],[-21.8,9.25],[-23.28,7.78],[-23.75,5.17],[-23.7,2.55],[-28.8,4.6],[-32.7,6.7],[-34.6,7.6],[-34.45,12.6],[-34.45,16.5],[-38.1,18.6],[-41,17],[-41,14.6]]),
   east:freeze([[11.1,0],[16.5,-.7],[21.4,-.6],[26,0],[31,0],[33.7,0],[35.5,-5.8],[37.5,-9.1],[40.6,-9.5],[44.9,-8.3],[48,-10.3],[48,-14.4]]),
   southeast:freeze([[1.5,25.9],[5.2,26.7],[10.9,27.1],[14.5,24.2],[16.7,27.0],[18.1,32.7],[22.5,35.65],[26.2,34.65],[29.8,34],[33,34],[35.6,35.2],[39.8,37.2],[43.48,39.7],[43.4,43.25],[42.23,45.8],[41,46],[41,42.6]])
 });
 export const TRAIL_FEATURES=freeze([
-  {id:'fallen-oak', kind:'log', x:-20.6,z:4.6,rx:2.75,rz:.42,angle:-.27},
+  {id:'fallen-oak', kind:'log', x:-27.40,z:8.20,rx:2.75,rz:.42,angle:-.27},
   {id:'moss-boulder',kind:'rock',x:-29.2,z:8.5,rx:1.38,rz:.91,angle:.22},
   {id:'aqueduct-stone',kind:'rubble',x:40.2,z:-5.8,rx:2.05,rz:1.26,angle:-.37},
   {id:'cliff-ward',kind:'rock',x:23.65,z:28.5,rx:1.65,rz:1.1,angle:.3},
@@ -47,6 +47,12 @@ export function trailRawHeight(x,z){
     if(d>=1)continue;
     const t=1-d;
     result=Math.max(result,h*t*t*(3-2*t));
+  }
+  // Blend out the old trail hill where its shoulder formerly entered the city.
+  if(x< -12&&z<10&&z> -9){
+    const inner=Math.min(x+23.5,9.25-z,z+9);
+    const t=Math.max(0,Math.min(1,inner/1.55));
+    result*=1-t*t*(3-2*t);
   }
   return result;
 }

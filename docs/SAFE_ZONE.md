@@ -51,9 +51,10 @@ ataques. Não há backend nem sincronização entre dispositivos.
 
 ## Perímetro e arte
 
-O Santuário começa com 1.375 × 775 unidades (27,5 × 15,5 m), cerca de 38%
-a mais. O terreno extra fica a oeste e ao norte, com um pátio público
-ligado à praça. A compra do Prado amplia a borda leste em 335 unidades; a do
+O Santuário começa com 1.625 × 775 unidades (32,5 × 15,5 m). O bairro
+a oeste acrescenta 5 m de largura, com três casas decorativas, uma fonte
+e ruas de pedra ligadas ao pátio. A casa original e a oficina continuam
+com interiores próprios. A compra do Prado amplia a borda leste em 335 unidades; a do
 Mirante amplia a borda norte em 220 unidades. Paredes, portões, colisões e
 proteção usam os mesmos limites. A leste, a passagem para a próxima região
 acompanha a expansão sem ficar presa dentro do terreno.
