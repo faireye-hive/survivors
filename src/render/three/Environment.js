@@ -1,11 +1,13 @@
+import {addTrailCutMask} from './assets/TrailCuts.js';
+import {trailRawHeight} from '../../world/ValleyTrails.js';
+import {villageElevation} from '../../world/VillageElevation.js';
 import {occupiesValleyScenery} from '../../world/Valley.js';
 import * as T from 'three';
 import {geometry,material,part,group,humanoid,compileModel} from './Models.js';
 import {hash2} from '../../core/math.js';
 import {SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../../storage/Campaign.js';
-import {villageElevation} from '../../world/VillageElevation.js';
 import {GrassCover} from './Grass.js';
-import {VOLCANO,volcanicDistance} from '../../world/Volcano.js';
+import {VOLCANO,volcanicDistance,surfaceElevation} from '../../world/Volcano.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {inFarmland} from '../../world/Farmland.js';
 import {Forest,treeAtTile} from './Forest.js';
@@ -70,6 +72,7 @@ function makeGround(parent){
   map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;
   map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
   const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:1,metalness:0});
+  addTrailCutMask(mat,false);
   const floor=new T.Mesh(geo,mat);floor.receiveShadow=true;parent.add(floor);
   return floor;
 }
@@ -92,14 +95,18 @@ export class Terrain{
     const forts=game.campaign.fortresses.length,region=game.campaign.region;
     const bounds=game.villageActive?villageFootprint(game):null;
     const key=px+':'+py+':'+region+':'+forts+':'+(bounds?bounds.right+':'+bounds.top:'');if(key===this.center)return;this.center=key;
-    for(const child of this.root.children)if(child.isInstancedMesh)child.userData.ground=bounds?villageElevation:null;
+    for(const child of this.root.children)if(child.isInstancedMesh)child.userData.ground=bounds?surfaceElevation:null;
     const spacing=FORTRESS_BOUNDS.spacing/UNIT,lastFort=(forts-1)*spacing;
     const colorAttr=this.floor.geometry.getAttribute('color'),uvAttr=this.floor.geometry.getAttribute('uv');
+    const positions=this.floor.geometry.getAttribute('position');
+    this.floor.material.userData.valleyActive=Boolean(bounds);
+    if(this.floor.material.userData.valleyEnabled)this.floor.material.userData.valleyEnabled.value=bounds?1:0;
     this.floor.position.set(px*TILE,0,py*TILE);
     for(let dz=0;dz<GRID;dz++)for(let dx=0;dx<GRID;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,i=dz*GRID+dx;
       const cell=game.world.tileAt(tx,ty),x=tx*TILE,z=ty*TILE;
       this.cells[i]=cell;
+      positions.setY(i,(bounds?trailRawHeight(x,z):0)-.035);
       instanceColor.copy(LAND[cell.kind]||LAND.meadow);
       const mottling=.91+cell.noise*.11+.07*Math.sin(tx*.56+ty*.31);
       instanceColor.multiplyScalar(mottling);
@@ -108,9 +115,10 @@ export class Terrain{
       colorAttr.setXYZ(i,instanceColor.r,instanceColor.g,instanceColor.b);
       uvAttr.setXY(i,x/3.5,z/3.5);
     }
-    colorAttr.needsUpdate=uvAttr.needsUpdate=true;
-    this.forest.begin(px*TILE,py*TILE,bounds?villageElevation:undefined);
-    this.grass.begin(px*TILE,py*TILE,bounds?villageElevation:undefined);
+    colorAttr.needsUpdate=uvAttr.needsUpdate=positions.needsUpdate=true;
+    this.floor.geometry.computeVertexNormals();this.floor.geometry.computeBoundingSphere();
+    this.forest.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
+    this.grass.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
     if(bounds)this.forest.village();
     let r=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){

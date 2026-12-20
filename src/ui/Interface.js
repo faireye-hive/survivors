@@ -1,3 +1,4 @@
+import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
 import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
@@ -378,6 +379,16 @@ export class Interface {
       if(Math.hypot(dx,dy)>.15){
         ctx.fillStyle='#ffb679';ctx.beginPath();ctx.moveTo(q.x,q.y-5.5);ctx.lineTo(q.x+4.4,q.y);
         ctx.lineTo(q.x,q.y+5.5);ctx.lineTo(q.x-4.4,q.y);ctx.closePath();ctx.fill();
+      }
+    }
+    if(game.villageActive&&!game.interior){
+      for(const hazard of [...TRAIL_WATERS,...TRAIL_PITS]){
+        const x=(hazard.x*50-p.x)/r,y=(hazard.z*50-p.y)/r;
+        if(Math.hypot(x,y)>.98)continue;
+        const q=toScreen({x,y}),pool=hazard.kind==='pool';
+        ctx.beginPath();ctx.ellipse(q.x,q.y,Math.max(1,hazard.rx*25*w/r),Math.max(1,hazard.rz*25*h/r),hazard.angle,0,Math.PI*2);
+        ctx.fillStyle=pool?'#61b4a6aa':'#1c2023';ctx.strokeStyle=pool?'#92d4c2':'#bb8a68';ctx.lineWidth=1;
+        ctx.fill();ctx.stroke();
       }
     }
     if(game.villageActive&&!game.interior)for(const site of Object.values(VALLEY_SITES)){

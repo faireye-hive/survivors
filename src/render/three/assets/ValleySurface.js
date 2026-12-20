@@ -1,3 +1,7 @@
+import {TRAIL_ROUTES,TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
+import {surfaceElevation} from '../../../world/Volcano.js';
+import {createTrailLandmarks} from './TrailLandmarks.js';
+import {createTrailCuts} from './TrailCuts.js';
 import * as T from 'three';
 import {riverX,VALLEY_SITES,VALLEY_UNIT} from '../../../world/Valley.js';
 
@@ -6,7 +10,7 @@ import {riverX,VALLEY_SITES,VALLEY_UNIT} from '../../../world/Valley.js';
 const pal={
   mortar:0xa9997c, ash:0x797965, stone:0xaaa28b, light:0xd4c7a5, dark:0x5c6050,
   moss:0x647447, brick:0xad8465, copper:0xb89047, earth:0xa47755, soil:0xb79368,
-  slate:0x555752, fern:0x708a58, blue:0x72aec5, crater:0xc6a67e,
+  slate:0x555752, fern:0x708a58, blue:0x72aec5, crater:0xc6a67e, marker:0xb25c48,
 };
 const landmark=id=>[VALLEY_SITES[id].x/VALLEY_UNIT,VALLEY_SITES[id].y/VALLEY_UNIT];
 const docks=[0,34];
@@ -28,12 +32,13 @@ export function createValleySurface(){
   const mat=()=>masonry[Math.floor(rand()*masonry.length)];
   const footprint=(x,z,width,depth,style='earth')=>box(style,x,.014,z,width,.018,depth);
   const own=m=>{m.userData.ownGeometry=m.userData.ownMaterial=true;return m;};
-  function ribbon(samples,width,layer,shader,alongX=false){
+  function ribbon(samples,width,layer,shader,alongX=false,drape=false){
     const pos=[],uv=[],idx=[];
     samples.forEach(([x,z],i)=>{
       const a=samples[Math.max(i-1,0)],b=samples[Math.min(i+1,samples.length-1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
       for(const side of [-1,1]){
-        pos.push(x+side*(alongX?1:dz/len)*width,layer,z-side*(alongX?0:dx/len)*width);
+        const u=x+side*(alongX?1:dz/len)*width,v=z-side*(alongX?0:dx/len)*width;
+        pos.push(u,layer+(drape?surfaceElevation(u,v):0),v);
         uv.push((side+1)/2,i/(samples.length-1));
       }
       if(i>0){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}
@@ -44,21 +49,25 @@ export function createValleySurface(){
     const mesh=own(new T.Mesh(geo,shader));root.add(mesh);
     return mesh;
   }
-  function trail(coords,width){
-    const curve=new T.CatmullRomCurve3(coords.map(([x,z])=>new T.Vector3(x,0,z)));
-    const samples=curve.getPoints(42).map(v=>[v.x,v.z]);
-    ribbon(samples,width,.024,new T.MeshBasicMaterial({color:'#baa177',side:T.DoubleSide}));
+  function trail(coords,width,color){
+    // Arc samples follow each authored bend and drape over the rolling ground.
+    const curve=new T.CatmullRomCurve3(coords.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
+    const samples=curve.getSpacedPoints(Math.ceil(curve.getLength()*4)).map(v=>[v.x,v.z]);
+    ribbon(samples,width,.01,new T.MeshLambertMaterial({color,side:T.DoubleSide}),false,true);
     for(let i=0;i<2;i++){
-      const offset=i===0?-1:1;
-      for(let j=0;j<36;j++){
-        const [x,z]=samples[Math.floor(rand()*samples.length)];
-        box(rand()<.5?'soil':'crater',x+offset*width*(.84+rand()*.24),.026,z,.06+rand()*.14,.01,.07+rand()*.31,rand()*3);
+      const sign=i===0?-1:1;
+      for(let j=0;j<62;j++){
+        const k=Math.max(1,Math.min(samples.length-2,Math.floor(rand()*samples.length)));
+        const [x,z]=samples[k],a=samples[k-1],b=samples[k+1];
+        const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+        const offset=sign*width*(.84+rand()*.46),px=x+dz/len*offset,pz=z-dx/len*offset;
+        box(rand()<.5?'soil':'crater',px,surfaceElevation(px,pz)+.022,pz,.07+rand()*.16,.012,.10+rand()*.32,rand()*3);
       }
     }
   }
-  trail([[11.1,0],[18.5,-.6],[25.3,0],[31,0],[33.4,0],[35.1,-4.1],[39.9,-7.0],[46.8,-10.1],[48,-12.6],[48,-15]],.84);
-  trail([[26.8,34.2],[29.8,34],[33,34],[37.25,34],[40.8,45.2],[41,42]],.66);
-  trail([[-34.6,7.6],[-35.9,10.4],[-38.5,14.8],[-41,17],[-41,14]],.70);
+  trail(TRAIL_ROUTES.west,.88,'#9e8d63');
+  trail(TRAIL_ROUTES.east,1.08,'#ab9273');
+  trail(TRAIL_ROUTES.southeast,.79,'#bf946a');
   const samples=Array.from({length:130},(_,i)=>{const z=-45+105*i/129;return [riverX(z),z];});
   // Water uses a single strip, always y ~= 0 to share the playable crossing level.
   // At bridges and at the ford nothing protrudes through the walking path.
@@ -246,6 +255,20 @@ export function createValleySurface(){
     rubble(x,z,7.2,23,'earth');
     lamp(x-1.79,z+1.20);lamp(x+1.79,z+1.20);
   }
+  // Worn guide posts mark the safer side of each bend without blocking it.
+  for(const [x,z,color,yaw] of [
+    [-15.1,9.1,'fern',.76],[-22.9,1.1,'fern',.08],[-32.65,5.36,'fern',.39],
+    [21.7,1.0,'blue',0],[26.7,-1.38,'blue',.11],[39.17,-10.65,'blue',-.19],
+    [16.39,29.32,'marker',1.35],[19.30,35.55,'marker',.35],
+    [38.6,36.0,'marker',.26],[44.65,41.42,'marker',1.38]
+  ]){
+    const h=surfaceElevation(x,z);
+    box('dark',x,h+.63,z,.13,1.26,.15,yaw);
+    const q=.17,dx=Math.cos(yaw)*q,dz=-Math.sin(yaw)*q;
+    box(color,x+dx,h+1.15,z+dz,.52,.21,.075,yaw,-.08);
+    box('light',x+dx,h+1.15,z+dz,.11,.06,.092,yaw,-.08);
+    stone('moss',x,h+.08,z,.29,.18,.31,yaw);
+  }
   const geometries={box:()=>new T.BoxGeometry(1,1,1),
     rock:()=>new T.DodecahedronGeometry(.59,0),tube:()=>new T.CylinderGeometry(.46,.5,1,7),
     bell:()=>new T.LatheGeometry([[.45,-.46],[.46,-.41],[.36,-.31],[.29,-.1],[.23,.25],[.12,.38],[.05,.40]].map(([r,y])=>new T.Vector2(r,y)),12)};
@@ -261,5 +284,9 @@ export function createValleySurface(){
     mesh.receiveShadow=true;
     root.add(mesh);
   }
+  const cuts=createTrailCuts();
+  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation));
+  const flow=root.userData.update;
+  root.userData.update=(time,reduced)=>{flow?.(time,reduced);cuts.userData.update?.(time,reduced);};
   return root;
 }

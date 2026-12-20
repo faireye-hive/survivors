@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Scene,Matrix4,Vector3 } from 'three';
 import { Terrain } from '../src/render/three/Environment.js';
 import { treeAtTile,VILLAGE_TREES } from '../src/render/three/Forest.js';
-import { villageElevation } from '../src/world/VillageElevation.js';
+import { surfaceElevation } from '../src/world/Volcano.js';
 import { villagePathCoverage } from '../src/render/three/VillageScenery.js';
 import { World } from '../src/world/World.js';
 
@@ -41,7 +41,7 @@ test('forest choices are deterministic and keep village doors and paths free of 
     assert.equal(mesh.castShadow,type==='near');
     for(let j=0;j<mesh.count;j++){
       mesh.getMatrixAt(j,m);at.setFromMatrixPosition(m);
-      assert.ok(Math.abs(at.y-villageElevation(at.x,at.z))<.001);
+      assert.ok(Math.abs(at.y-surfaceElevation(at.x,at.z))<.001);
       assert.ok(villagePathCoverage(at.x,at.z)<.16);
     }
   }

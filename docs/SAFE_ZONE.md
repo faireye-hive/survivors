@@ -218,3 +218,19 @@ destino indicado; não é preciso abrir todas as passagens para chegar a
 uma ruína. Os atalhos descobertos persistem no navegador, em um registro
 separado da campanha e da fazenda. O rio de superfície tem ponte e vau
 com colisão; não há mecânica de nado.
+
+#### Trilhas do Vale
+
+Os três destinos agora têm caminhos diferentes também na superfície:
+
+- **Bosque do Lago → Abadia:** relevo arredondado, tronco caído, lagoa
+  cercada por pedras e a trilha que passa pela saída oeste do esgoto.
+- **Margens do Aqueduto → Cidade Afundada:** ponte, remanso junto ao rio
+  e uma subida irregular entre as pedras caídas do aqueduto.
+- **Trilha das Fendas → Estelas:** siga da fazenda pela encosta até o vau
+  do sudeste. Do outro lado, o caminho contorna as fendas do desfiladeiro.
+
+As rotas preservam as entradas anteriores. A água, o entulho e as bordas
+das fendas bloqueiam o movimento, mas não causam morte instantânea: siga
+a trilha para contornar. As lagoas e fendas aparecem no minimapa quando
+estão ao alcance.

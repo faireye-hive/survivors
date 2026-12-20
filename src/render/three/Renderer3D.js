@@ -198,7 +198,7 @@ export class Renderer3D{
       this.camera.lookAt(px,py+.2,pz);
     }
     if(game.villageActive){
-      if(!this.valleySurface&&(Math.abs(px)>19||Math.abs(pz)>28)){
+      if(!this.valleySurface&&(Math.abs(px)>11||Math.abs(pz)>18)){
         this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
       }
       if(this.valleySurface){

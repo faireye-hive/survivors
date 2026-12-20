@@ -1,3 +1,4 @@
+import {trailBlocked,trailNear,trailName} from './ValleyTrails.js';
 import {ABANDONED_ID,CAVE_ID} from './Cave.js';
 
 export const VALLEY_UNIT=50;
@@ -102,6 +103,7 @@ const facadeWalls=Object.freeze({
 });
 const valleyWalkable=(x,y,r)=>{
   const m=r/50,z=y/50;
+  if(trailBlocked(x/50,z,m))return false;
   if(inValleyWater(x/50,z,m)&&Math.abs(z)>1.6-m&&Math.abs(z-34)>1.7-m)return false;
   for(const {id,x:sx,y:sy} of Object.values(VALLEY_SITES)){
     const lx=(x-sx)/50,lz=(y-sy)/50;
@@ -116,12 +118,12 @@ export function moveAtValleySurface(p,next,radius){
   const byRiver=right>=1300&&left<=1800;
   const byRuins=Object.values(VALLEY_SITES).some(site=>
     Math.abs(next.x-site.x)<430&&Math.abs(next.y-site.y)<430);
-  if(!byRiver&&!byRuins)return next;
+  if(!byRiver&&!byRuins&&!trailNear(next.x/50,next.y/50,1))return next;
   return sweep(p,next.x,next.y,valleyWalkable,radius);
 }
-export const occupiesValleyScenery=(x,z)=>inValleyWater(x,z,1.6)||
+export const occupiesValleyScenery=(x,z)=>inValleyWater(x,z,1.6)||trailBlocked(x,z,.72)||
   Object.values(VALLEY_SITES).some(s=>Math.hypot(x-s.x/50,z-s.y/50)<10.5);
 export function valleyArea(p){
   const site=Object.values(VALLEY_SITES).find(s=>Math.hypot(p.x-s.x,p.y-s.y)<420);
-  return site?.name;
+  return site?.name??trailName(p.x/50,p.y/50);
 }

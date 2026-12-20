@@ -1,3 +1,4 @@
+import {addTrailCutMask} from './assets/TrailCuts.js';
 import * as T from 'three';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
@@ -100,7 +101,7 @@ function createSurface(){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new T.Float32BufferAttribute(col,3));
   g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
-  const mesh=mark(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0})));
+  const mesh=mark(new T.Mesh(g,addTrailCutMask(new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}))));
   mesh.name='Chão do Santuário · relevo';mesh.receiveShadow=true;mesh.castShadow=false;return mesh;
 }
 function occupied(x,z){

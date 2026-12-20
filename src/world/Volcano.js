@@ -1,3 +1,4 @@
+import {trailElevation} from './ValleyTrails.js';
 import {villageElevation} from './VillageElevation.js';
 
 export const VOLCANO_UNIT=50;
@@ -64,7 +65,7 @@ export function volcanoHeight(x,z){
   return volcanoRock(x,z);
 }
 export function surfaceElevation(x,z){
-  return Math.max(villageElevation(x,z),volcanoHeight(x,z));
+  return Math.max(villageElevation(x,z),volcanoHeight(x,z),trailElevation(x,z));
 }
 export function volcanoWalkable(x,z){
   const r=volcanicDistance(x,z);
