@@ -534,3 +534,20 @@ kbd {
   #hud.survivor-hud .hud-secondary b { padding-left: 0; }
   #menu .hero-preview-stage > span { inset: 6px 6px auto auto; padding: 3px 4px; background: #141a2acc; border-radius: 4px; font-size: .51rem; }
 }
+
+#app .farm-menu-entry {
+  display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+  margin-top:10px;padding:10px 14px;border-color:#77937d;color:#def1d6;
+  background:linear-gradient(115deg,#24372f,#1b282b);
+}
+#app .farm-menu-entry > span:nth-child(2) { flex:1;display:grid;gap:3px }
+#app .farm-menu-entry strong { font-size:14px;letter-spacing:.02em }
+#app .farm-menu-entry small { font-size:11px;color:#b7c9bd;letter-spacing:normal }
+#app .farm-menu-entry:hover { background:#304a3b }
+#app .farm-base-entry {
+  margin-top:4px;padding:5px 9px;min-height:30px;width:max-content;pointer-events:auto;
+  border:1px solid #89ae91;border-radius:6px;background:#23382e;color:#e5f4df;
+  font:700 11px/1.2 system-ui,sans-serif;
+}
+#app .farm-base-entry[hidden] { display:none }
+@media (pointer:coarse) { #app .farm-base-entry { min-height:44px } }

@@ -48,7 +48,37 @@ export function getCampaign(){
   try{return normalize(JSON.parse(globalThis.localStorage?.getItem(KEY)||'null')||fresh());}
   catch{return fresh();}
 }
-function save(c){try{globalThis.localStorage?.setItem(KEY,JSON.stringify(c));}catch{}return c;}
+function readRawCampaign(storage){
+  const value=storage?.getItem(KEY);
+  if(value===null||value===undefined)return null;
+  const raw=JSON.parse(value);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Save inválido');
+  return raw;
+}
+function save(c){
+  try{
+    const storage=globalThis.localStorage;
+    let raw=null;try{raw=readRawCampaign(storage);}catch{}
+    // Combate usa um snapshot em memória. Só o domínio da fazenda grava seus dados.
+    const {farm:ignored,...base}=c;
+    if(raw&&Object.hasOwn(raw,'farm'))base.farm=raw.farm;
+    storage?.setItem(KEY,JSON.stringify(base));
+  }catch{}
+  return c;
+}
+export function readFarmState(){
+  try{return readRawCampaign(globalThis.localStorage)?.farm??null;}
+  catch{return null;}
+}
+export function writeFarmState(farm){
+  try{
+    const storage=globalThis.localStorage;if(!storage)return false;
+    const raw=readRawCampaign(storage);
+    if(Number.isInteger(raw?.farm?.version)&&raw.farm.version>1)return false;
+    storage.setItem(KEY,JSON.stringify({...(raw??fresh()),farm}));
+    return true;
+  }catch{return false;}
+}
 export function gatherMaterials(wood=0,stone=0){
   const c=getCampaign();c.wood=Math.min(999999,c.wood+wood);c.stone=Math.min(999999,c.stone+stone);return save(c);
 }
@@ -84,14 +114,14 @@ export function idleProduction(fortresses,elapsedMs){
   return {wood:ticks*wood,stone:ticks*stone,ticks};
 }
 /** Apply one active-game raid. Walls absorb damage; towers and guards defeat attackers. */
-export function resolveFortRaid(fort,region=0,elapsed=0){
+export function resolveFortRaid(fort,region=0,elapsed=0,bonusDefense=0){
   const next={...fort,buildings:{...(fort?.buildings||{})},workers:[...(fort?.workers||[])]};
   next.maxIntegrity=Math.max(1,Number(next.maxIntegrity)||100);
   next.integrity=Math.max(0,Math.min(next.maxIntegrity,Number.isFinite(Number(next.integrity))?Number(next.integrity):next.maxIntegrity));
   const towers=next.buildings.tower||0,walls=next.buildings.wall||0;
   const guards=next.workers.filter(w=>w.role==='guard').length;
   const threat=28+Math.max(0,region)*10+Math.floor(Math.max(0,elapsed)/90)*4;
-  const defense=towers*20+guards*14;
+  const defense=towers*20+guards*14+bonusDefense;
   const damage=Math.max(0,threat-defense-walls*12);
   if(next.integrity<=0)return {fort:next,raid:{result:'breached',damage:0,threat,defense}};
   next.integrity=Math.max(0,next.integrity-damage);
@@ -102,7 +132,8 @@ export function resolveFortRaid(fort,region=0,elapsed=0){
 export function raidFortress(region,elapsed=0){
   const c=getCampaign(),fort=c.fortresses[region];
   if(!fort)return {ok:false,state:c,raid:null};
-  const result=resolveFortRaid(fort,region,elapsed);
+  const farmTower=region===0&&Array.isArray(c.farm?.upgrades)&&c.farm.upgrades.includes('tower');
+  const result=resolveFortRaid(fort,region,elapsed,farmTower?8:0);
   c.fortresses[region]=result.fort;save(c);
   return {ok:true,state:c,raid:result.raid};
 }

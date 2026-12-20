@@ -16,6 +16,27 @@ RPG de sobrevivência e exploração para navegador, **3D em WebGL com Three.js*
 - A área interna de cada base bloqueia monstros, investidas, projéteis inimigos e esporos. A entrada continua livre para o herói.
 - Torres e sentinelas enfrentam incursões; muralhas reduzem danos. Repare uma fortaleza violada no núcleo da base.
 
+## Zona Segura
+
+Abra **Zona Segura** no menu principal ou pelo botão que aparece dentro de uma
+fortaleza durante a expedição. No segundo caso, a expedição congela enquanto o
+painel estiver aberto e retoma ao sair. O painel funciona mesmo sem WebGL2.
+
+1. Escolha trigo ou cenoura e plante em um dos quatro canteiros.
+2. Colha quando estiver maduro. Venda por unidade ou entregue encomendas.
+3. Com as moedas da vila, compre irrigação, contrate um ajudante ou amplie o
+   terreno. O Prado fértil rende mais; o Mirante dá mais força na defesa.
+4. Instale a torre e adquira um terreno para liberar desafios voluntários. A
+   torre também reforça o Santuário durante as incursões da expedição.
+
+A fazenda fica salva no navegador junto da campanha. Cultivos amadurecem com
+o jogo fechado; o ajudante colhe o que já foi plantado, sem replantar nem
+cobrar salário recorrente. Não existe ataque offline. Nas defesas voluntárias,
+perder não apaga recursos ou construções. Os três desafios desta versão são
+resolvidos pelo painel, sem ondas jogáveis no cenário 3D.
+
+Consulte [Zona Segura: regras e roteiro](docs/SAFE_ZONE.md) para próximos passos.
+
 ## Conteúdo e encontros
 
 - **Limo, Morcego, Esqueleto, Espectro e Guardião da Névoa** são inimigos existentes.

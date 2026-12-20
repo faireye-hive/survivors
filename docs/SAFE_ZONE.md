@@ -1,0 +1,48 @@
+# Zona Segura — primeira versão
+
+A Zona Segura complementa a expedição; não é uma nova partida e não troca o
+perfil de combate. Por enquanto há uma fazenda persistente no Santuário,
+acessível pelo menu ou dentro das fortalezas. Plantio e administração usam
+um painel próprio, inclusive quando o navegador não consegue iniciar o 3D.
+
+## Ciclo jogável
+
+- Quatro canteiros livres. Trigo: 18 s, duas unidades a quatro moedas cada.
+  Cenoura: 32 s, duas unidades a sete moedas cada. Sementes são gratuitas.
+- Duas encomendas repetíveis consomem quatro unidades da cultura correspondente
+  e pagam mais por unidade que a venda avulsa.
+- Irrigação: 35 moedas; encurta os novos plantios em 35%. Ajudante: 55 moedas;
+  recolhe cada cultura pronta uma vez, sem plantar de novo.
+- Prado fértil: 70 moedas; rende uma unidade extra por colheita. Mirante:
+  110 moedas; melhora a cobertura. Os dois terrenos também recebem plantio.
+- Torre sentinela: 65 moedas. Com pelo menos um lote novo, permite resolver
+  três desafios crescentes no painel. O jogador inicia cada desafio; uma
+  defesa insuficiente não consome recursos. No Santuário, a torre também soma
+  oito pontos de defesa à resolução de incursões da expedição (não adiciona
+  um modelo 3D nem projéteis).
+- Moedas da vila e ouro de combate são separados. Uma primeira venda de trigo
+  pode acontecer cerca de 18 segundos após o plantio, sem depender de combate.
+
+## Estado e integração
+
+`src/storage/Farm.js` aplica as regras e prepara os dados exibidos. O estado
+versionado da fazenda fica em `farm` no save existente da campanha. A
+fazenda preserva os dados da campanha; o combate não substitui o estado
+persistente da fazenda por um snapshot antigo. Compras e recompensas só são
+confirmadas se o navegador aceitar a gravação. O modo offline calcula
+maturidade de cultivos por prazo; não faz simulação por minuto nem agenda
+ataques. Não há backend nem sincronização entre dispositivos.
+
+## O que acrescentar depois
+
+1. **Produção e logística:** moinho (trigo → farinha → pão), estoques por
+   edifício e ajudantes com atribuições distintas. Testar escolha entre
+   venda imediata e produto processado, não apenas margem maior.
+2. **Expedição e pesquisa:** recuperar plantas e projetos em ruínas; oferecer
+   caminho sem combate para as melhorias básicas por encomendas.
+3. **Mapa jogável:** representar lotes e torres no 3D, mostrar rotas e alcance
+   e transformar as defesas voluntárias em ondas presenciais. Manter a
+   retirada sem perda da fazenda e nunca executar ataques offline.
+4. **Longa duração:** setores com solo, água e acesso diferentes, contratos
+   rotativos e cadeias de produção que mudam as escolhas. Não adicionar
+   crescimento ilimitado de atributos por porcentagem.

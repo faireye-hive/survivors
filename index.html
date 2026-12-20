@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./src/styles.css">
   <link rel="stylesheet" href="./src/hud.css">
   <link rel="stylesheet" href="./src/visual-ui.css">
+  <link rel="stylesheet" href="./src/ui/safe-zone.css">
   <!-- static-three:start -->
   <script type="importmap">
     {
@@ -118,7 +119,7 @@
         </div>
       </div>
       <div class="world-resources panel" aria-label="Recursos carregados">
-        <span class="base-overview"><b id="base-name">Bosque do Santuário</b><small id="base-status">Fortaleza íntegra · pronta para defender</small><small id="base-goal">Preparando a próxima fronteira…</small></span>
+        <span class="base-overview"><b id="base-name">Bosque do Santuário</b><small id="base-status">Fortaleza íntegra · pronta para defender</small><small id="base-goal">Preparando a próxima fronteira…</small><button id="world-safe-zone" type="button" class="farm-base-entry" aria-haspopup="dialog" hidden>Zona Segura</button></span>
         <div class="world-materials">
           <span class="material-gold"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span class="ui-sr-only">Ouro:</span> <b id="world-gold">0</b></span>
           <span class="material-wood"><svg class="ui-icon" aria-hidden="true"><use href="#ui-wood"/></svg><span class="ui-sr-only">Madeira:</span> <b id="world-wood">0</b></span>
@@ -177,6 +178,9 @@
           <div class="class-readout-stats"><span><b id="class-readout-hp">140</b> PV</span><span><b id="class-readout-armor">2</b> ARM</span><span><b id="class-readout-speed">205</b> MOV</span></div>
         </div>
         <button type="button" id="start-button" class="primary-button">Iniciar expedição <span aria-hidden="true">→</span></button>
+        <button type="button" id="open-safe-zone" class="ghost-button farm-menu-entry" aria-haspopup="dialog">
+          <span aria-hidden="true">❧</span><span><strong>Zona Segura</strong><small>Plante, negocie e expanda a fortaleza</small></span><span aria-hidden="true">↗</span>
+        </button>
         <div class="menu-reserve">
           <button type="button" id="open-shop" class="ghost-button shop-open-button"><span aria-hidden="true">✦</span> MELHORIAS PERMANENTES</button>
           <div class="menu-wallet"><svg class="ui-icon" aria-hidden="true"><use href="#ui-coin"/></svg><span>Ouro</span><strong id="menu-gold">0</strong></div>

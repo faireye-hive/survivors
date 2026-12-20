@@ -46,7 +46,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -68,7 +68,7 @@ export class Game {
     this.input.reset();this.ui.showMenu();this.render();
   }
   togglePause(){
-    if(this.state!=='playing'||this.pauseReason==='level')return;
+    if(this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
     this.paused=!this.paused;this.pauseReason=this.paused?'manual':null;
     this.input.reset();this.ui.showPause(this.paused);
     this.lastTick=performance.now();
@@ -260,6 +260,10 @@ export class Game {
     if(this.state!=='playing')return;
     const dt=Math.min(.05,Math.max(0,(now-this.lastTick)/1000));
     this.lastTick=now;this.frameDt=dt;
+    if(this.safeZoneOpen){
+      this.raf=requestAnimationFrame(this.frame);
+      return;
+    }
     if(!this.paused)this.step(dt);
     if(this.state==='playing'){
       this.render();this.raf=requestAnimationFrame(this.frame);
