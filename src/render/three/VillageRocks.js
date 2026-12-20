@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
+import {VILLAGE_TREES} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 
 const TAU=Math.PI*2;
@@ -39,8 +40,8 @@ const base=[
   record('boulder',-4.55,10.25,.72,.64,.59,-.21),
   record('boulder',5.87,10.89,1.26,.56,.83,.16),
   record('boulder',6.98,11.12,.68,.59,.60,-.34),
-  record('boulder',19.24,5.4,1.15,.78,.91,.62),
-  record('boulder',20.24,5.72,.76,.58,.62,-.43),
+  record('boulder',19.63,7.34,1.15,.78,.91,.62),
+  record('boulder',20.84,7.73,.76,.58,.62,-.43),
   record('boulder',17.05,-8.65,1.23,.68,.87,-.54),
   record('boulder',18.7,-8.72,.90,.67,.73,.25),
   record('boulder',-8.95,-8.55,1.10,.63,.95,-.31),
@@ -52,7 +53,7 @@ const base=[
   record('scree',2.99,8.96,.35,.23,.23,.54)
 ];
 const reserve=(x,z)=>{
-  if(villagePathCoverage(x,z)>.16)return true;
+  if(villagePathCoverage(x,z)>.16||VILLAGE_TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.54))return true;
   if(Object.values(VILLAGE_PLOTS).some(p=>Math.abs(x-p.x/50)<(p.width??2.75)/2+.16&&Math.abs(z-p.y/50)<(p.depth??1.62)/2+.16))return true;
   if(Object.values(VILLAGE_SITES).some(p=>Math.hypot(x-p.x/50,z-p.y/50)<.88))return true;
   // Leave clearance for both the starting curtain wall and its two extensions.
