@@ -7,7 +7,8 @@ import {GrassCover} from './Grass.js';
 import {Forest,treeAtTile} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
-import {VILLAGE_SITES,EAST_GATE,SOUTH_GATE,villageFootprint,villageGateX} from '../../world/Village.js';
+import {createVillageCurtain} from './VillageCurtain.js';
+import {VILLAGE_SITES,villageFootprint,villageGateX} from '../../world/Village.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
@@ -353,45 +354,8 @@ export function createFortress(index,fort,label,village=false){
 }
 export function createVillagePerimeter(game){
   const root=group();root.name='Santuário · muralha e portões';
-  const f=villageFootprint(game),l=f.left/UNIT,r=f.right/UNIT,n=f.top/UNIT,b=f.bottom/UNIT;
-  const tones=['#91887d','#ab9c8e','#a19387','#b6aa99','#8e827a','#9d9087'];
-  const run=(x1,z1,x2,z2)=>{
-    const length=Math.hypot(x2-x1,z2-z1);
-    if(length<.12)return;
-    const g=group(root,[(x1+x2)/2,0,(z1+z2)/2]);g.rotation.y=Math.atan2(z1-z2,x2-x1);
-    const n=Math.ceil(length/.74),w=length/n;
-    const lift=u=>villageElevation(g.position.x+u*Math.cos(g.rotation.y),g.position.z-u*Math.sin(g.rotation.y));
-    for(let i=0;i<n;i++){
-      const u=-length/2+(i+.5)*w,h=lift(u),low=Math.min(h,lift(u-w/2),lift(u+w/2));
-      const base=1.10+h-low;
-      part(g,'box','#756d62',[u,low+base/2-.048,0],[w+.05,base,.48]);
-      part(g,'box','#b6a894',[u,1.061+h,0],[w+.055,.15,.69]);
-      if(i%2===0)part(g,'box',tones[(i+3)%tones.length],[u,1.24+h,0],[w*.64,.28,.61]);
-    }
-    for(let row=0;row<3;row++)for(let i=0;i<n+(row%2);i++){
-      const a=Math.max(-length/2,-length/2+(i-(row%2)*.5)*w),b=Math.min(length/2,-length/2+(i+1-(row%2)*.5)*w);
-      if(b-a<.04)continue;
-      const u=(a+b)/2,y=.18+row*.315+lift(u),t=tones[(i*7+row*3+Math.round(x1+z1)*13+1000)%tones.length];
-      part(g,'box',t,[u,y,0],[b-a-.027,.285,.56+(i%3)*.023]);
-    }
-  };
-  const door=(x,z,rotation)=>{
-    const g=group(root,[x,villageElevation(x,z),z]);g.rotation.y=rotation;g.name='Portão da vila · passagem livre';
-    for(const side of [-1,1]){
-      const sx=side*1.22;
-      part(g,'box','#91877e',[sx,1.04,0],[.8,2.08,.85]);
-      part(g,'box','#c0b3a2',[sx,2.15,0],[.97,.22,1.02]);
-      const door=group(g,[sx-side*.22,0,.39]);door.rotation.y=side*.27;
-      for(let i=0;i<4;i++)part(door,'box',i%2?'#8c6240':'#775139',[0,.83,i*.19],[.115,1.6,.2]);
-      for(const y of [.49,1.23])part(door,'box','#584138',[-.07,y,.28],[.1,.12,.92]);
-      part(g,'box','#52453a',[sx,1.39,.52],[.23,.3,.19]);
-      part(g,'box','#ffd288',[sx,1.39,.64],[.15,.19,.06],true);
-    }
-  };
-  run(l,n,r,n);run(l,n,l,b);
-  const s=SOUTH_GATE.at/UNIT,h=SOUTH_GATE.half/UNIT,e=EAST_GATE.half/UNIT;
-  run(l,b,s-h,b);run(s+h,b,r,b);door(s,b,0);
-  run(r,n,r,-e);run(r,e,r,b);door(r,0,Math.PI/2);
+  const f=villageFootprint(game),r=f.right/UNIT,n=f.top/UNIT;
+  root.add(createVillageCurtain(game));
   const owned=game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned);
   const tower=octagonalTower(root,r-.95,-2.55,owned?2:1);
   tower.position.y=villageElevation(r-.95,-2.55);

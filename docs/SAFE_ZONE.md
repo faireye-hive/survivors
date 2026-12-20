@@ -95,3 +95,12 @@ na borda usam lâminas curvas e cores diferentes, no lugar de cones.
 Os tufos acompanham o relevo, ficam fora dos caminhos e propriedades e
 usam malhas simplificadas de longe. A brisa é apenas visual e respeita a
 preferência do navegador por reduzir movimento.
+
+## Muralha do Santuário
+
+A escala usa o Guerreiro de aproximadamente 2,22 unidades de render como
+referência. A parede chega a 1,74 até o coroamento, a 2,14 nos merlões e
+a 2,70 nos pilares dos portões. A base tem 0,72 de espessura e afina para
+0,55 no corpo. Pedras assentadas em fiadas e pilares facetados dão relevo
+às faces e esquinas. Os portões de madeira ficam recolhidos para as
+laterais, com a passagem lógica e o traçado da área protegida preservados.
