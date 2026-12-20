@@ -2,7 +2,7 @@ import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
 import {VALLEY_SITES,VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
-import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
+import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance,volcanoTrail} from '../world/Volcano.js';
 import {inFarmland} from "../world/Farmland.js";
 import {CAVE_NAMES} from '../world/Cave.js';
 import {SEWER_ID} from '../world/Sewer.js';
@@ -374,6 +374,16 @@ export class Interface {
     }
     if(game.villageActive&&!game.interior){
       const climbing=onVolcanicTrail(game,p),goal=climbing?VOLCANO:VOLCANO_ENTRANCE;
+      if(volcanicDistance(p.x/VOLCANO_UNIT,p.y/VOLCANO_UNIT)<VOLCANO.mantle+1.5*r/VOLCANO_UNIT){
+        ctx.beginPath();
+        for(let i=0;i<=48;i++){
+          const {x,z}=volcanoTrail(i/48);
+          const q=toScreen({x:(x*VOLCANO_UNIT-p.x)/r,y:(z*VOLCANO_UNIT-p.y)/r});
+          if(i===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);
+        }
+        ctx.strokeStyle='#30211d';ctx.lineWidth=3.7;ctx.stroke();
+        ctx.strokeStyle='#d1a575';ctx.lineWidth=1.65;ctx.stroke();
+      }
       const dx=(goal.x*VOLCANO_UNIT-p.x)/r,dy=(goal.z*VOLCANO_UNIT-p.y)/r,k=Math.max(1,Math.abs(dx)/.82,Math.abs(dy)/.82);
       const q=toScreen({x:dx/k,y:dy/k});
       if(Math.hypot(dx,dy)>.15){
