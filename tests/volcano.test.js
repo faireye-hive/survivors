@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {VOLCANO as V,VOLCANO_UNIT,volcanoTrail,moveOnVolcano,volcanoHeight,volcanoWalkable,
-  surfaceElevation,onVolcanicTrail,crossesVolcano,keepEnemyOffVolcano,trailDistance} from '../src/world/Volcano.js';
+  surfaceElevation,VOLCANO_ROAD_LENGTH,onVolcanicTrail,crossesVolcano,keepEnemyOffVolcano,trailDistance} from '../src/world/Volcano.js';
 import {createVolcanoScenery} from '../src/render/three/VolcanoScenery.js';
 
 const pos=({x,z})=>({x:x*VOLCANO_UNIT,y:z*VOLCANO_UNIT});
-const angle=V.trailStart+V.trailTurn;
+const angle=V.bridgeAngle;
 const radial=r=>({x:V.x+r*Math.cos(angle),z:V.z+r*Math.sin(angle)});
 test('dá para subir a trilha serpenteante inteira e cruzar a ponte sem degraus grandes',()=>{
   let at=pos(volcanoTrail(0)),last=0,length=0;
@@ -25,6 +25,32 @@ test('dá para subir a trilha serpenteante inteira e cruzar a ponte sem degraus 
   assert.ok(Math.hypot(at.x-V.x*50,at.y-V.z*50)<1e-6);
   assert.equal(volcanoHeight(V.x,V.z),V.deck);
   assert.ok(V.deck>V.lava+3);
+});
+
+test('estrada sobe sem degraus, tem curvas abertas e termina alinhada à ponte',()=>{
+  const length=VOLCANO_ROAD_LENGTH,steps=Math.ceil(length/.25),ds=length/steps;
+  const from=volcanoTrail(0),grade=({x,z})=>surfaceElevation(x,z);
+  let last=from,heading=null;
+  assert.ok(grade(from)<.025);
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,point=volcanoTrail(t),dx=point.x-last.x,dz=point.z-last.z;
+    const angle=Math.atan2(dz,dx),rise=grade(point)-grade(last);
+    if(heading!==null){
+      const turn=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));
+      assert.ok(Math.abs(turn)<.05,[i,turn]); // radius > 5 m; no angular corner
+    }
+    assert.ok(rise>=-.002&&rise/ds<.17,[i,rise/ds]);
+    for(const side of [-1,1]){
+      const edge=volcanoTrail(t,side*1.8);
+      assert.ok(volcanoWalkable(edge.x,edge.z),[i,side]);
+      assert.ok(Math.abs(grade(edge)-grade(point))<.035,[i,side]);
+    }
+    heading=angle;last=point;
+  }
+  const bridgeHeading=V.bridgeAngle+Math.PI;
+  const align=Math.atan2(Math.sin(heading-bridgeHeading),Math.cos(heading-bridgeHeading));
+  assert.ok(Math.abs(align)<.027);
+  assert.ok(Math.abs(grade(last)-V.deck)<.02);
 });
 
 test('a lava e a encosta fora da trilha não podem ser cortadas pelo jogador',()=>{

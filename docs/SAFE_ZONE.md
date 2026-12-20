@@ -171,11 +171,11 @@ limite físico: use a ponte, não há natação. **V** mostra o terreno por cima
 O maciço fica a noroeste do Santuário, no mapa da superfície. A saída do
 esgoto para o **Bosque Oeste** deixa você mais perto da subida. Siga o losango
 laranja no minimapa até o começo da trilha de cinzas, marcada por balizas.
-A trilha dá quase uma volta inteira na montanha e chega ao anel do cume, com
-mais de 18 m de diferença até o chão externo. A ponte de correntes nasce na
-borda e leva ao feixe luminoso da plataforma central. A lava e as encostas
-íngremes são intransponíveis nesta versão, sem dano ou queda. A trilha
-vulcânica segue protegida das criaturas da superfície.
+A estrada de cinzas sobe a encosta com curvas abertas e piso nivelado na
+largura. A subida vence mais de 18 m e fica plana na chegada, já de frente
+para a ponte de correntes. A ponte leva ao feixe luminoso da plataforma central.
+A lava e as encostas continuam intransponíveis. A trilha vulcânica fica
+protegida das criaturas da superfície.
 
 ### Templos do Firmamento
 
