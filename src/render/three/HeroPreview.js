@@ -19,7 +19,7 @@ export class HeroPreview{
     const ring=part(platform,'ring','#adcbab',[0,0,0],[.78,.78,.78],true);ring.rotation.x=-Math.PI/2;
     this.setForm('guardian');
     this.animate=now=>{
-      this.raf=requestAnimationFrame(this.animate);if(this.canvas.closest('[hidden]')||document.hidden)return;
+      this.raf=requestAnimationFrame(this.animate);if(this.suspended||this.canvas.closest('[hidden]')||document.hidden)return;
       const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
       if(w!==this.width||h!==this.height)this.frameCamera(w,h);
       this.startedAt??=now;

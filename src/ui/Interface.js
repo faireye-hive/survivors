@@ -6,6 +6,7 @@ import {renderShopGrid} from './MetaShop.js';
 import {createUpgradeIcon} from './UpgradeIcons.js';
 import { hudStats, minimapMarkers, MINIMAP_RADIUS } from './HudData.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
+import {insideFortress} from '../world/FortressBounds.js';
 import {HeroPreview} from '../render/three/HeroPreview.js';
 
 export class Interface {
@@ -22,7 +23,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact',
+      'world-interact','world-safe-zone',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -394,6 +395,7 @@ export class Interface {
     this.el['time-label'].textContent=formatTime(s.elapsed);
     this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
     if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
+    this.el['world-safe-zone'].hidden=game.state!=='playing'||game.paused||!insideFortress(game,game.player);
     const supplies=campaignSummary(game.campaign||getCampaign()),wallet=getProfile();
     this.el['world-gold'].textContent=wallet.gold.toLocaleString('pt-BR');
     this.el['world-wood'].textContent=supplies.wood.toLocaleString('pt-BR');
