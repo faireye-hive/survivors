@@ -135,7 +135,7 @@ export class Game {
     this.interior.hintUntil=8;
     this.gaze={yaw:0,pitch:-.06};
     this.input.reset();this.syncLook();
-    this.nearbyInteraction=null;
+    this.updateRoomTarget();
     this.ui.closeInfo?.();this.ui.update(this,true);
     return true;
   }
