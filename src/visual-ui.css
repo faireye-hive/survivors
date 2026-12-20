@@ -356,6 +356,8 @@ kbd {
 #hud.survivor-hud .minimap-title { color: var(--ui-teal); background: #27233a; }
 #hud.survivor-hud .minimap-foot { color: #ffd3c5; padding-inline: 8px; }
 #hud.survivor-hud .minimap-foot span { color: var(--ui-amber); }
+#hud.survivor-hud .minimap-foot .map-neutral { color: #a5d9a0; }
+#hud.survivor-hud .minimap-foot .map-hostile { color: #ef9294; }
 #hud.survivor-hud .xp-bar { background: #131f2c; border-color: #4c7a82; }
 #hud.survivor-hud #xp-fill { background: linear-gradient(180deg,#95f4df,#41c6bb 63%,#298e9c); box-shadow: 0 0 5px #65ded1b0; }
 #hud.survivor-hud .hud-day { border-color: #907552aa; background: #3a2d42; color: var(--ui-amber); }

@@ -57,11 +57,11 @@ Mirante amplia a borda norte em 220 unidades. Paredes, portões, colisões e
 proteção usam os mesmos limites. A leste, a passagem para a próxima região
 acompanha a expansão sem ficar presa dentro do terreno.
 
-Trilhas logo do lado de fora não avançam a ameaça: os errantes aparecem
-fora do enquadramento, cruzam a borda do bosque e saem aos poucos. Há no
-máximo três errantes e seis criaturas comuns por perímetro. Mais longe, o
-ritmo e a progressão de combate continuam os da expedição. A vila não
-precisa do combate para plantar, colher, vender ou expandir.
+As trilhas do Vale têm territórios fixos: criaturas neutras ficam perto
+do abrigo; as agressivas detectam o jogador apenas de perto e desistem ao
+sair do território ou alcançar uma zona protegida. Muralhas e fazenda
+continuam bloqueando criaturas e projéteis. Não há ondas em torno do jogador;
+fazenda, comércio e expansão seguem independentes do combate.
 
 ## Chão do Santuário
 
@@ -174,8 +174,8 @@ laranja no minimapa até o começo da trilha de cinzas, marcada por balizas.
 A trilha dá quase uma volta inteira na montanha e chega ao anel do cume, com
 mais de 18 m de diferença até o chão externo. A ponte de correntes nasce na
 borda e leva ao feixe luminoso da plataforma central. A lava e as encostas
-íngremes são intransponíveis nesta versão, sem dano ou queda. Não há ondas na
-trilha vulcânica; fora dela o modo sobrevivência continua normalmente.
+íngremes são intransponíveis nesta versão, sem dano ou queda. A trilha
+vulcânica segue protegida das criaturas da superfície.
 
 ### Templos do Firmamento
 

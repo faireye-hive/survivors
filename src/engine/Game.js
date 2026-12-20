@@ -1,3 +1,4 @@
+import {ADVENTURE} from '../data/territories.js';
 import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
@@ -44,6 +45,7 @@ export class Game {
   reset(classId){
     const hero=CLASSES[classId]||CLASSES.guardian;
     this.lastClass=hero.id;this.world=new World(173);
+    this.mode=ADVENTURE;this.defeatedTerritories=new Set();this.territoryRespawns=new Map();
     collectIdleProduction();
     const bonuses=permanentBonuses(getProfile());
     const hp=hero.hp+bonuses.maxHp;

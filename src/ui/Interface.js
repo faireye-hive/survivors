@@ -328,20 +328,20 @@ export class Interface {
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
       add('p','Roda do mouse: aproximar ou afastar a câmera 3D.');
-      add('p','As habilidades atacam automaticamente quando estão prontas. Não há botão de ataque.');
+      add('p','As armas só atacam automaticamente quando uma criatura agressiva entra em combate. As neutras não atacam nem são alvejadas.');
       add('p','Pegue os cristais de experiência. Ao subir de nível, escolha uma melhoria.');
-      add('p','A partir de 01:00 surgem Esporões que criam áreas tóxicas no chão: saia dos círculos antes de eles ativarem.');
+      add('p','Limos, morcegos e esporões ficam perto de seus abrigos. Esqueletos, aranhas e espectros podem atacar de perto, mas voltam ao território quando você se afasta.');
       add('p','Cada monstro derrotado rende ouro na hora. Alguns deixam madeira ou pedra; explore bosques para cortar madeira e ruínas para minerar pedra.');
       add('p','Caminhe até um canteiro dentro da fortaleza e aperte E para entregar materiais. As obras avançam enquanto a expedição está ativa, mesmo quando você está explorando longe da base.');
       add('p','Lenhadores e mineradores produzem recursos offline, até 24 horas por retorno. Torres, muralhas e sentinelas defendem a fortaleza contra incursões enquanto o jogo está aberto.');
       add('p','A fortaleza pode sofrer danos se as defesas forem insuficientes. Volte ao núcleo da base e aperte E para reparar por 5 madeira e 5 pedra; uma base violada deixa de produzir.');
       add('p','A passagem para a próxima região fica no portão ao lado da fortaleza. Reforce as defesas, reúna os recursos pedidos e aperte E no portão para pagar e avançar.');
-      add('p','Aranhas avançam em zigue-zague. Derrote inimigos de elite dourados para coletar relíquias que aumentam seu dano.');
-      add('p','A ameaça cresce com o tempo e com o nível do herói. Nível 5, 15, 25: miniboss gigante. Nível 10, 20, 30: chefe principal com projéteis circulares e vida no topo.');
+      add('p','Aranhas avançam em zigue-zague. Chefes e minibosses deixam relíquias que aumentam seu dano.');
+      add('p','Não há ondas por tempo. Os chefes esperam em seus covis: o Caçador na Pedreira do Norte a partir do nível 5 e o Soberano além da Cidade Afundada a partir do nível 10.');
       add('p','Os chefes anunciam suas investidas e ataques de área; sobreviva, derrote-os e ganhe XP e ouro bônus.');
       add('p','Na evolução, escolha pelo ícone e pelo ganho curto em destaque. Cada arma e atributo possui símbolo próprio.');
       add('p','O ouro dos monstros é guardado imediatamente, mesmo se você for derrotado. Ao fim de cada expedição também há uma recompensa adicional.');
-      add('p','Esc ou P: pausar. O minimapa exibe inimigos próximos e a sua posição.');
+      add('p','Esc ou P: pausar. No minimapa, verde indica criaturas neutras, vermelho indica criaturas agressivas e o losango marca você.');
     }
   }
   renderMinimap(game){
@@ -405,7 +405,7 @@ export class Interface {
     }
     for(const m of markers.enemies){
       const q=toScreen(m);
-      ctx.fillStyle=m.boss?'#ffe0a2':m.miniBoss?'#85e2d9':'#ef777a';
+      ctx.fillStyle=m.neutral?'#a5d9a0':m.boss?'#ffe0a2':m.miniBoss?'#85e2d9':'#ef777a';
       ctx.beginPath();ctx.arc(q.x,q.y,m.boss?4.1:m.miniBoss?3.2:2,0,Math.PI*2);ctx.fill();
       if(m.boss){ctx.strokeStyle='#ffcc87';ctx.stroke();}
     }
@@ -491,7 +491,7 @@ export class Interface {
       bonusGold:game.bonusGold||0
     }).toLocaleString('pt-BR');
     this.el['kills-label'].textContent=game.kills;
-    const mainBoss=game.enemies.find(e=>e.boss&&e.hp>0);
+    const mainBoss=!room&&game.enemies.find(e=>e.boss&&e.hp>0&&(!e.territory||e.territory.state==='chase'));
     this.el['boss-health'].hidden=!mainBoss;
     if(mainBoss){
       const hp=Math.max(0,Math.ceil(mainBoss.hp));

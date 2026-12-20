@@ -1,15 +1,15 @@
 # ✧ Crônicas do Éter — Fronteiras
 
-RPG de cultivo, exploração e sobrevivência para navegador, **3D em WebGL com Three.js**. Explore biomas, enfrente criaturas, reúna madeira e pedra, construa fortalezas automatizadas e expanda a fronteira. A ameaça aumenta com o tempo e o nível, mas a expedição não termina por um cronômetro fixo. O mundo, os personagens e os edifícios usam modelos 3D procedurais, iluminação e sombras reais. Requer navegador com WebGL2 e aceleração gráfica.
+RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.js**. Explore biomas, enfrente criaturas, reúna madeira e pedra, construa fortalezas automatizadas e expanda a fronteira. As criaturas têm territórios no mapa, e não há ondas disparadas pelo relógio. O mundo, os personagens e os edifícios usam modelos 3D procedurais, iluminação e sombras reais. Requer navegador com WebGL2 e aceleração gráfica.
 
 ## Jogar
 
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — magia guiada.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para se mover; joystick no celular. Os ataques são **automáticos**.
+- WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**.
 - Colete XP e escolha melhorias ao subir de nível. `Esc` ou `P` pausa o jogo.
-- As expedições não têm duração fixa; minibosses aparecem nos níveis 5, 15, 25… e chefes principais nos níveis 10, 20, 30…
+- As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
 - Colete recursos em exploração, construa e melhore edifícios e contrate trabalhadores para automatizar produção e defesa.
 - Prepare um canteiro com `E`, fique na área para entregar madeira e pedra e veja fundação, paredes e cobertura aparecerem em etapas; trabalhadores contratados também carregam o estoque até obras ativas.
 - Lenhadores e mineradores continuam produzindo por até 24 horas offline. Construções e incursões só avançam enquanto o jogo está aberto.
@@ -25,10 +25,9 @@ semente para alternar entre trigo e cenoura. As fases de crescimento e a
 irrigação aparecem no chão. Os terrenos comprados movem a muralha e o limite
 seguro; o Prado rende mais e o Mirante ganha uma torre de vigia.
 
-Na vila não há perseguição, projéteis ou ondas automáticas. As trilhas próximas
-têm patrulhas ocasionais; a ameaça normal da expedição aumenta ao se afastar.
-Há até três errantes e seis criaturas comuns por perímetro, incluindo
-perseguidores. Use os portões ao sul e a leste para atravessar a muralha.
+Na vila não há perseguição nem projéteis inimigos. As criaturas das trilhas
+continuam do lado de fora. Use os portões ao sul e a leste para atravessar
+a muralha.
 
 O painel **Zona Segura** continua disponível no menu e dentro das fortalezas.
 Ao abri-lo durante a partida, o mundo pausa e retoma ao sair. O painel
@@ -49,21 +48,18 @@ resolvidos pelo painel, sem ondas jogáveis no cenário 3D.
 
 Consulte [Zona Segura: regras e roteiro](docs/SAFE_ZONE.md) para próximos passos.
 
-## Conteúdo e encontros
+## Criaturas e territórios
 
-- **Limo, Morcego, Esqueleto, Espectro e Guardião da Névoa** são inimigos existentes.
-- **Esporão da Floresta** surge a partir de 1:00. Ele coloca círculos de esporos no chão: há um aviso visual antes de causarem dano, permitindo escapar.
-- **Aranha da Ruína** surge depois de 1:50. Aproxima-se rapidamente em zigue-zague.
-- **Florescimento Sombrio (1:15)**, **Teias das Ruínas (3:15)** e **Eclipse de Éter (5:20)** são três ondas especiais com avisos na tela.
-- **Inimigos de elite** aparecem nessas ondas. Eles têm mais vida e garantem uma **Relíquia**, que restaura 15 PV e aumenta permanentemente o dano em 7% durante a partida. Os bônus acumulam.
-- Os eventos de horda por tempo continuam; os chefes principais agora são acionados por **níveis**, não por minutos.
-- O mapa infinito inclui santuário, prados, bosque, ruínas e regiões corrompidas.
+- **Neutras:** limos, morcegos e esporões se movem perto de casa. Não perseguem, não causam dano de contato e não são alvos das armas automáticas.
+- **Agressivas:** esqueletos, aranhas e espectros reagem de perto. Perdem o interesse se você se afasta, se um obstáculo separa vocês ou se entra numa zona segura; voltam ao próprio território.
+- O Vale e as primeiras fronteiras têm abrigos fixos. Criaturas comuns derrotadas só voltam depois de dois minutos e quando você está a pelo menos 22 m do abrigo. O tempo sozinho não aumenta o número de monstros.
+- O minimapa distingue criaturas neutras (verde) de hostis (vermelho). Durante uma perseguição a HUD indica **Em combate**.
 
 ## Arte e animações
 
 Um único personagem humanoide articulado assume três formas: Guerreiro, Arcanista e Andarilho. Corpo, pivôs e animações são compartilhados; equipamento, traje e habilidades definem a forma escolhida. O menu exibe uma prévia 3D animada e o retrato da HUD usa a mesma aparência.
 
-Cada espécie de monstro tem modelo próprio. Árvores, pedras, cristais, fortalezas, canteiros, trabalhadores, portais, drops, projéteis e perigos são renderizados no mesmo espaço 3D. As bases combinam muralhas modulares com ameias, portão em arco aberto, torres octogonais, abrigo, depósito e oficina com telhados modelados por geometria procedural. A câmera em perspectiva acompanha o herói; a roda do mouse ajusta a distância. Superfícies rígidas são agrupadas por articulação e o terreno usa instâncias para reduzir o custo das hordas.
+Cada espécie de monstro tem modelo próprio. Árvores, pedras, cristais, fortalezas, canteiros, trabalhadores, portais, drops, projéteis e perigos são renderizados no mesmo espaço 3D. As bases combinam muralhas modulares com ameias, portão em arco aberto, torres octogonais, abrigo, depósito e oficina com telhados modelados por geometria procedural. A câmera em perspectiva acompanha o herói; a roda do mouse ajusta a distância. Superfícies rígidas são agrupadas por articulação e o terreno usa instâncias para reduzir o custo do cenário.
 
 Os dados antigos de poses 2D permanecem preservados como referência; a partida usa as animações do modelo 3D. Ouro, campanha e melhorias continuam nos mesmos saves locais.
 
@@ -117,18 +113,6 @@ da biblioteca fica junto dos módulos gerados.
 
 Consulte `docs/ARCHITECTURE.md` para detalhes técnicos.
 
-## Equilíbrio mais desafiador
-
-A ameaça da exploração avança em **quatro fases** conforme o tempo da expedição:
-- **0:00 — Calmaria:** grupos de um inimigo, com criaturas mais rápidas que na versão anterior.
-- **1:15 — Invasão:** grupos de dois inimigos, além dos encontros especiais já previstos.
-- **3:30 — Cerco:** grupos de três, monstros mais resistentes e mais próximos do jogador.
-- **6:00 — Caos:** grupos de quatro, surgimentos mais frequentes e pressão contínua.
-
-A velocidade e o dano dos inimigos crescem gradualmente com o relógio. A **vida dos monstros comuns** depende apenas do nível do herói, com ganho acumulativo de 5% por nível.
-Os chefes podem realizar uma **investida**, precedida por um círculo dourado
-de aviso por 0,7 segundo: afaste-se da trajetória para desviar.
-
 ## Escolha visual de melhorias
 
 As seis melhorias de atributo e as quatro armas agora têm **10 ícones SVG
@@ -139,8 +123,7 @@ A tela de evolução destaca o efeito com uma etiqueta curta e cor própria:
 No celular, a descrição longa fica oculta visualmente, mas permanece
 acessível por leitor de tela.
 
-Os valores das melhorias e das armas continuam os mesmos; a dificuldade
-aumentou principalmente pela pressão crescente das hordas.
+Os valores das melhorias e das armas continuam os mesmos.
 
 ## Ouro e progresso entre partidas (roguelite)
 
@@ -172,21 +155,11 @@ Dados de recordes antigos são preservados. Isso é ouro **somente do jogo**:
 não existe compra com dinheiro real, conta de servidor nem sincronização
 entre dispositivos. Limpar os dados do site também apaga o progresso.
 
-### Pressão de hordas maior
+## Combates de chefe
 
-As quatro fases por tempo lançam **2, 3, 4 e 5** inimigos por
-grupo como quantidade **inicial**, respectivamente (0:00, 1:15, 3:30, 6:00).
-**Cada nível do herói acrescenta mais um monstro a cada grupo**:
-no primeiro estágio, são 2 no nível 1, 6 no nível 5, 11 no nível 10 e
-21 no nível 20. O grupo chega até **24 monstros**; o limite de 170
-inimigos simultâneos continua protegendo o desempenho no mobile.
-O intervalo entre grupos também diminui progressivamente, e monstros
-são distribuídos em círculo ao redor do jogador.
-
-## Combates de chefe por nível
-
-O relógio ainda controla as ondas normais, mas a dificuldade dos monstros
-também cresce conforme o **nível do herói**, além do tempo sobrevivido.
+O Caçador espera na pedreira ao norte e o Soberano além da Cidade Afundada.
+Cada covil tem um chefe por vez. Vencer o atual e voltar depois libera a
+variante seguinte, caso você já tenha atingido o nível exigido.
 
 - **Níveis 5, 15, 25, 35…:** um miniboss gigante de uma espécie comum,
   com mais vida e XP, investida rápida avisada e **ouro extra** pela derrota.
@@ -195,8 +168,7 @@ também cresce conforme o **nível do herói**, além do tempo sobrevivido.
   salva; abaixo de 50% de vida lança mais projéteis por vez.
 - O chefe principal exibe **barra de vida com nome, nível e PV no topo**
   da tela. Minibosses têm barra de PV sobre o monstro mesmo sem dano.
-- Não há duplicação de miniboss no nível 10: todo múltiplo de dez
-  dispara somente o chefe principal.
+- Múltiplos de dez liberam variantes do Soberano; o Caçador tem sua própria progressão.
 - A recompensa de ouro dos chefes derrotados é incluída no ouro da
   tentativa e **creditada uma vez ao final da partida**; cristais de XP e
   relíquias também são derrubados ao morrer.

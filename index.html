@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#131321">
-  <meta name="description" content="Crônicas do Éter — exploração e sobrevivência em um mundo 3D procedural, com fortalezas, monstros e um herói que assume três formas.">
+  <meta name="description" content="Crônicas do Éter — aventura e exploração em um mundo 3D procedural, com fortalezas, monstros e um herói que assume três formas.">
   <title>Crônicas do Éter • Fronteiras</title>
   <link rel="stylesheet" href="./src/styles.css">
   <link rel="stylesheet" href="./src/hud.css">
@@ -78,10 +78,10 @@
         </div>
         <div class="hud-timer panel">
           <span class="timer-ornament" aria-hidden="true">❧</span>
-          <span class="micro-heading">⌛ TEMPO SOB AMEAÇA</span>
+          <span class="micro-heading">⌛ TEMPO DE EXPLORAÇÃO</span>
           <strong id="time-label">00:00</strong>
           <span class="kill-count"><span aria-hidden="true">✹</span> <span id="kills-label">0</span> inimigos derrotados</span>
-          <span id="threat-label" class="threat-label" data-stage="1">AMEAÇA I · CALMARIA</span>
+          <span id="threat-label" class="threat-label" data-stage="1">EXPLORAÇÃO LIVRE</span>
         </div>
       <div class="hud-actions">
           <button id="camera-toggle" class="icon-button camera-toggle" type="button" aria-pressed="false" aria-label="Trocar câmera (V)" title="Trocar câmera (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-2h6l2 2h4v13H3z"/><circle cx="12" cy="13" r="3.25"/></svg></button>
@@ -113,7 +113,7 @@
       <aside class="hud-minimap panel" id="minimap-panel" aria-label="Minimapa de inimigos próximos">
         <div class="minimap-title">◈ FLORESTA <span>MAPA</span></div>
         <canvas id="minimap" width="196" height="143" aria-label="Posição dos inimigos próximos e do herói"></canvas>
-        <div class="minimap-foot">● INIMIGOS <span>◆ VOCÊ</span></div>
+        <div class="minimap-foot"><span class="map-neutral">● NEUTROS</span> <span class="map-hostile">● HOSTIS</span> <span>◆ VOCÊ</span></div>
       </aside>
       <div class="hud-bottom">
         <div class="hud-experience">

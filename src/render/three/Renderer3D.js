@@ -1,3 +1,4 @@
+import {isAdventure} from '../../data/territories.js';
 import {createValleySurface} from './assets/ValleySurface.js';
 import {valleyArea} from '../../world/Valley.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
@@ -335,8 +336,24 @@ export class Renderer3D{
     drawCombatText(c,game.floatTexts,this.camera,this.width,this.height,UNIT,this.combatEffects?.reducedMotion,game.villageActive?surfaceElevation:flat);
     const banner=game.eventBanner;this.banner.hidden=game.state!=='playing'||!(banner?.remaining>0);
     if(!this.banner.hidden){this.bannerTitle.textContent=banner.title;this.bannerText.textContent=banner.subtitle;}
-    const threat=threatAt(game.elapsed),label=document.getElementById('threat-label');
-    if(label){const safe=insideFortress(game,game.player);label.dataset.stage=safe?'safe':threat.stage;label.textContent=onVolcanicTrail(game,game.player)?VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME':safe?(game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO'):valleyArea(game.player)?.toUpperCase()??(nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`);}
+    const label=document.getElementById('threat-label');
+    if(label){
+      const safe=insideFortress(game,game.player),volcano=onVolcanicTrail(game,game.player);
+      const fighting=isAdventure(game)&&game.enemies.some(e=>e.hp>0&&e.territory?.state==='chase');
+      const area=valleyArea(game.player)?.toUpperCase()??(nearVillageFrontier(game,game.player)?'TRILHAS DO SANTUÁRIO':'EXPLORAÇÃO');
+      let stage,text;
+      if(volcano){stage='safe';text=VOLCANO_NAME.toUpperCase()+' · TRILHA DO CUME';}
+      else if(safe){
+        stage='safe';text=game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'ZONA SEGURA · FAZENDA':'ZONA SEGURA · SANTUÁRIO';
+      }else if(isAdventure(game)){stage=fighting?'4':'safe';text=area+' · '+(fighting?'EM COMBATE':'LIVRE');}
+      else{
+        const threat=threatAt(game.elapsed);
+        stage=String(threat.stage);text=valleyArea(game.player)?.toUpperCase()??(nearVillageFrontier(game,game.player)?
+          'TRILHAS DO SANTUÁRIO · RONDAS':`AMEAÇA ${['I','II','III','IV'][threat.stage-1]} · ${threat.label.toUpperCase()}`);
+      }
+      if(label.dataset.stage!==stage)label.dataset.stage=stage;
+      if(label.textContent!==text)label.textContent=text;
+    }
   }
   destroy(){
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
