@@ -545,7 +545,7 @@ kbd {
 #app .farm-menu-entry small { font-size:11px;color:#b7c9bd;letter-spacing:normal }
 #app .farm-menu-entry:hover { background:#304a3b }
 #app .farm-base-entry {
-  margin-top:4px;padding:5px 9px;min-height:30px;width:max-content;
+  margin-top:4px;padding:5px 9px;min-height:30px;width:max-content;pointer-events:auto;
   border:1px solid #89ae91;border-radius:6px;background:#23382e;color:#e5f4df;
   font:700 11px/1.2 system-ui,sans-serif;
 }
