@@ -183,5 +183,17 @@ Pise na luz no centro da ponte do Vulcão da Brasa. Ela leva ao salão do
 primeiro templo. Saia pelo arco à frente para ver o céu e a trilha de pedras.
 Use **Espaço** ou **Pular** no celular. Aproxime-se da borda, aponte para a
 próxima pedra e mantenha a direção enquanto estiver no ar. Uma queda no vazio
-encerra a partida; o progresso permanente continua salvo. No segundo templo,
-o cristal central abre a passagem de volta para o vulcão com **E** ou toque.
+encerra a partida; o progresso permanente continua salvo.
+
+O salão agora liga três **rotas independentes**; não é preciso desbloquear
+uma para tentar a próxima. As placas indicam direção e dificuldade:
+
+| Saída | Destino | Desafio |
+| --- | --- | --- |
+| Norte | I · Selene | Sete pedras largas, com saltos mais curtos |
+| Oeste | II · Nimbo | Oito pedras, mudanças de direção e desníveis |
+| Leste | III · Âmbar | Nove pedras estreitas, vãos longos e subidas mais altas |
+
+No fim da rota, interaja com o cristal para descer na superfície do mundo.
+O cristal de chegada retorna ao salão inicial; o cristal dourado ao sul
+do salão retorna ao vulcão. Cair no percurso continua encerrando a partida.

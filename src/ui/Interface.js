@@ -1,4 +1,5 @@
-import {CELESTIAL_ID,CELESTIAL_NAME} from '../world/Celestial.js';
+import {PLANETS} from '../world/CelestialRoutes.js';
+import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,VOLCANO_ENTRANCE,onVolcanicTrail,volcanicDistance} from '../world/Volcano.js';
 import {inFarmland} from "../world/Farmland.js";
 import {CAVE_NAMES} from '../world/Cave.js';
@@ -439,13 +440,13 @@ export class Interface {
     camera.title=camera.getAttribute('aria-label');
     this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
     const room=game.interior;
-    const celestial=room?.id===CELESTIAL_ID;
+    const celestial=room?.id===CELESTIAL_ID,planet=isPlanet(room?.id);
     const jump=this.el['celestial-jump'];
     jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
-    this.el.hud.dataset.celestial=String(celestial);
+    this.el.hud.dataset.celestial=String(celestial||planet);
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
-    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:DOORS[room.id]?.name??CAVE_NAMES[room.id]):game.villageActive&&game.player.y>350&&inFarmland(game.player.x,game.player.y)?'Fazenda':'Santuário';
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

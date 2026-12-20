@@ -17,7 +17,8 @@ import {SEWER_ID,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
-import {CELESTIAL_ID,celestialStart,nearCelestialExit,stepCelestial} from '../world/Celestial.js';
+import {PLANETS} from '../world/CelestialRoutes.js';
+import {CELESTIAL_ID,celestialStart,celestialGateNear,nearVolcanoReturn,isPlanet,planetStart,nearPlanetReturn,moveOnPlanet,stepCelestial} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
 
@@ -139,6 +140,15 @@ export class Game {
     this.input.reset();this.syncLook();this.audio.play('level');
     this.updateRoomTarget();this.ui.closeInfo?.();this.ui.update(this,true);
   }
+  enterPlanet(id){
+    const room=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||room?.id!==CELESTIAL_ID||!isPlanet(id)||
+      celestialGateNear(room.actor)!==id)return false;
+    this.interior={id,actor:planetStart(),time:0,hintUntil:8,homeGaze:room.outsideGaze};
+    this.gaze={yaw:0,pitch:-.025};
+    this.input.reset();this.syncLook();this.audio.play('level');this.updateRoomTarget();this.ui.update(this,true);
+    return true;
+  }
   queueCelestialJump(){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior?.id!==CELESTIAL_ID)return false;
     this.interior.jumpQueued=true;
@@ -174,6 +184,14 @@ export class Game {
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     const room=this.interior;
+    if(isPlanet(room.id)){
+      if(!nearPlanetReturn(room.actor))return false;
+      this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
+        outsideGaze:room.homeGaze,jumpQueued:false};
+      this.gaze={yaw:0,pitch:-.025};
+      this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+      return true;
+    }
     if(room.parentRoom){
       const atExit=room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
       if(!atExit)return false;
@@ -181,7 +199,7 @@ export class Game {
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
       return true;
     }
-    if(room.id===CELESTIAL_ID&&!nearCelestialExit(room.actor))return false;
+    if(room.id===CELESTIAL_ID&&!nearVolcanoReturn(room.actor))return false;
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
@@ -201,7 +219,11 @@ export class Game {
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
     if(room.id===CELESTIAL_ID){
-      this.nearbyInteraction=nearCelestialExit(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
+      const gate=celestialGateNear(p);
+      this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · Descer em '+PLANETS[gate].name}:
+        nearVolcanoReturn(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
+    }else if(isPlanet(room.id)){
+      this.nearbyInteraction=nearPlanetReturn(p)?{kind:'room-exit',label:'E · Voltar ao templo'}:null;
     }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
       this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
@@ -228,6 +250,8 @@ export class Game {
       if(stepCelestial(p,dt,v,jump)){
         this.player.hp=0;this.finish(false);return;
       }
+    }else if(isPlanet(room.id)){
+      moveOnPlanet(p,dt,v);
     }else{
       const speed=this.player.speed*.82;
       const next=moveInRoom(room,v.x*speed*dt,v.y*speed*dt,this.player.radius);
@@ -421,6 +445,7 @@ export class Game {
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
     if(target.kind==='room-door')return this.enterRoom(target.key);
+    if(target.kind==='planet-gate')return this.enterPlanet(target.key);
     if(target.kind==='room-exit')return this.leaveRoom();
     if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
     if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);

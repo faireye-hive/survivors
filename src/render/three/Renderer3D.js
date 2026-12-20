@@ -71,7 +71,7 @@ export class Renderer3D{
   }
   release(root){
     this.scene.remove(root);disposeEnvironment(root);
-    root.traverse(o=>{if(o.userData.ownMaterial)o.material.dispose();});
+    root.traverse(o=>{if(o.userData.ownTexture)o.material.map?.dispose();if(o.userData.ownMaterial)o.material.dispose();});
   }
   sync(name,items,make,update){
     if(!this.collections.has(name))this.collections.set(name,new Map());
@@ -115,7 +115,7 @@ export class Renderer3D{
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
-    if(setting.celestial)setting.room.userData.update(time,Boolean(this.motionPreference?.matches),{x,z});
+    if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
     let camera=this.camera;
     if(first){
       const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;

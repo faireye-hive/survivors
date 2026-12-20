@@ -1,4 +1,6 @@
-import {CELESTIAL_ID,CELESTIAL_LAYOUT,CELESTIAL_EXIT} from '../../world/Celestial.js';
+import {PLANETS,PLANET_RETURN} from '../../world/CelestialRoutes.js';
+import {createPlanetScenery} from './assets/CelestialPlanets.js';
+import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../../world/Celestial.js';
 import {createCelestialScenery} from './assets/CelestialScenery.js';
 import {CAVE_ID,ABANDONED_ID} from '../../world/Cave.js';
 import {createLakeCave} from './assets/LakeCave.js';
@@ -8,6 +10,29 @@ import {createSewerScene} from './assets/SewerScenery.js';
 import * as T from 'three';
 import { createHouseInterior,HOUSE_OBSTACLES } from './assets/HouseInterior.js';
 import { createWorkshopInterior,WORKSHOP_OBSTACLES } from './assets/WorkshopInterior.js';
+
+function addSkyPortal(room,{x,y=0,z},color){
+  const portal=new T.Group();
+  portal.position.set(x,y+.04,z);
+  const mark=new T.Mesh(new T.TorusGeometry(1.27,.045,8,64),new T.MeshBasicMaterial({color,toneMapped:false}));
+  mark.rotation.x=-Math.PI/2;portal.add(mark);
+  const tip=new T.Mesh(new T.OctahedronGeometry(.29),new T.MeshBasicMaterial({color,toneMapped:false}));
+  tip.position.y=1.5;portal.add(tip);room.add(portal);
+  for(const mesh of [mark,tip])mesh.userData.ownGeometry=mesh.userData.ownMaterial=true;
+}
+function addSkySign(room,x,y,z,title,level,color,yaw){
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=204;
+  const ctx=canvas.getContext('2d');
+  ctx.beginPath();ctx.roundRect(9,9,750,186,21);ctx.fillStyle='#211936';ctx.fill();
+  ctx.strokeStyle=color;ctx.lineWidth=5;ctx.stroke();
+  ctx.textAlign='center';ctx.fillStyle=color;ctx.font='700 77px Georgia';ctx.fillText(title,384,96);
+  ctx.font='700 37px system-ui';ctx.fillText(level==='RETORNO'?level:'ROTA  '+level,384,151);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  const sign=new T.Mesh(new T.PlaneGeometry(4.25,1.13),new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide}));
+  sign.position.set(x,y,z);sign.rotation.y=yaw;
+  sign.userData.ownGeometry=sign.userData.ownMaterial=sign.userData.ownTexture=true;
+  room.add(sign);
+}
 
 const layouts={
   [ABANDONED_ID]:{builder:createAbandonedHouse,obstacles:ABANDONED_HOUSE_OBSTACLES,glow:'#7297c7',where:[1,2,-2.2],abandoned:true},
@@ -19,21 +44,26 @@ export function buildInteriorScene(id){
   if(id===CELESTIAL_ID){
     const scene=new T.Scene();scene.name='Templos do Firmamento';
     scene.background=new T.Color('#151329');
-    const room=createCelestialScenery(CELESTIAL_LAYOUT),cutaway=[];
+    const room=createCelestialScenery(CELESTIAL_MAP),cutaway=[];
     room.traverse(node=>{if(node.userData.hideInOverview)cutaway.push(node);});
     const fill=new T.HemisphereLight('#ecdaff','#575780',2.05);
     const moonlight=new T.DirectionalLight('#ede4ff',2.4);
     moonlight.position.set(-18,31,-40);
     const warm=new T.DirectionalLight('#ffbc81',.75);warm.position.set(21,14,17);
-    const portal=new T.Group();
-    portal.position.set(CELESTIAL_EXIT.x,CELESTIAL_EXIT.y+.04,CELESTIAL_EXIT.z);
-    const mark=new T.Mesh(new T.TorusGeometry(1.27,.045,8,64),new T.MeshBasicMaterial({color:'#d9b7ff',toneMapped:false}));
-    mark.rotation.x=-Math.PI/2;portal.add(mark);
-    const tip=new T.Mesh(new T.OctahedronGeometry(.29),new T.MeshBasicMaterial({color:'#ffedbc',toneMapped:false}));
-    tip.position.y=1.5;portal.add(tip);room.add(portal);
-    for(const mesh of [mark,tip])mesh.userData.ownGeometry=mesh.userData.ownMaterial=true;
+    for(const [id,gate] of Object.entries(CELESTIAL_GATES))addSkyPortal(room,gate,PLANETS[id].tone);
+    addSkyPortal(room,VOLCANO_RETURN,'#ffb36e');
+    for(const p of Object.values(PLANETS)){
+      const {x,z}=p.door;
+      addSkySign(room,x,3.25,z,p.name,p.level,p.tone,x===0?0:x<0?Math.PI/2:-Math.PI/2);
+    }
+    addSkySign(room,0,3.1,10,'Vulcão','RETORNO','#ffb36e',Math.PI);
     scene.add(room,fill,moonlight,warm);
     return {scene,room,cutaway,celestial:true};
+  }
+  if(isPlanet(id)){
+    const setting=createPlanetScenery(id);
+    addSkyPortal(setting.room,PLANET_RETURN,PLANETS[id].tone);
+    return setting;
   }
   if(id===SEWER_ID)return createSewerScene();
   if(id===CAVE_ID)return createLakeCave();

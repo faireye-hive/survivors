@@ -143,6 +143,9 @@ function sky(scene, centerY, far) {
   body(-62, centerY + 39, -104, 8.2, 0xaaa9fb, 0x452569, 2, true);
   body(47, centerY + 28, -145, 4.2, 0x8cdcea, 0x274d76, 1);
   body(-88, centerY + 44, -132, 3.9, 0xe9a478, 0x7c405a, 1);
+  // Each side exit looks toward the matching destination above its shrine.
+  body(-146,centerY+37,2,18,0xb1eff3,0x37579d,2,true);
+  body(148,centerY+44,-3,20,0xf9a25d,0x743e5a,1,true);
   body(30, centerY + 31, 62, 9.2, 0xafd5d8, 0x6f63ae, 2, true);
   return moon;
 }
@@ -226,6 +229,7 @@ export function createCelestialScenery(layout) {
 
   function stepping(p, i) {
     const { x, y, z, width: w, depth: d } = p;
+    const border=p.route==='nimbo'?'pale':p.route==='ambar'?'rose':'gild';
     rim(p, clamp(w * .34, .65, 2.5), i % 2 ? 'sand' : 'quartz');
     b(i % 3 === 1 ? 'quartz' : 'sand', x, y - .055, z, w, .11, d);
     b('dark', x, y - .009, z, w * .74, .022, d * .7);
@@ -233,7 +237,7 @@ export function createCelestialScenery(layout) {
       const an = a * TAU / 4;
       b('starlight', x + Math.sin(an) * w * .26, y + .008, z + Math.cos(an) * d * .26, .043, .024, .17, an + Math.PI / 2);
     }
-    insert('ring', 'gild', x, y + .012, z, Math.min(w, d) * .44, Math.min(w, d) * .44, .12, -Math.PI / 2);
+    insert('ring', border, x, y + .012, z, Math.min(w, d) * .44, Math.min(w, d) * .44, .12, -Math.PI / 2);
   }
 
   function temple(p, i) {
@@ -270,12 +274,28 @@ export function createCelestialScenery(layout) {
     const mainW = (2 * sideX - doorWidth) / 2;
     for (const s of [-1, 1]) {
       const sx = x + s * sideX;
-      b('quartz', sx, y + height * .485, (front + back) / 2, wallDepth, height * .97, back - front);
-      for (const wy of [.49, height * .71, height * .92]) {
-        b(wy < 1 ? 'edge' : 'pearl', sx, y + wy, (front + back) / 2, wallDepth + .19, .35, back - front + .18);
+      if(p.id==='arrival'){
+        const tone=s<0?'pale':'rose';
+        for(const dir of [-1,1]){
+          const sideLength=(back-front)/2-3.65;
+          b('quartz',sx,y+height*.485,z+dir*(3.65+sideLength/2),wallDepth,height*.97,sideLength);
+          b('edge',sx,y+.45,z+dir*(3.65+sideLength/2),wallDepth+.19,.85,sideLength);
+          b('pearl',sx,y+3.65,z+dir*3.72,wallDepth+1.05,7.3,.37);
+        }
+        b('quartz',sx,y+(8+height)/2,z,wallDepth,height-8,7.3);
+        b(tone,sx,y+8,z,wallDepth+1.03,.30,7.85);
+        for(let r=0;r<4;r++){
+          b(tone,x+s*(5.6+r*2.4),y+.019,z,.46,.027,.13);
+        }
+      }else{
+        b('quartz', sx, y + height * .485, (front + back) / 2, wallDepth, height * .97, back - front);
+        for (const wy of [.49, height * .71, height * .92]) {
+          b(wy < 1 ? 'edge' : 'pearl', sx, y + wy, (front + back) / 2, wallDepth + .19, .35, back - front + .18);
+        }
       }
       for (let j = 0; j < 5; j++) {
         const posZ = front + (back - front) * (j + .37) / 5;
+        if(p.id==='arrival'&&Math.abs(posZ-z)<4.7)continue;
         const cx = x + s * (sideX - .91);
         const columnH = height * .72;
         cy('edge', cx, y + .225, posZ, 1.42, .45, .196);
@@ -293,6 +313,12 @@ export function createCelestialScenery(layout) {
       }
     }
     for (const [wallZ, outward] of [[front, -1], [back, 1]]) {
+      if(p.id==='arrival'&&outward===1){
+        b('quartz',x,y+height*.48,wallZ,sideX*2,height*.96,wallDepth);
+        b('edge',x,y+.42,wallZ,sideX*2,.84,wallDepth+.18);
+        b('rose',x,y+height*.54,wallZ-.49,5.9,height*.66,.12);
+        continue;
+      }
       for (const s of [-1, 1]) {
         const wx = x + s * (doorRadius + mainW / 2);
         b('quartz', wx, y + height * .48, wallZ, mainW, height * .96, wallDepth);
@@ -363,9 +389,32 @@ export function createCelestialScenery(layout) {
     insert('spire', 'pearl', x, y + height + 3.19, crownZ, Math.min(w * .26, 5.2), 2, Math.min(d * .29, 5.8), 0, .18, 0, roof);
     insert('gem', i ? 'pale' : 'starlight', x, y + height + 4.32, crownZ, .62, 1.17, .62, 0, .25, 0, roof);
   }
+  function shrine(p){
+    const {x,y,z,width:w,depth:d}=p;
+    const icy=p.route==='nimbo',tone=icy?'pale':'starlight',trim=icy?'lapis':'rose';
+    rim(p,4.6,trim);
+    b('quartz',x,y-.057,z,w,.114,d);
+    b(trim,x,y+.016,z,w*.72,.032,d*.76);
+    for(const az of [-1,1])for(const ax of [-1,1]){
+      const cx=x+ax*(w*.29),cz=z+az*(d*.31),h=icy?8.7:10.1;
+      b('edge',cx,y+.16,cz,1.75,.32,1.75);
+      cy('pearl',cx,y+h/2,cz,.92,h,.17);
+      cy('gild',cx,y+h,cz,1.3,.26,.17);
+      insert(icy?'spire':'gem',tone,cx,y+h+1.1,cz,1.08,2.4,1.08,.0,.21,.0);
+      b(trim,cx,y+h-.34,z,.63,.65,d*.70);
+    }
+    if(!icy){
+      for(const dir of [-1,1]){
+        b('gild',x,y+10.3,z+dir*d*.31,w*.66,.44,.85);
+        b('rose',x,y+10.92,z+dir*d*.31,w*.50,.81,.55);
+      }
+    }
+    insert('ring','gild',x,y+.105,z,6.8,6.8,.20,-Math.PI/2);
+  }
   let index = 0;
   for (const p of layout) {
     if (p.kind === 'temple') temple(p, index++);
+    else if(p.kind==='shrine'){shrine(p);index++;}
     else stepping(p, index++);
   }
 
