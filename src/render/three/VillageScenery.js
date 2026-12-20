@@ -305,16 +305,22 @@ const paths=[
   // Access from inside once the early north wall moves, even without Prado.
   {width:.52,outer:true,points:[[5.66,.13],[6.1,-2.35],[5.92,-4.76],[6.15,-7.18],[7,-9.25]]}
 ];
-function paving(x,z){
+function measurePaving(x,z,urbanOnly=false){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
   let d=(Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77;
   let outer=false;
   for(const {width,points,outer:routeOuter} of paths)for(let i=1;i<points.length;i++){
+    if(urbanOnly&&routeOuter)continue;
     const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
     const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
     const next=Math.hypot(x-ax-t*dx,z-az-t*dz)-width;
     if(next<d){d=next;outer=Boolean(routeOuter);}
   }
+  return [d,outer];
+}
+export const villageStreetDistance=(x,z)=>measurePaving(x,z,true)[0];
+function paving(x,z){
+  const [d,outer]=measurePaving(x,z);
   return [d+.10*Math.sin(x*2.95+z*.97)+.06*Math.cos(z*5.1-x*.82),outer];
 }
 export function villagePathCoverage(x,z){
@@ -360,8 +366,12 @@ export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
   const {stamp,surface,compile}=painter();
   plaza(surface);
-  villageWorkshop(stamp,-6.30,-5.12);
-  lodge(stamp,2.37,-5.13,3.16,2.41,2.0);
+  const foundation=(x,z)=>{
+    const rise=villageGardenRise(x,z);
+    return (kind,x,y,z,...args)=>stamp(kind,x,y+rise,z,...args);
+  };
+  villageWorkshop(foundation(-6.30,-5.12),-6.30,-5.12);
+  lodge(foundation(2.37,-5.13),2.37,-5.13,3.16,2.41,2.0);
   booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
   booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
   well(stamp,-.82,.12);

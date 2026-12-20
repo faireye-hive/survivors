@@ -5,7 +5,7 @@ import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
-import {villagePathCoverage} from './VillageScenery.js';
+import {villagePathCoverage,villageStreetDistance} from './VillageScenery.js';
 import {villageRockSites} from './VillageRocks.js';
 import {grassHabitat,RELVA,TUFOS,CAPIM} from './GrassHabitat.js';
 
@@ -84,6 +84,7 @@ export function buildGrassBlades(type,far=false){
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
   if(onGardenCurb(x,z))return true;
+  if(x>-9.85&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
   if(nearSewerHatch(x*50,z*50,53))return true;
   if(inFarmland(x*50,z*50,8)&&Math.abs(x*50-FARM_ENTRY.x)<52)return true;
   if(villagePathCoverage(x,z)>.10)return true;

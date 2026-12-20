@@ -69,9 +69,9 @@ O centro da praça fica no nível original. Há uma plataforma baixa de cultivo
 (+0,42 m), o Prado sobe +0,22 m e o Mirante chega a +2,10 m, com uma trilha
 ascendente pela encosta a leste. Caminhos de pedra e terra seguem o relevo;
 canteiros, personagens, efeitos e bases das muralhas usam a mesma altura.
-Os jardins nas ruas da oficina, do mercado e da torre ficam 16 cm acima
-do pavimento, com meio-fio de pedra. A borda baixa nos acessos em rampa;
-a praça, os portões e os canteiros de cultivo mantêm suas cotas.
+A guia de pedra acompanha as bordas da rua e os lotes inteiros da casa e
+da oficina. Os quintais sobem só 4,5 cm; a guia fica a até 7,4 cm do chão
+e baixa nas entradas. Os portões e canteiros de cultivo mantêm suas cotas.
 O relevo é local ao Santuário, sem mudar interações, limites da área
 protegida ou os dados gravados da campanha.
 
