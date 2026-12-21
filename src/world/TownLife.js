@@ -1,3 +1,4 @@
+import {normalizeQuestLog} from './Quests.js';
 import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
 
 // Authored waypoints are on open streets and in front of buildings. A small
@@ -39,11 +40,11 @@ export function loadTownWallet(storage){
   try{
     const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
     if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
-      return {coins:raw.coins,stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
+      return {coins:raw.coins,quests:normalizeQuestLog(raw.quests),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
         [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0]))};
     }
   }catch{}
-  return {coins:32,stock:{water:1,meals:1}};
+  return {coins:32,stock:{water:1,meals:1},quests:{}};
 }
 export function saveTownWallet(wallet,storage){
   try{(storage??globalThis.localStorage)?.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));}catch{}

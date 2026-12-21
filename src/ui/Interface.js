@@ -1,3 +1,4 @@
+import {renderQuestJournal} from './QuestJournal.js';
 import {ORC_VILLAGE} from '../world/OrcVillage.js';
 import {createAtlasCompass} from './AtlasCompass.js';
 import {CINDER_ID,CINDER_NAME} from '../world/Cinder.js';
@@ -302,6 +303,7 @@ export class Interface {
     if(this.miniExpanded)this.setMapExpanded(false);
     if(this.currentPanel===type){this.closeInfo(true);return;}
     this.currentPanel=type;this.el['hud-info'].hidden=false;
+    this.el['hud-info'].scrollTop=0;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded',String(btn.dataset.hudPanel===type)));
     this.renderInfo();
@@ -315,10 +317,11 @@ export class Interface {
       btn.setAttribute('aria-expanded','false'));
     if(returnFocus)this.focus(launcher);
   }
-  renderInfo(){
+  renderInfo(focusQuest=document.activeElement?.dataset.questFocus){
     if(!this.currentPanel||!this.game)return;
     const type=this.currentPanel,game=this.game;
-    const box=this.el['hud-info-content'];box.replaceChildren();
+    const box=this.el['hud-info-content'],panel=this.el['hud-info'],scroll=panel.scrollTop;
+    box.replaceChildren();
     const add=(tag,text,cls='')=>{
       const el=document.createElement(tag);el.textContent=text;
       if(cls)el.className=cls;
@@ -336,7 +339,9 @@ export class Interface {
         card.append(name,desc);box.append(card);
       }
     }else if(type==='records'){
-      this.el['hud-info-title'].textContent='Jornada & recordes';
+      this.el['hud-info-title'].textContent='Diário de missões';
+      box.append(renderQuestJournal(game,id=>this.renderInfo(id)));
+      add('h3','Recordes da jornada');
       const best=getProfile();
       add('p','Nesta partida: '+formatTime(game.elapsed)+' · '+game.kills+
         ' inimigos derrotados · nível '+game.player.level);
@@ -370,6 +375,13 @@ export class Interface {
       add('p','Na evolução, escolha pelo ícone e pelo ganho curto em destaque. Cada arma e atributo possui símbolo próprio.');
       add('p','O ouro dos monstros é guardado imediatamente, mesmo se você for derrotado. Ao fim de cada expedição também há uma recompensa adicional.');
       add('p','Esc ou P: pausar. No minimapa, a seta marca sua posição e a direção para onde você olha. Abra Mapa para ver sua localização entre ruas, portões e pontos de referência.');
+    }
+    if(type==='records'){
+      panel.scrollTop=scroll;
+      if(focusQuest){
+        const matches=[...box.querySelectorAll('[data-quest-focus]')].filter(el=>el.dataset.questFocus===focusQuest);
+        matches.at(-1)?.focus({preventScroll:true});
+      }
     }
   }
   renderMinimap(game,force=false){

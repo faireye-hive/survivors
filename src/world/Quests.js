@@ -1,0 +1,50 @@
+// Progress, payout and wallet balance live in the same local save record.
+export const QUESTS=Object.freeze([
+  {id:'fair',title:'Primeiras trocas',source:'Lia · Santuário',coins:8,
+    goals:[['fair:buy','Compre um item de Lia na feira do Bairro Norte.'],
+      ['fair:sell','Venda um item da bolsa a Lia (07:00–20:00).']]},
+  {id:'stone',title:'O que a pedra guarda',source:'Mara · Bairro Norte',coins:18,
+    goals:[['site:eco','Entre na Gruta do Eco pelo caminho do portão norte.'],
+      ['dao:immortality','Leia “Os que voltaram” nas Ruínas do Pico Sem Nome.'],
+      ['dao:dao','Leia “O Dao da pedra” nas mesmas ruínas.']]},
+  {id:'orcs',title:'Além da paliçada',source:'Conselho · Santuário',coins:24,
+    goals:[['site:orcs','Examine o Posto dos Orcs no caminho a leste.'],
+      ['orc:commons','Alcance a praça da Vila dos Orcs, além do portão. Não é preciso derrotar ninguém.']]}
+].map(q=>Object.freeze({...q,goals:Object.freeze(q.goals.map(Object.freeze))})));
+const byId=new Map(QUESTS.map(q=>[q.id,q]));
+const all=q=>(1<<q.goals.length)-1;
+const goals=new Map(QUESTS.flatMap(q=>q.goals.map(([event],i)=>[event,[q,1<<i]])));
+
+export function normalizeQuestLog(raw){
+  const log={};
+  for(const q of QUESTS){
+    const s=raw?.[q.id];
+    if(!s||!Number.isInteger(s.mask)||s.mask<0||s.mask>all(q))continue;
+    log[q.id]={mask:s.mask,claimed:s.claimed===true&&s.mask===all(q)};
+  }
+  return log;
+}
+export function questStatus(wallet,q){
+  const state=wallet.quests?.[q.id];
+  return !state?'available':state.claimed?'claimed':state.mask===all(q)?'ready':'active';
+}
+export function acceptQuest(wallet,id){
+  if(!byId.has(id)||wallet.quests?.[id])return false;
+  (wallet.quests??={})[id]={mask:0,claimed:false};
+  return true;
+}
+export function noteQuestEvent(wallet,event){
+  const goal=goals.get(event);
+  if(!goal)return null;
+  const [q,bit]=goal,state=wallet.quests?.[q.id];
+  if(!state||state.claimed||(state.mask&bit))return null;
+  state.mask|=bit;
+  return {quest:q,ready:state.mask===all(q)};
+}
+export function claimQuest(wallet,id){
+  const q=byId.get(id);
+  if(!q||questStatus(wallet,q)!=='ready'||!Number.isSafeInteger(wallet.coins+q.coins))return false;
+  wallet.coins+=q.coins;
+  wallet.quests[id].claimed=true;
+  return true;
+}

@@ -29,8 +29,9 @@ export function createTownMarket(game){
         const change=side=>{
           if(!findTownResident(life,'lia',game.player))return;
           const r=tradeTownGood(e,w,{side,good:id,quantity:1});
-          if(r.ok)saveTownWallet(w);
-          notice.textContent=r.ok?(side==='buy'?'Comprou: ':'Vendeu: ')+good.label+'.':reasons[r.reason];render();
+          const mission=r.ok?(game.missionEvent?.('fair:'+side)??''):'';
+          if(r.ok&&!mission)saveTownWallet(w);
+          notice.textContent=r.ok?(side==='buy'?'Comprou: ':'Vendeu: ')+good.label+'.'+mission:reasons[r.reason];render();
         };
         row.append(label,button('Comprar · '+p.buy,()=>change('buy'),!n||w.coins<p.buy),
           button('Vender · '+p.sell,()=>change('sell'),!held));list.append(row);
