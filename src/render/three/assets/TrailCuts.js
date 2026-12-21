@@ -1,3 +1,4 @@
+import {ROAD_ATLAS,valleyRoadAtlas} from './RoadFinish.js';
 import {RIVER} from '../../../world/ValleyRiver.js';
 import * as T from 'three';
 import {TRAIL_WATERS,TRAIL_PITS} from '../../../world/ValleyTrails.js';
@@ -19,6 +20,7 @@ export function addTrailCutMask(mat,active=true){
   const openings=[...TRAIL_PITS,...TRAIL_WATERS];
   const f=n=>Number(n).toFixed(5);
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.valleyRoadColor={value:valleyRoadAtlas()};
     shader.uniforms.valleyEnabled={value:0};mat.userData.valleyEnabled=shader.uniforms.valleyEnabled;
     shader.uniforms.valleyContours={value:openings.map(f=>new T.Vector4(f.x,f.z,f.rx,f.rz))};
     shader.uniforms.valleySpin={value:openings.map(f=>new T.Vector2(Math.cos(f.angle),Math.sin(f.angle)))};
@@ -26,6 +28,7 @@ export function addTrailCutMask(mat,active=true){
       '#include <begin_vertex>\nvalleyXZ=(modelMatrix*vec4(position,1.)).xz;');
     shader.fragmentShader=`varying vec2 valleyXZ;
       uniform float valleyEnabled;
+      uniform sampler2D valleyRoadColor;
       uniform vec4 valleyContours[${openings.length}];
       uniform vec2 valleySpin[${openings.length}];\n`+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
@@ -41,6 +44,13 @@ export function addTrailCutMask(mat,active=true){
         vec2 a=valleySpin[i];
         vec2 q=vec2(dot(p,a),dot(p,vec2(-a.y,a.x)))/valleyContours[i].zw;
         if(dot(q,q)<.999) discard;
+      }`).replace('#include <color_fragment>',`#include <color_fragment>
+      if(valleyEnabled>.5){
+        vec2 roadUV=(valleyXZ-vec2(${f(ROAD_ATLAS.x)},${f(ROAD_ATLAS.z)}))/vec2(${f(ROAD_ATLAS.width)},${f(ROAD_ATLAS.depth)});
+        vec4 pathColor=texture2D(valleyRoadColor,roadUV);
+        if(all(greaterThan(roadUV,vec2(0.))) && all(lessThan(roadUV,vec2(1.)))){
+          diffuseColor.rgb=mix(diffuseColor.rgb,pathColor.rgb,pathColor.a*.97);
+        }
       }`);
     shader.uniforms.valleyEnabled.value=mat.userData.valleyActive?1:0;
   };

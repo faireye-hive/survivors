@@ -261,3 +261,11 @@ abre uma vista fixa do Santuário e da fazenda (ou do Vale, fora da vila).
 Portões, muros, trilhas e travessias usam as coordenadas do cenário.
 Ao entrar em um interior, o mapa usa a planta e as coordenadas locais,
 não a posição em que o personagem deixou a superfície.
+
+As estradas externas usam a cor do próprio terreno, não faixas de malha
+sobrepostas. O Bosque tem terra marcada pelo percurso e lanternas de madeira;
+as Margens do Aqueduto têm lajes gastas e marcos de pedra; as Fendas têm terra
+avermelhada, placas de sinalização e um vau com descida mais suave. Há uma nova
+ligação do Bosque à estrada de cinza do Vulcão, cujo traçado e ponte de correntes
+permanecem no mesmo lugar. O minimapa e a reserva de vegetação usam as mesmas
+linhas das estradas; rios, fendas e obstáculos conservam suas colisões.

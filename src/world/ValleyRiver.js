@@ -56,7 +56,7 @@ export function riverBed(x,z,ground){
 }
 export function riverFordHeight(x,z){
   const d=x-riverX(z),w=riverHalfWidth(z,Math.sign(d)),outer=riverBankOuter(z,Math.sign(d));
-  return R.fordY*smooth((outer-Math.abs(d))/Math.max(.01,outer-w*.83));
+  return R.fordY*smooth((outer-Math.abs(d))/Math.max(.01,outer-w*.43));
 }
 export function riverWalkingSurface(x,z,ground){
   if(!riverNear(x,z))return ground;

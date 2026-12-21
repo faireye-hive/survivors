@@ -1,3 +1,4 @@
+import {distanceToPathEdge} from './ValleyPaths.js';
 import {addTrailCutMask} from './assets/TrailCuts.js';
 import {trailRawHeight} from '../../world/ValleyTrails.js';
 import {villageElevation} from '../../world/VillageElevation.js';
@@ -99,6 +100,8 @@ export class Terrain{
     const key=px+':'+py+':'+region+':'+forts+':'+(bounds?bounds.right+':'+bounds.top:'');if(key===this.center)return;this.center=key;
     for(const child of this.root.children)if(child.isInstancedMesh)child.userData.ground=bounds?surfaceElevation:null;
     const spacing=FORTRESS_BOUNDS.spacing/UNIT,lastFort=(forts-1)*spacing;
+    // Do not draw the old sinusoidal road under the custom town/bridge approach.
+    const legacyRoad=(x,z)=>roadMix(x,z,lastFort)*(bounds?Math.max(0,Math.min(1,(x-34)/3)):1);
     const colorAttr=this.floor.geometry.getAttribute('color'),uvAttr=this.floor.geometry.getAttribute('uv');
     const positions=this.floor.geometry.getAttribute('position');
     this.floor.material.userData.valleyActive=Boolean(bounds);
@@ -118,7 +121,7 @@ export class Terrain{
       const mottling=.91+cell.noise*.11+.07*Math.sin(tx*.56+ty*.31);
       instanceColor.multiplyScalar(mottling);
       if(cell.kind==='meadow'||cell.kind==='grove')instanceColor.lerp(MOON_MOSS,cell.detail*.2);
-      instanceColor.lerp(WORN_EARTH,roadMix(x,z,lastFort)*.7);
+      instanceColor.lerp(WORN_EARTH,legacyRoad(x,z)*.7);
       colorAttr.setXYZ(i,instanceColor.r,instanceColor.g,instanceColor.b);
       uvAttr.setXY(i,x/3.5,z/3.5);
     }
@@ -137,18 +140,18 @@ export class Terrain{
       const inVillage=bounds&&x*UNIT>bounds.left-65&&x*UNIT<Math.max(bounds.right+65,930)
         &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
-      const road=roadMix(x,z,lastFort);
+      const road=legacyRoad(x,z),routeClose=bounds&&distanceToPathEdge(x,z)<.77;
       // Grass has a per-blade-clump habitat mask, including sloping banks.
       // The coarser exclusion stays for large rocks, trees and ruins.
       if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
       if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)))continue;
-      if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065)continue;
+      if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065||routeClose)continue;
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);
       const tree=(cell.kind==='grove'||forestEdge)?treeAtTile(tx,ty,x,z,Boolean(forestEdge)):null;
-      if(tree&&(!bounds||villagePathCoverage(tree.x,tree.z)<.10)){
+      if(tree&&(!bounds||(villagePathCoverage(tree.x,tree.z)<.10&&distanceToPathEdge(tree.x,tree.z)>.78))){
         this.forest.add(tree);
       }else if(cell.kind==='ruins'&&rng(3)>.74){
         const a=rng(5)*6.28,h=.55+rng(4)*.63,sx=.27+rng(3)*.12;

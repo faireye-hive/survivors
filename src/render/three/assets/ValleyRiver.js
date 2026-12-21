@@ -76,7 +76,7 @@ export function createValleyRiver(){
     const z=R.fordZ+(u-.5)*2*R.fordHalf,d=(v-.5)*2;
     const w=riverProfileOffset(z,Math.sign(d),1.69),x=riverX(z)+d*w;
     const floor=riverBed(x,z,undisturbedElevation(x,z));
-    const ramp=riverFordHeight(x,z)-.11;
+    const ramp=riverFordHeight(x,z)-.065;
     const edge=Math.min(1,Math.max(0,(.5-Math.abs(u-.5))*10));
     const y=floor+Math.max(0,ramp-floor)*edge+.009;
     earth.copy(banks[4]).lerp(banks[3],.38*edge).multiplyScalar(.93+.12*Math.sin(i*7.51+j*17.8));
