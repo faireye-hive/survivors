@@ -1,3 +1,8 @@
+import {createOrcLife,stepOrcLife} from '../world/OrcLife.js';
+import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../world/TownLife.js';
+import {noteQuestEvent} from '../world/Quests.js';
+import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
+import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
 import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
@@ -57,6 +62,7 @@ export class Game {
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
     this.valley=loadValley();
+    this.town=createTownLife();this.orcLife=createOrcLife();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
@@ -304,6 +310,13 @@ export class Game {
       garden:'As flores minerais se abrem com o calor. É o único jardim que restou na cidade.'};
     this.explorationNotice(lore[at.id]);return true;
   }
+  missionEvent(event){
+    const wallet=this.town?.wallet;
+    const result=wallet&&noteQuestEvent(wallet,event);
+    if(!result)return '';
+    saveTownWallet(wallet);
+    return result.ready?' Missão pronta para resgate no Diário.':' Objetivo de missão registrado.';
+  }
   inspectDiscovery(id){
     const site=EXPLORATION_BY_ID[id];
     if(!site||this.state!=='playing'||this.interior||!this.villageActive||!explorationNear(this.player,site))return false;
@@ -315,7 +328,7 @@ export class Game {
       this.afterValleyTransition();
       this.gaze={yaw:spawn.yaw,pitch:-.03};this.syncLook();
     }
-    this.explorationNotice((found?'Descoberta: '+site.name+'. ':'')+site.note);
+    this.explorationNotice((found?'Descoberta: '+site.name+'. ':'')+site.note+this.missionEvent('site:'+id));
     if(found)this.audio.play('level');
     return true;
   }
@@ -420,21 +433,29 @@ export class Game {
       const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
       this.turnView(dx*440*dt,dy*385*dt);
     }
+    if(this.town)updateTownLife(this.town,dt);
     if(this.interior){this.stepRoom(dt);return;}
     this.worldTime+=dt;
+    if(this.orcLife)stepOrcLife(this.orcLife,dt,this.worldTime,this.player);
     const movement=this.input.vector(),p=this.player;
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
-    const pos=this.villageActive?moveAtExplorationWall(p,physical,p.radius):physical;
+    const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
     p.x=pos.x;p.y=pos.y;
     if(this.villageActive){
       if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
       if(distance>2)this.beaconLatched=false;
       if(distance<=1.05&&!this.beaconLatched){this.enterCelestial();return;}
+    }
+    const commons=ORC_ANCHORS.commons;
+    if(this.villageActive&&this.town?.wallet.quests?.orcs&&
+      Math.abs(p.x-commons.x*ORC_UNIT)<90&&Math.abs(p.y-commons.z*ORC_UNIT)<80){
+      const update=this.missionEvent('orc:commons');
+      if(update){this.interactionMessage=update.trim();this.interactionMessageTime=5;this.ui.update(this,true);}
     }
     if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
     const protectedPlayer=insideFortress(this,p)||onVolcanicTrail(this,p),quiet=nearVillageFrontier(this,p);
@@ -596,6 +617,17 @@ export class Game {
         if(dist<92)options.push({kind:'repair',key:'fortress',region:i,x,y,dist,label:'E · Reparar fortaleza · 5 madeira + 5 pedra'});
       }
     }
+    if(this.town)for(const r of this.town.people){
+      if(!r.visible)continue;
+      const x=r.x*50,y=r.z*50,dist=Math.hypot(p.x-x,p.y-y);
+      if(dist<89)options.push({kind:'town-resident',key:r.id,x,y,dist,
+        label:'E · '+(r.id==='lia'?'Feira · ':r.id==='nara'?'Cura · ':r.id==='mara'?'Aula · ':'Falar · ')+r.name+' · '+r.label});
+    }
+    for(const monster of this.enemies){
+      if(monster.hp<=0||monster.territory?.aggressive||monster.territory?.state==='chase')continue;
+      const dist=Math.hypot(p.x-monster.x,p.y-monster.y),label=wildlifeActivityLabel(monster);
+      if(dist<106&&label)options.push({kind:'wildlife-observe',entity:monster,x:monster.x,y:monster.y,dist,label:'E · Observar · '+label});
+    }
     for(const node of this.resourceNodes){
       const dist=Math.hypot(p.x-node.x,p.y-node.y);
       if(dist<92)options.push({kind:'resource',key:node.id,x:node.x,y:node.y,dist,
@@ -620,12 +652,23 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='town-resident'){
+      const r=findTownResident(this.town,target.key,this.player);
+      if(!r||this.interior)return false;
+      if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
+      this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
+    }
+    if(target.kind==='wildlife-observe'){
+      const label=wildlifeActivityLabel(target.entity);
+      if(!label||target.entity.hp<=0)return false;
+      this.explorationNotice(label+'.',4);return true;
+    }
     if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='dao-reading'){
       const panel=DAO_PANELS.find(q=>q.id===target.key);
       if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
       const found=recordDiscovery(this.discoveries,DAO_RUINS.id);
-      this.explorationNotice('“'+panel.lines.join(' ')+'”',13);
+      this.explorationNotice('“'+panel.lines.join(' ')+'”'+this.missionEvent('dao:'+panel.id),13);
       if(found)this.audio.play('level');
       return true;
     }

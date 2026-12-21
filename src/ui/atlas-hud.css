@@ -245,3 +245,14 @@
 @media (prefers-reduced-motion:reduce) {
   #hud #xp-fill,#hud #hp-fill {transition:none;}
 }
+
+/* The journal shares the Atlas panel and does not add another HUD overlay. */
+#hud .quest-journal > p {margin:8px 0 4px}
+#hud .quest-entry ul {padding-inline-start:20px;margin:6px 0;line-height:1.45}
+#hud .quest-entry li + li {margin-top:3px}
+#hud .quest-action {
+  min-height:44px;padding:5px 12px;border:1px solid #a98b51;border-radius:7px;
+  background:#2a4231;color:#f9ecc2;font:inherit;font-weight:650;cursor:pointer;
+}
+#hud .quest-action:hover {background:#385441}
+#hud .quest-action:focus-visible {outline:2px solid #f3d99c;outline-offset:2px}

@@ -598,7 +598,7 @@ kbd {
 }
 #hud[data-village=true] .village-hud-strip strong { color:#fff0bc;font-size:.82rem; }
 #hud[data-village=true] .village-hud-strip b { color:#e5e8aa }
-#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail button:not(#hud-map-button),
+#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail button:not(#hud-map-button,#hud-records-button),
 #hud[data-village=true] .hud-bottom,#hud[data-village=true] .hud-timer,
 #hud[data-village=true] #boss-health { display:none }
 #hud[data-village=true] .hud-profile { opacity:.92 }
@@ -612,13 +612,11 @@ kbd {
 #hud[data-village=true] .farm-base-entry { margin:0; }
 #hud[data-village=true] .world-resources:has(.farm-base-entry[hidden]) { display:none }
 #hud[data-village=true] .hud-minimap { opacity:.87 }
-#app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:18px }
 @media(max-width:760px) {
  #hud[data-village=true] .hud-profile { display:none }
  #hud[data-village=true] .village-hud-strip { transform:none;left:7px;gap:5px;flex-wrap:wrap; }
  #hud[data-village=true] .village-hud-strip strong { width:100%; }
  #hud[data-village=true] .hud-minimap:not(.expanded) { display:none }
- #app:has(#hud[data-village=true]:not([hidden])) .world-action-stack { bottom:79px }
 }
 
 #app .camera-toggle svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -665,3 +663,17 @@ kbd {
 #celestial-jump[hidden] { display: none; }
 #celestial-jump:active { background: #4a3468; }
 #hud[data-celestial="true"] .village-hud-strip > span { display: none; }
+
+.town-market{color:#f5e4c1;background:#172c25;border:1px solid #ae8d58;
+  border-radius:14px;width:min(94vw,38rem);max-height:min(88dvh,43rem);padding:1rem;overflow:auto}
+.town-market::backdrop{background:#0c1612b8}
+.town-market header{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.town-market h2{margin:0;font:700 1.24rem Georgia,serif}
+.town-market small{display:block;font-weight:400;color:#d9c9a8}
+.town-market-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.4rem;
+  padding:.42rem 0;border-bottom:1px solid #88734a55}
+.town-market button:not(.ghost-button){background:#2c4934;color:#fff0d0;border:1px solid #a38450;
+  min-height:38px;border-radius:6px;padding:.2rem .45rem}
+.town-market button:disabled{opacity:.43}
+.town-market button:focus-visible{outline:2px solid #ffe9b3;outline-offset:2px}
+@media(max-width:360px){.town-market{padding:.65rem}.town-market-row{gap:.23rem}.town-market button{font-size:.75rem}}

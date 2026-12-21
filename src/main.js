@@ -1,3 +1,4 @@
+import {createTownMarket} from './ui/TownMarket.js';
 import { Game } from './engine/Game.js';
 import { Interface } from './ui/Interface.js';
 import { createSafeZone } from './ui/SafeZone.js';
@@ -46,6 +47,7 @@ document.getElementById('open-safe-zone').addEventListener('click',event=>{
   try{safeZone.open(event.currentTarget);}catch(error){resumeFromSafeZone();throw error;}
 });
 if(ready){
+  ui.openTownMarket=createTownMarket(game).open;
   const worldButton=document.getElementById('world-safe-zone');
   ui.openVillagePanel=(trigger=worldButton)=>{
     if(game.state!=='playing'||game.paused||game.safeZoneOpen||!insideFortress(game,game.player))return;

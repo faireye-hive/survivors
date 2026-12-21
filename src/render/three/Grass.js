@@ -1,3 +1,4 @@
+import {northReserved} from '../../world/NorthDistrict.js';
 import {onGardenCurb} from '../../world/VillageGardens.js';
 import * as T from 'three';
 import {hash2,smoothNoise} from '../../core/math.js';
@@ -84,7 +85,7 @@ export function buildGrassBlades(type,far=false){
 }
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
-  if(districtReserved(x,z)||onGardenCurb(x,z))return true;
+  if(northReserved(x,z,.16)||districtReserved(x,z)||onGardenCurb(x,z))return true;
   if(x>-21.39&&x<10.55&&z>-6.74&&z<6.48&&Math.abs(villageStreetDistance(x,z)-.28)<.12)return true;
   if(nearSewerHatch(x*50,z*50,53))return true;
   if(inFarmland(x*50,z*50,8)&&Math.abs(x*50-FARM_ENTRY.x)<52)return true;

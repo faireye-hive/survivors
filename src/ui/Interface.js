@@ -1,3 +1,5 @@
+import {renderQuestJournal} from './QuestJournal.js';
+import {ORC_VILLAGE} from '../world/OrcVillage.js';
 import {createAtlasCompass} from './AtlasCompass.js';
 import {CINDER_ID,CINDER_NAME} from '../world/Cinder.js';
 import {meteorDistance,METEOR} from '../world/Meteor.js';
@@ -301,6 +303,7 @@ export class Interface {
     if(this.miniExpanded)this.setMapExpanded(false);
     if(this.currentPanel===type){this.closeInfo(true);return;}
     this.currentPanel=type;this.el['hud-info'].hidden=false;
+    this.el['hud-info'].scrollTop=0;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded',String(btn.dataset.hudPanel===type)));
     this.renderInfo();
@@ -314,10 +317,11 @@ export class Interface {
       btn.setAttribute('aria-expanded','false'));
     if(returnFocus)this.focus(launcher);
   }
-  renderInfo(){
+  renderInfo(focusQuest=document.activeElement?.dataset.questFocus){
     if(!this.currentPanel||!this.game)return;
     const type=this.currentPanel,game=this.game;
-    const box=this.el['hud-info-content'];box.replaceChildren();
+    const box=this.el['hud-info-content'],panel=this.el['hud-info'],scroll=panel.scrollTop;
+    box.replaceChildren();
     const add=(tag,text,cls='')=>{
       const el=document.createElement(tag);el.textContent=text;
       if(cls)el.className=cls;
@@ -335,7 +339,9 @@ export class Interface {
         card.append(name,desc);box.append(card);
       }
     }else if(type==='records'){
-      this.el['hud-info-title'].textContent='Jornada & recordes';
+      this.el['hud-info-title'].textContent='Diário de missões';
+      box.append(renderQuestJournal(game,id=>this.renderInfo(id)));
+      add('h3','Recordes da jornada');
       const best=getProfile();
       add('p','Nesta partida: '+formatTime(game.elapsed)+' · '+game.kills+
         ' inimigos derrotados · nível '+game.player.level);
@@ -369,6 +375,13 @@ export class Interface {
       add('p','Na evolução, escolha pelo ícone e pelo ganho curto em destaque. Cada arma e atributo possui símbolo próprio.');
       add('p','O ouro dos monstros é guardado imediatamente, mesmo se você for derrotado. Ao fim de cada expedição também há uma recompensa adicional.');
       add('p','Esc ou P: pausar. No minimapa, a seta marca sua posição e a direção para onde você olha. Abra Mapa para ver sua localização entre ruas, portões e pontos de referência.');
+    }
+    if(type==='records'){
+      panel.scrollTop=scroll;
+      if(focusQuest){
+        const matches=[...box.querySelectorAll('[data-quest-focus]')].filter(el=>el.dataset.questFocus===focusQuest);
+        matches.at(-1)?.focus({preventScroll:true});
+      }
     }
   }
   renderMinimap(game,force=false){
@@ -450,7 +463,7 @@ export class Interface {
     this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||room.id===CINDER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
     const p=game.player;
     const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
-      game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
+      game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
     this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:
       (room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);

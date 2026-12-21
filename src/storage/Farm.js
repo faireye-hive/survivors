@@ -10,7 +10,7 @@ const CROPS = [
 const PLOTS = [
   ...FARM_FIELDS,
   {id:'plot-5',label:'Prado fértil',unlockCost:70,yieldBonus:1,description:'Uma unidade adicional por colheita.'},
-  {id:'plot-6',label:'Mirante',unlockCost:110,description:'Mais cobertura na defesa e outro espaço para plantar.'}
+  {id:'plot-6',label:'Horta do Norte',unlockCost:110,description:'Mais cobertura na defesa e outro espaço para plantar.'}
 ];
 const UPGRADES = [
   {id:'irrigation',label:'Irrigação',description:'Reduz em 35% o tempo de crescimento de novos plantios.',cost:35},

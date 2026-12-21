@@ -1,3 +1,5 @@
+import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
+import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
 import {METEOR,meteorDistance} from '../world/Meteor.js';
 import {EXPLORATION_SITES} from '../world/Exploration.js';
@@ -8,7 +10,7 @@ import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
 import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
 import {curtainPlan} from '../render/three/VillageCurtain.js';
 import {VILLAGE_GARDENS} from '../world/VillageGardens.js';
-import {villageGateX,villageFootprint,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
+import {villageGateX,villageLayout,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
 import {FARM_PADDOCK,FARM_ENTRY,FARM_FIELDS} from '../world/Farmland.js';
 import {RIVER,riverX,riverHalfWidth} from '../world/ValleyRiver.js';
 import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
@@ -70,7 +72,7 @@ function surface(ctx,map,game,view){
     }
   }
   if(game.villageActive){
-    m.box(villageFootprint(game),'#907b574f');
+    m.path(villageLayout(game).outline,null,0,'#907b574f');
     m.box(FARM_PADDOCK,'#b7a071bd');
     const z0=Math.max(RIVER.start,b.top/U),z1=Math.min(RIVER.end,b.bottom/U);
     if(z1>z0){
@@ -102,6 +104,15 @@ function surface(ctx,map,game,view){
     m.oval(WEST_FOUNTAIN.x*U,WEST_FOUNTAIN.z*U,WEST_FOUNTAIN.r*U,WEST_FOUNTAIN.r*U,0,'#578783','#775547');
     for(const o of VILLAGE_GARDENS)m.box(metric(o.x0,o.z0,o.x1,o.z1),'#9aac76','#796443',.75);
     // Exact closed wall runs, with the real east and south openings.
+    if(game.discoveries?.has('orcs')||game.player.x>58*U){
+      const o=ORC_VILLAGE.bounds;
+      m.box(metric(o.left,o.top,o.right,o.bottom),'#a8826e97');
+      m.box(metric(ORC_FARM.left,ORC_FARM.top,ORC_FARM.right,ORC_FARM.bottom),'#9a8f59');
+      for(const t of ORC_TRAILS)m.path(t.points.map(({x,z})=>[x*U,z*U]),'#d6b685',1.1);
+      for(const w of ORC_PALISADE)m.path([[w.x*U,w.z*U],[w.nx*U,w.nz*U]],'#654336',1.45);
+      for(const h of ORC_STRUCTURES)m.box(box(h.x*U,h.z*U,h.w*U,h.d*U),'#94644e','#684536',.6);
+      m.dot(ORC_VILLAGE.center.x*U,ORC_VILLAGE.center.z*U,'#8e442d',2.7,view.mode==='valley'&&map.scale>.024?'Vila dos Orcs':null);
+    }
     const f=curtainPlan(game);
     for(const [x,z,u,v] of f.runs)m.path([[x*U,z*U],[u*U,v*U]],'#6b4b37',1.5);
     for(const gate of f.gates){
@@ -113,6 +124,8 @@ function surface(ctx,map,game,view){
     m.path([[FARM_ENTRY.x+FARM_ENTRY.half,bottom],[right,bottom],[right,top]],'#705b44');
     for(const plot of [...FARM_FIELDS,...['plot-5','plot-6'].filter(id=>ownsPlot(game,id)).map(id=>VILLAGE_PLOTS[id])])
       m.box(box(plot.x,plot.y,plot.width*U,plot.depth*U),'#a17855','#e0cca2',.55);
+    m.oval(NORTH_SQUARE.x*U,NORTH_SQUARE.z*U,NORTH_SQUARE.rx*U,NORTH_SQUARE.rz*U,0,'#d4b582');
+    m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);
     for(const h of SEWER_HATCHES)m.dot(h.x,h.y,'#2e6867',2);
     m.dot(villageGateX(game),0,'#2b665b',2.4);

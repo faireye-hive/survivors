@@ -4,8 +4,14 @@ import {distanceSquared,normalize} from '../core/math.js';
 import {fortressClearance,crossesFortress,excludeEnemyFromFortresses} from '../world/FortressBounds.js';
 import {crossesVolcano,volcanicDistance,VOLCANO,keepEnemyOffVolcano} from '../world/Volcano.js';
 import {moveAtValleySurface} from '../world/Valley.js';
+import {moveAtExplorationWall} from '../world/Exploration.js';
+import {ORC_UNIT,ORC_VILLAGE,moveAtOrcVillage} from '../world/OrcVillage.js';
+import {createWildlifeLife,setWildlifeActivity,wildlifeGoal,wildlifeNeeds} from '../world/WildlifeLife.js';
 
 const SIGHT_LOAD=2500; // load landmarks before their occupants get within aggro range
+const orcBounds=ORC_VILLAGE.bounds;
+const inOrcVillage=({x,y},pad=0)=>x>orcBounds.left*ORC_UNIT-pad&&x<orcBounds.right*ORC_UNIT+pad&&
+  y>orcBounds.top*ORC_UNIT-pad&&y<orcBounds.bottom*ORC_UNIT+pad;
 
 export function populateTerritories(g,spawn){
   g.defeatedTerritories??=new Set();
@@ -13,7 +19,7 @@ export function populateTerritories(g,spawn){
   const populated=new Set(g.enemies.map(e=>e.territory?.id));
   function visit(home,type,options={}){
     if(populated.has(home.id)||g.defeatedTerritories.has(home.id)||
-      distanceSquared(g.player,home)>SIGHT_LOAD**2)return;
+      distanceSquared(g.player,home)>SIGHT_LOAD**2||home.faction!=='orc'&&inOrcVillage(home))return;
     const respawn=g.territoryRespawns.get(home.id);
     if(respawn!==undefined&&((g.worldTime??0)<respawn||distanceSquared(g.player,home)<1100**2))return;
     // Expanding a wall must not spawn a creature inside the base or leave its
@@ -28,7 +34,9 @@ export function populateTerritories(g,spawn){
     if(!e)return;
     g.territoryRespawns.delete(home.id);
     const spec=options.milestoneLevel?
-      {aggressive:true,notice:e.boss?300:260,leash:e.boss?570:480}:TEMPERAMENTS[type];
+      {aggressive:true,notice:e.boss?300:260,leash:e.boss?570:480}:
+      home.faction==='orc'?{aggressive:true,notice:185,leash:295}:TEMPERAMENTS[type];
+    if(home.faction==='orc')e.name='Sentinela orc';
     e.territory={...home,...spec,state:'idle',quiet:0};
   }
   for(const home of TERRITORIES)visit(home,home.type);
@@ -49,12 +57,18 @@ export function populateTerritories(g,spawn){
   }
 }
 
+function walkStep(from,to,radius){
+  const surface=moveAtValleySurface(from,to,radius);
+  const site=moveAtExplorationWall(from,surface,radius);
+  return moveAtOrcVillage(from,site,radius);
+}
 function clearStep(from,to,radius){
-  const q=moveAtValleySurface(from,to,radius);
+  const q=walkStep(from,to,radius);
   return distanceSquared(q,to)<.0025;
 }
 function openPath(g,e,from,to){
-  return !crossesFortress(g,from,to,fortressClearance(e)+1)&&!crossesVolcano(g,from,to)&&clearStep(from,to,e.radius);
+  return (e.territory?.faction==='orc'||!inOrcVillage(to,e.radius))&&
+    !crossesFortress(g,from,to,fortressClearance(e)+1)&&!crossesVolcano(g,from,to)&&clearStep(from,to,e.radius);
 }
 function aim(e,x,y,dt,pace){
   const dx=x-e.x,dy=y-e.y,dir=normalize(dx,dy);
@@ -64,6 +78,9 @@ function aim(e,x,y,dt,pace){
 export function updateTerritoryIntent(g,e,dt,protectedPlayer){
   const home=e.territory,p=g.player;
   if(!home){e.vx=0;e.vy=0;return false;}
+  const now=g.worldTime??0,reachable=(from,to)=>openPath(g,e,from,to);
+  const life=home.life??=createWildlifeLife(home,e.type,now,reachable);
+  wildlifeNeeds(life,dt);
   home.quiet=Math.max(0,home.quiet-dt);
   if(home.state==='chase'){
     if(protectedPlayer||distanceSquared(home,p)>home.leash**2||
@@ -76,17 +93,16 @@ export function updateTerritoryIntent(g,e,dt,protectedPlayer){
     openPath(g,e,e,p)&&openPath(g,e,home,p)){
     home.state='chase';
   }
-  if(home.state==='chase')return true;
+  if(home.state==='chase'){setWildlifeActivity(life,'alert');return true;}
   if(home.state==='return'){
+    setWildlifeActivity(life,'seekDen');
     if(distanceSquared(home,e)<4){
       home.state='idle';
       e.vx=0;e.vy=0;
     }else aim(e,home.x,home.y,dt,.72);
   }else{
-    // Small deterministic movements near home. Nearby players don't influence them.
-    const phase=(g.worldTime??0)*.34+Math.sin(home.x*13+home.y)*Math.PI;
-    const wander=home.aggressive?13:38;
-    aim(e,home.x+Math.cos(phase)*wander,home.y+Math.sin(phase)*wander,dt,.29);
+    const {point,pace}=wildlifeGoal(life,e,home,now,dt,reachable);
+    aim(e,point.x,point.y,dt,pace);
   }
   return false;
 }
@@ -98,8 +114,8 @@ export function moveTerritorialEnemy(g,e,dt){
   const want={x:e.x+e.vx*dt,y:e.y+e.vy*dt};
   // Sweep the same physical boundaries as the player, including holes and
   // riverbanks. A rush may hit the edge but may never bypass its leash.
-  const pos=moveAtValleySurface(from,want,e.radius);
-  if(distanceSquared(home,pos)>(home.leash??80)**2||crossesVolcano(g,from,pos)||
+  const pos=walkStep(from,want,e.radius);
+  if(distanceSquared(home,pos)>(home.leash??home.life?.limit??80)**2||crossesVolcano(g,from,pos)||
     (home.state!=='return'&&!openPath(g,e,home,pos))){
     e.vx=0;e.vy=0;return;
   }

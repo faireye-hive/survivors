@@ -1,0 +1,91 @@
+import {normalizeQuestLog} from './Quests.js';
+import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
+
+// Authored waypoints are on open streets and in front of buildings. A small
+// fixed graph keeps 13 pedestrians away from walls without per-frame searches.
+export const TOWN_ANCHORS=Object.freeze({
+  'home-west':[-17.1,-10.49], 'home-east':[-3.75,-17.48], 'home-north':[-16.8,-17.07],
+  well:[-7.32,-16.37], market:[-8.9,-17.15], fields:[-2.7,9.25],
+  forest:[-18.9,-21.4], quarry:[-14.5,-22.07], woodshop:[2.65,-12.06],
+  loom:[-17.55,-16.86], forge:[7.92,-15.04], kitchen:[-2.85,-9.82],
+  clinic:[-3.08,-17.44], school:[2.75,-18.54], bendWest:[-14.75,-12.43], backWest:[-14.75,-14.65], westPorch:[-14.75,-10.3], plaza:[-10.48,-15.05],
+  spine:[-10.43,-10.22], lower:[-10.20,-.03], square:[-3.0,-.32],
+  south:[1.53,2.48], gate:[1.50,6.95], pad:[1.50,8.78],
+  west:[-15.87,-15.10], orchard:[-14.05,-16.45], boreal:[-12.2,-22.0],
+  hall:[-6.2,-17.1], studio:[-.55,-16.15], porch:[.05,-11.96], corridor:[-.48,-17.17],
+  backlot:[-14.05,-22.14], kitchenLane:[-5.2,-9.88], kilnLane:[6.3,-14.92],
+  east:[5.35,-14.74], schoolway:[5.31,-17.75]
+});
+const links=[
+  ['home-west','westPorch'],['westPorch','bendWest'],['bendWest','backWest'],['backWest','west'],['home-east','hall'],['home-north','orchard'],['well','hall'],['market','hall'],
+  ['forest','backlot'],['backlot','boreal'],['quarry','boreal'],['loom','orchard'],['west','orchard'],['west','plaza'],
+  ['orchard','boreal'],['boreal','plaza'],['plaza','market'],['plaza','spine'],['hall','clinic'],
+  ['spine','lower'],['lower','square'],['square','south'],['south','gate'],['gate','pad'],['pad','fields'],
+  ['spine','kitchenLane'],['kitchenLane','kitchen'],['studio','porch'],['porch','woodshop'],
+  ['hall','corridor'],['corridor','studio'],['corridor','school'],['school','schoolway'],['schoolway','east'],['east','kilnLane'],['kilnLane','forge']
+];
+const by=Object.fromEntries(Object.keys(TOWN_ANCHORS).map(id=>[id,[]]));
+for(const [a,b] of links){by[a].push(b);by[b].push(a);}
+export function townRoute(from,to){
+  if(!by[from]||!by[to])return [];
+  const queue=[from],back=new Map([[from,null]]);
+  for(let i=0;i<queue.length&&!back.has(to);i++)for(const n of by[queue[i]])
+    if(!back.has(n)){queue.push(n);back.set(n,queue[i]);}
+  const path=[];
+  for(let at=to;at!=null;at=back.get(at))path.unshift(at);
+  return path;
+}
+export const TOWN_WALLET_KEY='cronicas_eter_town_wallet_v1';
+export function loadTownWallet(storage){
+  try{
+    const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
+    if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
+      return {coins:raw.coins,quests:normalizeQuestLog(raw.quests),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
+        [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0]))};
+    }
+  }catch{}
+  return {coins:32,stock:{water:1,meals:1},quests:{}};
+}
+export function saveTownWallet(wallet,storage){
+  try{(storage??globalThis.localStorage)?.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));}catch{}
+}
+export function createTownLife(){
+  const economy=createTownEconomy();stepTownEconomy(economy,3.75);
+  return {economy,wallet:loadTownWallet(),people:TOWN_RESIDENTS.map((r,i)=>{
+    const [x,z]=TOWN_ANCHORS[r.home];
+    return {id:r.id,name:r.name,role:r.role,title:r.title,x:x+((i%5)-2)*.17,z:z+.1+.12*(i%3),yaw:0,moving:false,visible:true,
+      index:i,node:r.home,target:null,route:[],label:'Em casa'};
+  })};
+}
+export function updateTownLife(life,dt){
+  const economy=life.economy,ticked=stepTownEconomy(economy,dt)>0;
+  for(const r of life.people){
+    if(ticked||r.target===null){
+      const a=townActivity(economy,r.id);
+      if(a.location!==r.target&&TOWN_ANCHORS[a.location]){
+        // Finish reaching the next junction before changing course. No
+        // teleporting back to the last node if a need interrupts walking.
+        const next=r.route[0]??r.node;
+        r.route=townRoute(next,a.location);
+        r.target=a.location;
+      }
+      r.label=a.label;r.sleep=a.label==='Dorme em casa';
+    }
+    const next=r.route[0];
+    if(!next){
+      r.moving=false;r.visible=!r.sleep;
+      // Each resident stops at a slightly different point by doors and stalls.
+      const [x,z]=TOWN_ANCHORS[r.node],a=Math.min(1,dt*4);
+      r.x+=(x+((r.index%5)-2)*.17-r.x)*a;r.z+=(z+.1+.12*(r.index%3)-r.z)*a;
+      continue;
+    }
+    const [x,z]=TOWN_ANCHORS[next];
+    const dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz),s=dt*(1.95+.025*(r.index%8));
+    r.visible=true;r.moving=d>.04;
+    if(d>s){r.x+=s*dx/d;r.z+=s*dz/d;r.yaw=Math.atan2(dx,dz);}
+    else{r.x=x;r.z=z;r.node=next;r.route.shift();}
+  }
+}
+export function findTownResident(life,id,player,range=108){
+  return life?.people.find(r=>r.id===id&&r.visible&&Math.hypot(player.x-r.x*50,player.y-r.z*50)<=range);
+}

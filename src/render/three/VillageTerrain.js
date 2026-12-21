@@ -4,7 +4,7 @@ import * as T from 'three';
 import {baseVillageElevation as villageElevation} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
 
-const X0=-28,X1=32,Z0=-24,Z1=30;
+const X0=-28,X1=32,Z0=-32,Z1=30;
 // Denser only across the Mirante corridors, so the path's analytic height and
 // the rasterized hillside stay near each other without an overly large mesh.
 function axis(start,end,fineStart,fineEnd,coreStart,coreEnd){
@@ -15,7 +15,7 @@ function axis(start,end,fineStart,fineEnd,coreStart,coreEnd){
   }
   return result;
 }
-const XS=axis(X0,X1,3,16,7.5,10.5),ZS=[...axis(Z0,20,-14,1,-10.75,-7.25),22,24,27,Z1];
+const XS=axis(X0,X1,3,16,7.5,10.5),ZS=[-32,-30,-28.5,-27.5,-26.5,-25.5,-24.5,...axis(-24,20,-14,1,-10.75,-7.25),22,24,27,Z1];
 const GRID_X=XS.length-1,GRID_Z=ZS.length-1;
 const c=(v)=>new T.Color(v);
 const MOSS=c('#718753'),SUN_GRASS=c('#9a9b51'),DARK_GRASS=c('#526b40'),SOIL=c('#a27e57');
@@ -32,7 +32,7 @@ function noise(x,z,seed=0){
   return T.MathUtils.lerp(T.MathUtils.lerp(hash(a,b,seed),hash(a+1,b,seed),tx),
     T.MathUtils.lerp(hash(a,b+1,seed),hash(a+1,b+1,seed),tx),tz);
 }
-const edgeFade=(x,z)=>smooth(0,FADE,Math.min(x-X0,X1-x,z-Z0,Z1-z));
+const edgeFade=(x,z)=>smooth(0,FADE,Math.min(x-X0,X1-x,(z-Z0)*1.8,Z1-z));
 function rampDist(x,z){
   let d2=Infinity;
   for(let i=1;i<RAMP.length;i++){

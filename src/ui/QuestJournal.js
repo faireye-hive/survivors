@@ -1,0 +1,40 @@
+import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
+import {saveTownWallet} from '../world/TownLife.js';
+
+const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+const labels={available:'Disponível',active:'Em andamento',ready:'Recompensa disponível',claimed:'Concluída'};
+
+export function renderQuestJournal(game,refresh){
+  const wallet=game.town?.wallet;
+  const list=node('section','');list.className='quest-journal';list.setAttribute('aria-label','Missões do Vale');
+  if(!wallet)return list;
+  list.append(node('p','Aceite uma missão, cumpra os objetivos e volte ao Diário para resgatar as moedas da feira.'));
+  for(const q of QUESTS){
+    const status=questStatus(wallet,q),state=wallet.quests?.[q.id];
+    const card=node('article','');card.className='popover-entry quest-entry';
+    const title=node('strong',q.title);
+    title.dataset.questFocus=q.id;title.tabIndex=-1;
+    const meta=node('small',q.source+' · '+labels[status]+' · '+q.coins+' moedas');
+    const objectives=node('ul','');
+    q.goals.forEach(([,description],i)=>{
+      const done=Boolean(state?.mask&(1<<i));
+      objectives.append(node('li',(done?'✓ Feito: ':'')+description));
+    });
+    card.append(title,meta,objectives);
+    if(status==='available'||status==='ready'){
+      const button=node('button',status==='available'?'Aceitar missão':'Receber '+q.coins+' moedas');
+      button.type='button';button.className='quest-action';
+      button.dataset.questFocus=q.id;
+      button.setAttribute('aria-label',button.textContent+': '+q.title);
+      button.addEventListener('click',()=>{
+        if(game.state!=='playing'||game.paused||game.safeZoneOpen)return;
+        const changed=status==='available'?acceptQuest(wallet,q.id):claimQuest(wallet,q.id);
+        if(!changed)return;
+        saveTownWallet(wallet);refresh(q.id);
+      });
+      card.append(button);
+    }
+    list.append(card);
+  }
+  return list;
+}

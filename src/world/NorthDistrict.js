@@ -1,0 +1,30 @@
+// Coordinates in metres; streets, meshes, façades and minimap share this plan.
+const freeze=xs=>Object.freeze(xs.map(Object.freeze));
+export const NORTH_HOMES=freeze([
+  {id:'silva',x:-17.1,z:-12.35,w:3.2,d:2.75,h:2.3,roof:'#53665e',wall:'#bca688'},
+  {id:'tear',x:-16.8,z:-19.05,w:4.45,d:2.95,h:2.5,roof:'#69617e',wall:'#b5a0a2'},
+  {id:'botica',x:-3.75,z:-19.45,w:3.55,d:3.0,h:2.15,roof:'#757e58',wall:'#b0ab86'},
+  {id:'escola',x:2.80,z:-20.55,w:5.0,d:3.05,h:2.71,roof:'#515c75',wall:'#b2a187'},
+  {id:'forja',x:7.9,z:-17.15,w:3.65,d:3.0,h:2.44,roof:'#7a5546',wall:'#a59a8d'},
+  {id:'cozinha',x:-2.85,z:-11.7,w:3.25,d:2.43,h:2.2,roof:'#925c4a',wall:'#c3a67d'},
+  {id:'carpintaria',x:2.65,z:-13.9,w:3.9,d:2.64,h:2.4,roof:'#53664e',wall:'#b2a17a'}
+]);
+export const NORTH_SQUARE=Object.freeze({x:-9.8,z:-15.65,rx:3.55,rz:2.72});
+export const NORTH_WELL=Object.freeze({x:-7.55,z:-15.35,r:.65});
+export const NORTH_STREETS=freeze([
+  {width:1.08,points:[[-10.26,.27],[-10.28,-5],[-10.65,-9.5],[-10.5,-14],[-10,-17.5],[-10,-29]]},
+  {width:.82,points:[[-16.8,-17.15],[-16.4,-15.66],[-13,-15.24],[-10.8,-15.42],[-8.9,-16.75],[-5.2,-17.05],[-3.8,-17.45],[2.8,-18.63],[7.2,-19.7]]},
+  {width:.66,points:[[-15.97,-15.3],[-16.8,-13.93]]},
+  {width:.65,points:[[-9.42,-14.46],[-7.55,-13.41],[-5.65,-11.22],[-2.96,-10.18]]},
+  {width:.66,points:[[-5.65,-11.22],[-3.7,-14.2],[-1.54,-14.8],[.3,-14.15],[.5,-12.13],[2.65,-12.2]]},
+  {width:.66,points:[[2.8,-18.63],[4.5,-17.3],[5.27,-15.5],[7.1,-15.17],[7.9,-15.22]]}
+]);
+const rect=(x,z,w,d)=>Object.freeze({left:(x-w/2)*50,right:(x+w/2)*50,top:(z-d/2)*50,bottom:(z+d/2)*50});
+export const NORTH_FACADES=Object.freeze(NORTH_HOMES.map(({x,z,w,d})=>rect(x,z,w+.19,d+.21)));
+export const NORTH_WELL_BOUNDS=rect(NORTH_WELL.x,NORTH_WELL.z,1.03,1.03);
+const blocks=[...NORTH_FACADES,NORTH_WELL_BOUNDS];
+export function northReserved(x,z,pad=0){
+  if(z> -8+pad||z< -24-pad||x< -21-pad||x>11+pad)return false;
+  return blocks.some(r=>
+    x>r.left/50-pad&&x<r.right/50+pad&&z>r.top/50-pad&&z<r.bottom/50+pad);
+}
