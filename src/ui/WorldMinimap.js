@@ -1,3 +1,4 @@
+import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
 import {METEOR,meteorDistance} from '../world/Meteor.js';
 import {EXPLORATION_SITES} from '../world/Exploration.js';
@@ -8,7 +9,7 @@ import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
 import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
 import {curtainPlan} from '../render/three/VillageCurtain.js';
 import {VILLAGE_GARDENS} from '../world/VillageGardens.js';
-import {villageGateX,villageFootprint,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
+import {villageGateX,villageLayout,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
 import {FARM_PADDOCK,FARM_ENTRY,FARM_FIELDS} from '../world/Farmland.js';
 import {RIVER,riverX,riverHalfWidth} from '../world/ValleyRiver.js';
 import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
@@ -70,7 +71,7 @@ function surface(ctx,map,game,view){
     }
   }
   if(game.villageActive){
-    m.box(villageFootprint(game),'#907b574f');
+    m.path(villageLayout(game).outline,null,0,'#907b574f');
     m.box(FARM_PADDOCK,'#b7a071bd');
     const z0=Math.max(RIVER.start,b.top/U),z1=Math.min(RIVER.end,b.bottom/U);
     if(z1>z0){
@@ -113,6 +114,8 @@ function surface(ctx,map,game,view){
     m.path([[FARM_ENTRY.x+FARM_ENTRY.half,bottom],[right,bottom],[right,top]],'#705b44');
     for(const plot of [...FARM_FIELDS,...['plot-5','plot-6'].filter(id=>ownsPlot(game,id)).map(id=>VILLAGE_PLOTS[id])])
       m.box(box(plot.x,plot.y,plot.width*U,plot.depth*U),'#a17855','#e0cca2',.55);
+    m.oval(NORTH_SQUARE.x*U,NORTH_SQUARE.z*U,NORTH_SQUARE.rx*U,NORTH_SQUARE.rz*U,0,'#d4b582');
+    m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);
     for(const h of SEWER_HATCHES)m.dot(h.x,h.y,'#2e6867',2);
     m.dot(villageGateX(game),0,'#2b665b',2.4);

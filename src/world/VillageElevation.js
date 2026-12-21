@@ -21,7 +21,7 @@ function rampAt(x,z){
 }
 const blend=(a,b)=>Math.max(a,b)+Math.max(0,.38-Math.abs(a-b))**2/.38*.25*smooth(Math.min(a,b)/.35);
 export function baseVillageElevation(x,z){
-  if(x < -26 || x > 29 || z < -22 || z > 20)return 0;
+  if(x < -26 || x > 29 || z < -30 || z > 20)return 0;
   const farm=.42*terrace(x,z,-5.65,3.67,3.56,1.92,1.27);
   const meadow=.22*terrace(x,z,14.25,3.58,2.8,2.15,1.83);
   const radial=Math.hypot((x-7.03)/4.34,(z+9.36)/3.31);
@@ -35,7 +35,8 @@ export function baseVillageElevation(x,z){
     (f.right-f.left)/100,(f.bottom-f.top)/100,1.2);
   // Level terrace for the new houses. The existing wooded hill blends around it.
   const district=terrace(x,z,-17.05,-.83,4.58,7.27,1.35);
-  return Math.max(farm,meadow,mirante,west*(1-district)+.19*district,south*(1-pasture));
+  const northField=.22*terrace(x,z,4.90,-25.96,1.86,1.05,1.14);
+  return Math.max(northField,farm,meadow,mirante,west*(1-district)+.19*district,south*(1-pasture));
 }
 
 export const villageElevation=(x,z)=>baseVillageElevation(x,z)+villageGardenRise(x,z);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {EAST_GATE,SOUTH_GATE,villageFootprint} from '../../world/Village.js';
+import {villageLayout} from '../../world/Village.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 
 const UNIT=50;
@@ -12,13 +12,9 @@ const IRON='#413937';
 const r=(n,k=0)=>{const v=Math.sin(147.13+19.32*n+79.27*k)*46163.42;return v-Math.floor(v);};
 const pick=(a,n,k=0)=>a[Math.floor(r(n,k)*a.length)];
 export function curtainPlan(game){
-  const rect=villageFootprint(game),l=rect.left/UNIT,r=rect.right/UNIT,n=rect.top/UNIT,b=rect.bottom/UNIT;
-  const s=SOUTH_GATE.at/UNIT,h=SOUTH_GATE.half/UNIT,e=EAST_GATE.half/UNIT;
-  return {
-    runs:[[l,n,r,n],[l,b,l,n],[l,b,s-h,b],[s+h,b,r,b],[r,n,r,-e],[r,e,r,b]],
-    corners:[[l,n],[r,n],[l,b],[r,b]],
-    gates:[{x:s,z:b,half:h,turn:0},{x:r,z:0,half:e,turn:Math.PI/2}],
-  };
+  const {runs,outline,gates}=villageLayout(game);
+  return {runs:runs.map(run=>run.map(v=>v/UNIT)),corners:outline.map(point=>point.map(v=>v/UNIT)),
+    gates:gates.map(({x,y,half,turn})=>({x:x/UNIT,z:y/UNIT,half:half/UNIT,turn}))};
 }
 const poly=(w,d,cut)=>{
   const a=w/2,b=d/2,c=Math.min(cut,a*.55,b*.55);
@@ -37,21 +33,21 @@ function painter(){
     const cs=Math.cos(theta),sn=Math.sin(theta);
     const upper=bevel>.001;
     const rings=(levels??[[0,w,d],[upper?.72:1,w,d],...(upper?[[1,w-bevel*2,d-bevel*2]]:[])])
-      .map(([level,ww,dd])=>poly(ww,dd,cut).map(([u,v],j)=>{
+      .map(([level,ww,dd]) =>(cut===0?[[-ww/2,-dd/2],[ww/2,-dd/2],[ww/2,dd/2],[-ww/2,dd/2]]:poly(ww,dd,cut)).map(([u,v],j)=>{
         const edge=upper&&level>0?.92+r(seed,j)*.16:1;
         return [x+u*cs+v*sn,y+level*h*edge,z-u*sn+v*cs];
       }));
     for(let k=0;k<rings.length-1;k++){
       const a=rings[k],b=rings[k+1];
-      for(let j=0;j<8;j++){
-        const next=(j+1)%8;
+      for(let j=0;j<a.length;j++){
+        const next=(j+1)%a.length;
         const tone=(k?.99:.94)+r(seed,j+21)*.075;
         triangle(a[j],b[j],a[next],shade,light,tone);
         triangle(b[j],b[next],a[next],shade,light,tone);
       }
     }
     const last=rings.at(-1);
-    for(let j=1;j<7;j++)triangle(last[0],last[j+1],last[j],shade,light,1.045);
+    for(let j=1;j<last.length-1;j++)triangle(last[0],last[j+1],last[j],shade,light,1.045);
   }
   function build(){
     const root=new T.Group();root.name='Santuário · muralha de cantaria';root.userData.compiled=true;
@@ -71,7 +67,7 @@ function painter(){
   }
   return {block,triangle,build};
 }
-function drawRun(stamp,run,index){
+function drawRun(stamp,run,index,simple=false){
   const {wall,merlon,foot,body}=CURTAIN_SCALE;
   const [ax,az,bx,bz]=run,dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);
   if(length<.12)return;
@@ -87,11 +83,11 @@ function drawRun(stamp,run,index){
     const [x0,z0]=world(u-pitch*.5),[x1,z1]=world(u+pitch*.5);
     const here=villageElevation(x,z),low=Math.min(here,villageElevation(x0,z0),villageElevation(x1,z1));
     const sunk=here-low+.10;
-    at(u,-sunk,pitch+.055,wall+sunk-.13,.48,MORTAR,{cut:.018,bevel:0});
+    at(u,-sunk,pitch+.055,wall+sunk-.13,.48,MORTAR,{cut:simple?0:.018,bevel:0});
     at(u,-.06,pitch+.035,.25,foot,DARK_STONE,{bevel:.036,cut:.078,seed:26+i+index});
     at(u,wall-.15,pitch+.042,.15,.70,pick(EDGE,i,index),{bevel:.029,cut:.052,seed:145+i});
   }
-  const height=.345,nr=Math.round(length/.66),w=length/Math.max(1,nr);
+  const height=.345,nr=Math.round(length/(simple?1.03:.66)),w=length/Math.max(1,nr);
   // Individual lengths are jittered, but share actual boundaries with their neighbors.
   for(let row=0;row<4;row++){
     const knots=[-length/2];
@@ -103,7 +99,7 @@ function drawRun(stamp,run,index){
     for(let i=1;i<knots.length;i++){
       const a=knots[i-1],b=knots[i],seed=index*631+row*73+i;
       at((a+b)/2,.20+row*height,b-a-.026,height-.025,body+(.07*(3-row)/3)+.018*r(seed,4),
-        pick(STONE,seed),{cut:.036,bevel:.029,seed});
+        pick(STONE,seed),{cut:simple?0:.036,bevel:simple?0:.029,seed});
     }
   }
   const crenels=Math.floor(length/1.48);
@@ -215,7 +211,7 @@ function drawGatehouse(mesh,{x,z,half,turn}){
 }
 export function createVillageCurtain(game){
   const plan=curtainPlan(game),mesh=painter();
-  plan.runs.forEach((run,i)=>drawRun(mesh.block,run,i));
+  plan.runs.forEach((run,i)=>drawRun(mesh.block,run,i,true));
   plan.corners.forEach(([x,z],i)=>corner(mesh.block,x,z,i));
   plan.gates.forEach((gate,i)=>i===1?drawGatehouse(mesh,gate):drawGate(mesh.block,gate,i));
   return mesh.build();

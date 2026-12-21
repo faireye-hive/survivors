@@ -12,9 +12,9 @@ export const EXPLORATION_SITES=Object.freeze([
   site('toca','den','Toca dos Musgos',null,'Pegadas pequenas somem entre as raízes. A toca está ocupada, mas os bichos não são hostis.',
     [[-11.55,26.45],[-13.55,29.40],[-14.60,32.55],[-15.2,36.2]]),
   site('eco','cave','Gruta do Eco','eco','Gotas de água ecoam no fundo. As pedras azuis parecem guardar um brilho próprio.',
-    [[16.5,-.7],[15.3,-4],[14,-7.9],[11,-11.8],[7,-14.6],[1,-16.3],[-4,-18.8],[-8,-22],[-12.5,-24],[-16.5,-26.5]]),
+    [[-10,-22.9],[-10,-26.5],[-10,-29.7],[-12.5,-29.4],[-15.7,-28.2],[-16.5,-26.5]]),
   site('elfos','elf','Clareira dos Elfos',null,'Os elfos esculpiram esta praça sem derrubar a árvore do centro. As luzes apontam para a gruta do norte.',
-    [[16.5,-.7],[19.55,-4.1],[18.75,-8.5],[18.25,-14.75],[16.65,-20.2]]),
+    [[16.5,.02],[19.1,.04],[19.55,-4.1],[18.75,-8.5],[18.25,-14.75],[16.65,-20.2]]),
   site('orcs','orc','Posto dos Orcs',null,'A fogueira ainda está acesa. Os orcs usam este posto para vigiar a margem, não para atacar a vila.',
     [[34.9,-3.7],[36.5,-2.9],[38.6,-.7],[41.5,2.4],[47,5.2],[53.8,7.65],[59,8]]),
   site('teia','spider','Ninho da Teia','teia','As marcas nas pedras avisam: as aranhas guardam o ninho, mas não seguem viajantes pelo Vale inteiro.',
@@ -26,7 +26,7 @@ export const EXPLORATION_SITES=Object.freeze([
   site('vigia','lookout','Ruínas do Vigia',null,'Da torre caída, o antigo vigia enxergava a Abadia. No rodapé da parede, há o sinal dos contrabandistas.',
     [[-37.6,17.7],[-40.4,19.2],[-43,21.9],[-47.5,24.2],[-52,26]]),
   site(DAO_RUINS.id,'dao-ruins',DAO_RUINS.name,null,'Três paredes ainda guardam inscrições. Nem todas as palavras sobreviveram.',
-    [[-8,-22],[-7.9,-25.35],[-5.4,-28.4],[-2.55,-33.8],[-2.6,-37.3],[-5,-41.1],[DAO_RUINS.x,DAO_RUINS.z]])
+    [[-10,-29.7],[-6.7,-30],[-4.65,-31.55],[-2.55,-33.8],[-2.6,-37.3],[-5,-41.1],[DAO_RUINS.x,DAO_RUINS.z]])
 ]);
 export const EXPLORATION_BY_ID=Object.freeze(Object.fromEntries(EXPLORATION_SITES.map(s=>[s.id,s])));
 export const EXPLORATION_UNIT=U;

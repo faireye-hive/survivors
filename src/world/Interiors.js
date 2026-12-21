@@ -1,3 +1,4 @@
+import {NORTH_FACADES,NORTH_WELL_BOUNDS} from './NorthDistrict.js';
 import {WEST_FACADES,WEST_FOUNTAIN_BOUNDS} from './VillageDistrict.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_START,moveInCave} from './Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_START,moveInSewer} from './Sewer.js';
@@ -53,7 +54,7 @@ export function moveInRoom(room,dx,dy,radius=14){
 export const VILLAGE_FACADES=Object.freeze([
   {left:39.5,right:197.5,top:-316.75,bottom:-196.25},
   {left:-413.75,right:-216.25,top:-321,bottom:-191},
-  ...WEST_FACADES
+  ...WEST_FACADES,...NORTH_FACADES
 ].map(Object.freeze));
-const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS];
+const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS];
 export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,VILLAGE_OBSTACLES,radius);

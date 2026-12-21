@@ -1,5 +1,5 @@
 import {FARM_PADDOCK} from './Farmland.js';
-import {villageFootprint} from './Village.js';
+import {villageLayout} from './Village.js';
 // Logical gameplay bounds match the palisade in the 3D scene (50 units/metre).
 export const FORTRESS_BOUNDS=Object.freeze({halfWidth:300,halfDepth:165,spacing:1800});
 // Include the visible wings, legs and shoulders, not just the combat hitbox.
@@ -9,13 +9,13 @@ export function fortressClearance(enemy){
   return Math.max(enemy.radius||0,(MODEL_CLEARANCE[enemy.type]||0)*scale);
 }
 export function fortressRects(game,margin=0){
-  const rects=(game.campaign?.fortresses||[]).map((_,index)=>{
+  const rects=(game.campaign?.fortresses||[]).flatMap((_,index)=>{
     const center=index*FORTRESS_BOUNDS.spacing;
-    const area=index===0&&game.villageActive?villageFootprint(game):{
+    const areas=index===0&&game.villageActive?villageLayout(game).areas:[{
       left:center-FORTRESS_BOUNDS.halfWidth,right:center+FORTRESS_BOUNDS.halfWidth,
       top:-FORTRESS_BOUNDS.halfDepth,bottom:FORTRESS_BOUNDS.halfDepth
-    };
-    return {left:area.left-margin,right:area.right+margin,top:area.top-margin,bottom:area.bottom+margin};
+    }];
+    return areas.map(area=>({left:area.left-margin,right:area.right+margin,top:area.top-margin,bottom:area.bottom+margin}));
   });
   if(game.villageActive&&rects.length){
     const {left,right,top,bottom}=FARM_PADDOCK;
@@ -46,12 +46,15 @@ export function crossesFortress(game,from,to,margin=0){
 }
 export function excludeEnemyFromFortresses(game,enemy,from=enemy){
   const previous={x:from.x,y:from.y};let blocked=false;
-  for(const rect of fortressRects(game,fortressClearance(enemy)+.5)){
+  const rects=fortressRects(game,fortressClearance(enemy)+.5);
+  for(const rect of rects){
     if(contains(rect,previous)){
       // Repair stale/spawned positions without leaving a monster in the base.
       const choices=[['x',rect.left],['x',rect.right],['y',rect.top],['y',rect.bottom]];
       choices.sort((a,b)=>Math.abs(previous[a[0]]-a[1])-Math.abs(previous[b[0]]-b[1]));
-      const [axis,edge]=choices[0];enemy[axis]=edge;enemy[axis==='x'?'vx':'vy']=0;blocked=true;continue;
+      const out=choices.find(([axis,edge])=>!rects.some(r=>contains(r,{...previous,[axis]:edge})));
+      if(!out)continue;
+      const [axis,edge]=out;enemy[axis]=edge;enemy[axis==='x'?'vx':'vy']=0;blocked=true;continue;
     }
     const hit=entry(previous,enemy,rect);
     if(hit?.axis){

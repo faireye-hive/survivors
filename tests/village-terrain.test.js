@@ -10,10 +10,10 @@ test('terrain is deterministic and stays within two batched surfaces',()=>{
   const a=createVillageTerrain(),b=createVillageTerrain();
   assert.equal(a.children.length,2);
   const [floor,details]=a.children;
-  assert.ok(floor.geometry.index.count/3<44000);
+  assert.ok(floor.geometry.index.count/3<46000);
   assert.ok(details.geometry.attributes.position.count/3<2000);
   const box=floor.geometry.boundingBox;
-  assert.deepEqual([box.min.x,box.max.x,box.min.z,box.max.z],[-28,32,-24,30]);
+  assert.deepEqual([box.min.x,box.max.x,box.min.z,box.max.z],[-28,32,-32,30]);
   assert.ok(box.min.y<-.035&&box.max.y>2);
   assert.ok(a.children.every(m=>m.userData.ownGeometry&&m.userData.ownMaterial));
   for(const arr of inspect(a))assert.ok(arr.every(Number.isFinite));

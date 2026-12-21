@@ -12,7 +12,7 @@ import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
-import {createVillageScenery} from './VillageScenery.js';
+import {createVillageScenery,createNorthDistrict} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
 import {createVillageRocks} from './VillageRocks.js';
@@ -245,7 +245,14 @@ export class Renderer3D{
         if(this.villagePerimeter)this.release(this.villagePerimeter);
         this.villagePerimeter=createVillagePerimeter(game);this.scene.add(this.villagePerimeter);this.villageFootprintKey=signature;
       }
-      const visible=Math.abs(px)<40&&Math.abs(pz)<32;
+      // Defer the newer blocks until they can enter the view, then retain their
+      // small static buffers. Frustum culling handles individual block groups.
+      if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
+        this.northDistrict=createNorthDistrict();
+        this.scene.add(this.northDistrict);
+      }
+      if(this.northDistrict)this.northDistrict.visible=Math.abs(px)<44&&pz> -48&&pz<18;
+      const visible=Math.abs(px)<40&&Math.abs(pz)<38;
       this.farmlandScenery.visible=this.villageTerrain.visible=this.villageGardens.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
       if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
     }
@@ -392,6 +399,7 @@ export class Renderer3D{
       this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       this.release(this.valleySurface);
     }
+    if(this.northDistrict)this.release(this.northDistrict);
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);

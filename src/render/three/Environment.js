@@ -18,7 +18,7 @@ import {Forest,treeAtTile} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 import {createVillageCurtain} from './VillageCurtain.js';
-import {VILLAGE_BASE,VILLAGE_SITES,villageFootprint,villageGateX} from '../../world/Village.js';
+import {VILLAGE_BASE,VILLAGE_SITES,villageFootprint,villageLayout,villageGateX} from '../../world/Village.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
@@ -132,6 +132,7 @@ export class Terrain{
     this.forest.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
     this.grass.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
     if(bounds)this.forest.village();
+    const cityAreas=bounds?villageLayout(game).areas:null;
     let r=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
@@ -139,8 +140,9 @@ export class Terrain{
       const rng=i=>hash2(tx*7+i,ty*11-i,173+i);
       const nearestFort=Math.round(x/spacing);
       const inFort=nearestFort>=0&&nearestFort<forts&&Math.abs(x-nearestFort*spacing)<6.65&&Math.abs(z)<3.85;
-      const inVillage=bounds&&x*UNIT>bounds.left-65&&x*UNIT<Math.max(bounds.right+65,930)
-        &&z*UNIT>Math.min(bounds.top-65,-625)&&z*UNIT<bounds.bottom+65;
+      const inVillage=cityAreas?.some(r=>x*UNIT>r.left-65&&x*UNIT<r.right+65
+        &&z*UNIT>r.top-65&&z*UNIT<r.bottom+65)
+        ||bounds&&x>11&&x<18.6&&z>-12.5&&z<8.3;
       const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
       const road=legacyRoad(x,z),routeClose=bounds&&distanceToPathEdge(x,z)<.77;
       // Grass has a per-blade-clump habitat mask, including sloping banks.

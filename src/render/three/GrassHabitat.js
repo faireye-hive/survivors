@@ -28,7 +28,7 @@ export function grassHabitat(x,z,biome,village){
     // Keep portão/plantação and its fence clear; only the outer verge grows.
     if(x>F.left/50+.76&&x<F.right/50-.76)return null;
   }
-  const lawn=x>VILLAGE_BASE.left/50-.25&&x<17.85&&z>-13.&&z<7.15;
+  const lawn=x>VILLAGE_BASE.left/50-.25&&x<17.85&&z>VILLAGE_BASE.top/50-.16&&z<7.15;
   if(riverNear(x,z,1.8)&&riverTaper(z)>.25){
     const dx=x-riverX(z),lip=riverBankOuter(z,Math.sign(dx));
     const crossing=Math.min(Math.abs(z-RIVER.bridgeZ),Math.abs(z-RIVER.fordZ));

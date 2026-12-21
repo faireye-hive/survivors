@@ -1,3 +1,4 @@
+import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
@@ -303,19 +304,23 @@ export const VILLAGE_STREET_PATHS=[
   // New public courtyard west of the original workshop and market.
   {width:.77,points:[[-4.85,-.63],[-7.88,-.47],[-10.26,.27],[-12.48,.62],[-14.25,.52]]},
   ...WEST_STREETS,
+  ...NORTH_STREETS.map(s=>({...s,north:true})),
   // Beyond the eastern gate, a narrower route follows the grade to the lookout.
   {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
   {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
   // Access from inside once the early north wall moves, even without Prado.
   {width:.52,outer:true,points:[[5.66,.13],[6.1,-2.35],[5.92,-4.76],[6.15,-7.18],[7,-9.25]]}
 ];
-function measurePaving(x,z,urbanOnly=false){
+function measurePaving(x,z,urbanOnly=false,includeNorth=true){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
   let d=Math.min((Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77,
     (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35,
     (Math.hypot((x-westSquare.x)/westSquare.rx,(z-westSquare.z)/westSquare.rz)-1)*westSquare.rz);
+  if(includeNorth&&z< -11&&z> -21&&x> -15&&x< -4)
+    d=Math.min(d,(Math.hypot((x-NORTH_SQUARE.x)/NORTH_SQUARE.rx,(z-NORTH_SQUARE.z)/NORTH_SQUARE.rz)-1)*NORTH_SQUARE.rz);
   let outer=false;
-  for(const {width,points,outer:routeOuter} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
+  for(const {width,points,outer:routeOuter,north} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
+    if(north&&(!includeNorth||x< -19||x>10||z>2||z< -31))continue;
     if(urbanOnly&&routeOuter)continue;
     const [ax,az]=points[i-1],[bx,bz]=points[i],dx=bx-ax,dz=bz-az;
     const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
@@ -325,8 +330,8 @@ function measurePaving(x,z,urbanOnly=false){
   return [d,outer];
 }
 export const villageStreetDistance=(x,z)=>measurePaving(x,z,true)[0];
-function paving(x,z){
-  const [d,outer]=measurePaving(x,z);
+function paving(x,z,includeNorth=true){
+  const [d,outer]=measurePaving(x,z,false,includeNorth);
   return [d+.10*Math.sin(x*2.95+z*.97)+.06*Math.cos(z*5.1-x*.82),outer];
 }
 export function villagePathCoverage(x,z){
@@ -342,7 +347,7 @@ function plaza(surface){
   for(let row=0;row<44;row++)for(let col=-30;col<73;col++){
     const i=col>=-20?row*79+col:-5000+row*10+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
-    const [d,outer]=paving(x,z);
+    const [d,outer]=paving(x,z,false);
     if(d>.31||d>-.06&&rnd(i,9)<(d>.10?.65:.23))continue;
     const gravel=d>.09||outer&&rnd(i,8)<.64;
     const width=gravel?.085+rnd(i,14)*.075:.18+rnd(i,14)*.045;
@@ -433,4 +438,68 @@ export function createVillageScenery(){
   }
   compile(village);
   return village;
+}
+
+// Compact geometry, batched by district block; the camera can cull a
+// complete block rather than replaying every window/shingle in the city.
+export function createNorthDistrict(){
+  const root=new T.Group();root.name='Santuário · Bairro Norte';
+  for(const [min,max] of [[-21.5,-12],[-12,-5.6],[-5.6,11]]){
+    const block=new T.Group(),{stamp,surface,compile}=painter();
+    block.name='Quadra norte';
+    for(let z=-29.2;z<=-.9;z+=.59)for(let x=min+.3;x<max;x+=.61){
+      const j=Math.round(x*29+z*97);
+      const px=x+(rnd(j,9)-.5)*.14,pz=z+(rnd(j,13)-.5)*.14;
+      if(pz> -8&&(Math.abs(px+10.35)>.84||pz> -1.7))continue;
+      if(villagePathCoverage(px,pz)<.51)continue;
+      const w=.20+.10*rnd(j,4),d=.20+.07*rnd(j,19);
+      surface(px,pz,[[-w,-d*.54],[-w*.68,-d],[w*.73,-d],[w,d*.61],[w*.37,d],[-w*.85,d*.81]],
+        pick(COBBLES,j,7),.028,.014);
+    }
+    for(const h of NORTH_HOMES.filter(h=>h.x>=min&&h.x<max)){
+      const {x,z,w,d}=h,base=villageElevation(x,z),roofH=.83;
+      const place=(kind,dx,dy,dz,ww,hh,dd,color,rx=0,layer)=>stamp(kind,x+dx,base+dy,z+dz,ww,hh,dd,color,rx,0,0,layer);
+      place('box',0,-.018,0,w+.15,.22,d+.14,MORTAR);
+      place('box',0,h.h*.5,0,w,h.h,d,h.wall);
+      for(const side of [-1,1]){
+        for(let tier=0;tier<4;tier++)place('box',side*w*.49,h.h+(tier+.52)*roofH/4,0,.105,roofH*.28,d*(1-tier/4),h.wall);
+        const pitch=Math.atan2(roofH,d/2+.21);
+        for(let stripe=0;stripe<4;stripe++){
+          const k=(stripe+.5)/4;
+          place('box',0,h.h+roofH*(1-k)+.08,side*(d/2+.22)*k,w+.42,.10,Math.hypot(d/2+.22,roofH)*.272,
+            stripe%2?h.roof:new T.Color(h.roof).multiplyScalar(.90),side*pitch);
+        }
+        place('box',side*w*.47,h.h*.49,d/2+.025,.124,h.h,.17,FRAME);
+        place('box',side*w*.47,h.h*.49,-d/2,.124,h.h,.17,FRAME);
+        windowFront(stamp,x+side*w*.29,base+h.h*.57,z+d/2,.56,.53);
+      }
+      place('box',0,h.h-.17,d/2+.02,w,.14,.123,FRAME);
+      door(stamp,x,base+.05,z+d/2,.83,1.42);
+      if(h.id==='forja'||h.id==='cozinha')place('box',-w*.29,h.h+.42,-.35,.34,1.32,.36,'#817467');
+      if(h.id!=='silva'){
+        const color={tear:'#806597',botica:'#729563',escola:'#5c8098',forja:'#a96143',cozinha:'#b47a4e',carpintaria:'#677d53'}[h.id];
+        place('box',w*.31,h.h*.84,d/2+.205,.64,.23,.095,FRAME);
+        place('box',w*.31,h.h*.84,d/2+.27,.53,.16,.035,color);
+      }
+    }
+    if(min===-12){
+      const {x,z,r}=NORTH_WELL,y=villageElevation(x,z);
+      stamp('prism',x,y+.30,z,r*2,.63,r*2,'#8d8175');
+      stamp('disk',x,y+.616,z,r*1.65,.026,r*1.65,'#568389');
+      for(const i of [-1,1]){
+        stamp('box',x+i*.65,y+.98,z,.10,1.72,.10,FRAME);
+        stamp('box',x+i*.74,y+1.76,z,.075,.085,.91,FRAME);
+      }
+      stamp('box',x,y+1.82,z,1.59,.115,1.04,'#53616c');
+      for(const zz of [-17.35,-14.28]){
+        const xx=-12.43,alt=villageElevation(xx,zz);
+        stamp('box',xx,alt+.38,zz,1.31,.094,.33,WOOD);
+        for(const dx of [-.46,.46])stamp('box',xx+dx,alt+.17,zz,.13,.34,.34,MORTAR);
+        lamp(stamp,xx-.42,alt+1.42,zz+.27);
+        stamp('box',xx-.42,alt+.73,zz+.27,.09,1.46,.09,FRAME);
+      }
+    }
+    compile(block);root.add(block);
+  }
+  return root;
 }

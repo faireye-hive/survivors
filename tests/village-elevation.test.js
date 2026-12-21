@@ -7,7 +7,7 @@ test('praça, campos, Prado e Mirante têm cotas distintas e estáveis',()=>{
   assert.equal(villageElevation(0,0),0);
   for(const id of ['plot-1','plot-2','plot-3','plot-4'])assert.equal(sample(VILLAGE_PLOTS[id]),0);
   assert.equal(sample(VILLAGE_PLOTS['plot-5']),.22);
-  assert.ok(Math.abs(sample(VILLAGE_PLOTS['plot-6'])-2.1)<.02);
+  assert.ok(Math.abs(sample(VILLAGE_PLOTS['plot-6'])-.22)<.02);
   for(const x of [7-1.85,7+1.85])for(const z of [-9.36-1.05,-9.36+1.05])assert.equal(villageElevation(x,z),2.10);
   assert.equal(villageElevation(36,0),0);
   assert.equal(villageElevation(0,-40),0);
