@@ -75,3 +75,29 @@ test('interiores projetam o ator local, sem depender de onde ficou o corpo na su
       p.player.y-paintMinimap(ctx,250,166,g,true).player.y)>3,id);
   }
 });
+test('o selo de norte externo não altera a projeção nem a rotação da seta',()=>{
+  const g=fake(),labels=[];
+  g.gaze.yaw=-Math.PI/2;
+  const canvas={...ctx,fillText(label){labels.push(label);}};
+  for(const expanded of [false,true]){
+    labels.length=0;
+    const internal=paintMinimap(canvas,196,196,g,expanded);
+    assert.ok(labels.includes('N'));
+    labels.length=0;
+    const external=paintMinimap(canvas,196,196,g,expanded,{showNorth:false});
+    assert.ok(!labels.includes('N'));
+    assert.deepEqual(internal,external);
+  }
+});
+test('o aro redondo não recorta a seta nos cantos de um mapa interior',()=>{
+  const game=fake(), size=110;
+  for(const x of [-1150,1150])for(const y of [-1150,1150]){
+    game.interior={id:'nimbo',actor:{x,y}};
+    const round=paintMinimap(ctx,size,size,game,false,{showNorth:false,round:true});
+    assert.ok(Math.hypot(round.player.x-size/2,round.player.y-size/2)+9<size/2);
+    const open=paintMinimap(ctx,size,size,game,true);
+    assert.equal(round.player.yaw,open.player.yaw);
+    assert.equal(Math.sign(round.player.x-size/2),Math.sign(open.player.x-size/2));
+    assert.equal(Math.sign(round.player.y-size/2),Math.sign(open.player.y-size/2));
+  }
+});

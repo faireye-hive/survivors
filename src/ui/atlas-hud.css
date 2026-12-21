@@ -1,0 +1,247 @@
+/* Atlas do Explorador: compact corner instruments, open center, real map data. */
+#app {
+  --atlas-cream:#fae8bc;
+  --atlas-brass:#dab17e;
+  --atlas-bronze:#9d6a44;
+  --atlas-leather:#17271f;
+  --atlas-dark:#0e1b15;
+  --atlas-metal:linear-gradient(145deg,#f4d6a0 2%,#a16b3c 35%,#dbad71 73%,#603a27);
+  --atlas-stitch:inset 0 0 0 2px #111d16,inset 0 0 0 3px #b082585c;
+  --atlas-serif:Georgia,Cambria,serif;
+  --atlas-drop:0 2px 6px #0b130edf,0 5px 16px #0e191189;
+  --atlas-edge:max(14px,env(safe-area-inset-right));
+  --atlas-floor:max(20px,calc(env(safe-area-inset-bottom) + 12px));
+}
+#hud.survivor-hud .hud-top {
+  top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:var(--atlas-edge);
+  height:73px;
+}
+#hud.survivor-hud .hud-left-stack {width:clamp(223px,23vw,344px);min-width:0;pointer-events:none}
+#hud.survivor-hud .hud-profile {
+  display:flex;align-items:center;gap:9px;width:100%;height:auto;min-height:64px;
+  padding:7px 11px 9px 8px;opacity:1;clip-path:none;
+  border:1px solid var(--atlas-brass);border-radius:9px 17px 10px 11px;
+  background:repeating-linear-gradient(132deg,#d4ac7208 0 1px,transparent 1px 4px),linear-gradient(155deg,#263e30,#111e17 76%);
+  box-shadow:var(--atlas-stitch),var(--atlas-drop);
+}
+#hud.survivor-hud .hud-profile::before {
+  top:3px;left:14px;right:16px;height:1px;background:linear-gradient(90deg,transparent,#e5bc8478,transparent);
+}
+#hud.survivor-hud .avatar-icon {
+  width:42px;height:47px;flex:0 0 42px;margin:0;border-radius:8px;
+  border-color:#c89457;background:radial-gradient(ellipse at 50% 42%,#445245,#16271d);
+  box-shadow:inset 0 0 0 2px #d3ae6f20;
+}
+#hud.survivor-hud .portrait-crest {display:none}
+#hud.survivor-hud .hud-bars {padding:0}
+#hud.survivor-hud .hud-bar-title {font:700 clamp(12px,1.2vw,17px)/1.1 var(--atlas-serif);color:var(--atlas-cream)}
+#hud.survivor-hud #level-label {
+  background:none;border:0;padding:0;color:#ebc992;font:700 12px/1.05 var(--atlas-serif);
+}
+#hud.survivor-hud .hud-resource {margin-top:4px;gap:5px}
+#hud.survivor-hud .resource-icon.health {font-size:13px;color:#ffc6a7}
+#hud.survivor-hud .hp-bar {height:17px;border-color:#bd8a64;background:#291d1a;border-radius:4px 8px 8px 4px}
+#hud.survivor-hud .hp-bar #hp-fill {
+  background:linear-gradient(180deg,#b94542,#882a34 62%,#73212a);box-shadow:inset 0 1px #fad2914d;
+  border-right:0;
+}
+#hud.survivor-hud #hp-label {right:6px;top:50%;font-size:10px}
+#hud.survivor-hud .hud-experience {
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:5px;
+  margin-top:4px;font:700 8px/1 system-ui,sans-serif;color:#f2dbae;width:100%;
+}
+#hud.survivor-hud .hud-exp-title {font:inherit;color:inherit}
+#hud.survivor-hud .xp-bar {height:4px;margin:0;border:0;background:#030e09;border-radius:6px}
+#hud.survivor-hud #xp-fill {background:linear-gradient(90deg,#a26537,#ffd593);box-shadow:none}
+#hud.survivor-hud #xp-label {font:inherit;min-width:0;color:inherit}
+#hud.survivor-hud .hud-secondary {margin:5px 0 0;color:#c7d5ac;font:650 9px/1.15 system-ui;gap:3px}
+#hud.survivor-hud .hud-auto-skills {display:none}
+/* Navigation ribbon with a fixed needle; the numbered map remains north-up. */
+#hud .atlas-route {
+  position:absolute;z-index:2;left:50%;top:max(8px,env(safe-area-inset-top));
+  transform:translateX(-50%);width:min(35vw,480px);text-align:center;pointer-events:none;
+}
+#atlas-compass {
+  position:relative;height:35px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);
+  color:var(--atlas-cream);font:700 13px/1 var(--atlas-serif);
+  text-shadow:0 1px 3px #161e14,0 0 5px #151f12;
+}
+#atlas-compass::before {content:"";position:absolute;inset:25px 0 auto;border-top:1px solid #ead5a7}
+.atlas-compass-track {position:absolute;left:0;top:2px;width:400%;height:28px}
+.atlas-compass-tick {position:absolute;top:19px;width:1px;height:9px;background:#e7cea0;transform:translateX(-50%)}
+.atlas-compass-major {top:0;width:auto;height:auto;background:none}
+.atlas-compass-major::after,#atlas-compass::after {
+  content:"";display:block;width:5px;height:5px;background:var(--atlas-brass);transform:rotate(45deg);
+  position:absolute;top:21px;left:calc(50% - 2.5px);
+}
+#atlas-compass::after {z-index:1;top:23px;background:#fff0bc;filter:drop-shadow(0 0 3px #332b1c)}
+.atlas-area {
+  display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:5px 19px 7px;border:1px solid var(--atlas-brass);border-radius:5px 13px 5px 13px;
+  background:linear-gradient(145deg,#263e30,#131f18);color:var(--atlas-cream);
+  font:700 clamp(15px,2vw,22px)/1.05 var(--atlas-serif);box-shadow:var(--atlas-stitch),var(--atlas-drop);
+}
+.atlas-area::before,.atlas-area::after {content:"·";color:#d8a76f;margin:0 .45em}
+#hud .atlas-farm {
+  margin:5px auto 0;width:max-content;max-width:100%;display:flex;gap:10px;padding:4px 10px;
+  border:1px solid #a48b62;border-radius:5px;color:#fae6b7;background:#192e21;
+  font:650 10px/1.25 system-ui;
+}
+#hud .atlas-farm[hidden] {display:none}
+#hud .atlas-threat {position:absolute;left:50%;top:74px;transform:translateX(-50%);}
+#hud .atlas-threat .threat-label {display:none;}
+#hud .atlas-threat .threat-label[data-stage="4"] {display:block;border-color:#b97860;background:#391e1b;color:#ffe0be}
+#hud.survivor-hud #boss-health:not([hidden]) {display:block;top:max(108px,calc(env(safe-area-inset-top) + 99px))}
+#hud.survivor-hud :is(.icon-button,.hud-nav-button,.hud-popover-header button) {
+  color:var(--atlas-cream);background:linear-gradient(140deg,#2b3e30,#132118);border-color:var(--atlas-brass);
+  box-shadow:var(--atlas-stitch),var(--atlas-drop);
+}
+#hud.survivor-hud :is(.icon-button,.hud-nav-button,.hud-popover-header button):hover,
+#hud.survivor-hud .hud-nav-button[aria-expanded="true"] {background:#375341;color:#fff0c7;border-color:#f4c98d}
+#hud .hud-actions {gap:6px}
+#hud.survivor-hud .hud-rail {
+  left:50%;right:auto;top:auto;bottom:var(--atlas-floor);transform:translateX(-50%);width:max-content;
+  display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;box-shadow:none;z-index:4;
+}
+#hud.survivor-hud[data-village] .hud-rail .hud-nav-button {display:grid;place-items:center;width:48px;height:43px}
+#hud .hud-nav-button svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#hud.survivor-hud .hud-popover {
+  top:auto;bottom:calc(var(--atlas-floor) + 52px);left:50%;transform:translateX(-50%);
+  max-width:calc(100vw - 26px);max-height:min(60dvh,470px);width:355px;
+  background:#15291e;border-color:var(--atlas-brass);color:var(--atlas-cream);z-index:9;
+}
+#hud.survivor-hud #hud-info-content {color:#e5e3c9;}
+#hud.survivor-hud #hud-info-content .popover-entry small {color:#c7d5ad}
+#hud.survivor-hud .world-resources {
+  top:auto;right:auto;max-width:100%;left:max(14px,env(safe-area-inset-left));bottom:var(--atlas-floor);
+  width:max-content;border:0;padding:0;box-shadow:none;background:none;
+  pointer-events:none;
+}
+#hud .world-resources .base-overview {border:0;padding:0}
+#hud.survivor-hud .world-resources .base-overview > :not(button),
+#hud.survivor-hud .world-resources :is(.world-materials,.base-production),
+#hud .world-resources:has(.farm-base-entry[hidden]) {display:none}
+#hud .farm-base-entry {pointer-events:auto;margin:0;background:#1b3022;border-color:var(--atlas-brass);color:var(--atlas-cream)}
+/* The compact map is a real clickable round instrument. The expanded map retains
+   a rectangular canvas with the full legend, coordinates and all corners. */
+#hud.survivor-hud .hud-minimap {
+  right:var(--atlas-edge);bottom:var(--atlas-floor);top:auto;
+  width:clamp(164px,16.5vw,247px);height:auto;overflow:visible;padding:0;
+  border:0;border-radius:50%;background:none;box-shadow:none;opacity:1;z-index:5;
+}
+#hud .atlas-map-face {position:relative}
+#hud .hud-minimap:not(.expanded) .atlas-map-face {
+  padding:7px;aspect-ratio:1;background:var(--atlas-metal);border-radius:50%;
+  box-shadow:inset 0 0 0 2px #e9c98e,inset 0 0 0 4px #643a21,0 0 0 2px #3a2b1b,var(--atlas-drop);
+}
+#hud.survivor-hud .hud-minimap #minimap {display:block;width:100%;height:auto;aspect-ratio:1}
+#hud .hud-minimap:not(.expanded) #minimap {border:1px solid #3a3427;border-radius:50%}
+#hud .hud-minimap:not(.expanded) :is(.minimap-title,.minimap-foot) {display:none}
+#hud .atlas-map-north {
+  position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;
+  background:#253b2a;color:#ffe5a9;padding:3px 7px;border:1px solid #d4a671;
+  border-radius:3px 3px 7px 7px;font:700 13px/1 var(--atlas-serif);box-shadow:0 2px 5px #2d1e18;
+}
+#hud #hud-map-button {
+  position:absolute;z-index:3;inset:0;border:0;background:none;border-radius:50%;
+  color:#ffe3ad;display:block;pointer-events:auto;cursor:pointer;
+}
+#hud .hud-minimap:not(.expanded) #hud-map-button > span:first-child {display:none}
+#hud #hud-map-button:focus-visible {outline:2px solid var(--atlas-cream);outline-offset:5px}
+#hud .hud-minimap:not(.expanded):hover .atlas-map-face {filter:brightness(1.08)}
+#hud.survivor-hud .hud-minimap.expanded {
+  padding:6px;width:min(390px,calc(100vw - 28px));height:auto;
+  max-height:calc(100dvh - 108px);border:1px solid var(--atlas-brass);border-radius:14px;
+  background:#17291e;box-shadow:var(--atlas-stitch),var(--atlas-drop);
+}
+#hud .hud-minimap.expanded .atlas-map-north {display:none}
+#hud.survivor-hud .hud-minimap.expanded #minimap {height:min(41vh,312px);aspect-ratio:auto;border:1px solid #af936a}
+#hud.survivor-hud .hud-minimap.expanded :is(.minimap-title,.minimap-foot) {
+  background:#162a20;color:var(--atlas-cream);height:27px;padding:0 8px;
+}
+#hud .hud-minimap.expanded #hud-map-button {
+  inset:5px 5px auto auto;width:44px;height:44px;border-radius:7px;border:1px solid var(--atlas-brass);
+  background:#172b1f;color:var(--atlas-cream);font-size:25px;line-height:1;
+}
+#app:has(#hud:not([hidden])) .world-action-stack {
+  bottom:calc(var(--atlas-floor) + 58px);z-index:6;
+  max-width:min(470px,calc(100% - 28px));
+}
+#app .world-action-stack .world-interact {
+  display:inline-flex;align-items:center;gap:8px;padding:7px 16px;
+  background:linear-gradient(135deg,#314737,#17291e);border:1px solid var(--atlas-brass);
+  border-radius:6px 13px 6px 13px;color:var(--atlas-cream);font:700 16px/1.22 var(--atlas-serif);
+  box-shadow:var(--atlas-stitch),var(--atlas-drop);text-wrap:pretty;
+}
+#app .world-action-stack .world-interact[hidden] {display:none}
+#app .world-action-stack :is(kbd,#world-farm-seed) {
+  border:1px solid #c09662;border-radius:4px;background:#172819;color:#f8dfaa;font-weight:700;
+}
+#app .world-action-stack kbd {padding:2px 7px;font-family:inherit;}
+#app .world-action-feedback {background:#1a2b20;border:1px solid #997953;box-shadow:var(--atlas-drop);color:#fff0ca;}
+#hud #camera-controls {
+  top:auto;bottom:calc(var(--atlas-floor) + 57px);max-width:min(68vw,590px);z-index:3;
+  background:#17291e;border-color:#a5835b;color:var(--atlas-cream);
+}
+#app:has(#world-interact:not([hidden])) #hud #camera-controls {display:none;}
+#app:has(#hud-info:not([hidden])) .world-action-stack,
+#app:has(#minimap-panel.expanded) .world-action-stack {visibility:hidden;pointer-events:none;}
+#hud .view-reticle {opacity:.64}
+#app #celestial-jump {bottom:calc(var(--atlas-floor) + 248px);border-color:var(--atlas-brass);background:#20342a;}
+@media (min-width:761px) and (max-width:930px) {
+  #hud .atlas-route {width:30vw}
+}
+@media (max-width:760px) {
+  #app {--atlas-edge:max(8px,env(safe-area-inset-right));--atlas-floor:max(9px,calc(env(safe-area-inset-bottom) + 5px));}
+  #hud.survivor-hud .hud-top {left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+  #hud.survivor-hud .hud-left-stack {width:min(240px,calc(100vw - 160px));}
+  #hud.survivor-hud .hud-profile {min-height:53px;gap:5px;padding:6px 7px;justify-content:stretch;}
+  #hud.survivor-hud .avatar-icon {width:28px;height:34px;flex-basis:28px;}
+  #hud.survivor-hud .hud-secondary {display:none}
+  #hud.survivor-hud .hud-actions {gap:4px}
+  #hud.survivor-hud .icon-button {width:44px;height:44px;}
+  #hud .atlas-route {top:max(77px,calc(env(safe-area-inset-top) + 69px));width:min(75vw,370px);}
+  #atlas-compass {height:29px;font-size:11px}
+  .atlas-compass-track {top:0}
+  #atlas-compass::before {top:23px}
+  #atlas-compass::after {top:21px}
+  #hud .atlas-area {font-size:15px;padding:4px 11px 5px;}
+  #hud .atlas-threat {top:129px;}
+  #hud.survivor-hud #boss-health:not([hidden]) {
+    top:max(151px,calc(env(safe-area-inset-top) + 143px));left:8px;transform:none;width:min(265px,calc(100vw - 132px));
+  }
+  #hud.survivor-hud .hud-minimap:not(.expanded) {
+    display:block;top:max(147px,calc(env(safe-area-inset-top) + 139px));bottom:auto;
+    width:clamp(100px,28vw,155px);
+  }
+  #hud .hud-minimap:not(.expanded) .atlas-map-face {padding:5px;}
+  #hud .atlas-map-north {padding:2px 5px;top:-4px;font-size:11px;}
+  #hud.survivor-hud .hud-minimap.expanded {bottom:calc(var(--atlas-floor) + 56px);z-index:10;}
+  #hud.survivor-hud .hud-minimap.expanded #minimap {height:min(42vh,320px);}
+  #hud.survivor-hud[data-village] .hud-rail .hud-nav-button {width:45px;height:44px;}
+  #hud.survivor-hud .world-resources {left:max(8px,env(safe-area-inset-left));max-width:90px}
+  #hud .farm-base-entry {max-width:90px;padding-inline:5px;}
+  #app #celestial-jump {right:var(--atlas-edge);bottom:calc(var(--atlas-floor) + 125px);}
+  #hud #camera-controls {bottom:calc(var(--atlas-floor) + 106px);max-width:calc(100vw - 32px);}
+}
+@media (pointer:coarse) {
+  #app .world-action-stack kbd {display:none}
+  #app:has(#hud:not([hidden])) .world-action-stack {
+    left:auto;right:var(--atlas-edge);transform:none;align-items:flex-end;max-width:min(320px,calc(100% - 105px));
+  }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #hud.survivor-hud .hud-left-stack {width:clamp(146px,30vw,215px);}
+  #hud .atlas-route {top:max(2px,env(safe-area-inset-top));width:27vw;}
+  #hud.survivor-hud .hud-minimap:not(.expanded) {top:auto;bottom:var(--atlas-floor);width:clamp(92px,26vh,130px);}
+  #hud.survivor-hud .hud-minimap.expanded {width:min(42vw,350px);}
+  #hud.survivor-hud #boss-health:not([hidden]) {top:69px;left:50%;transform:translateX(-50%);width:32vw;}
+  #app #celestial-jump {bottom:calc(var(--atlas-floor) + 130px);}
+  #app:has(#hud:not([hidden])) .world-action-stack {right:calc(var(--atlas-edge) + 132px);}
+}
+@media (max-width:360px) {
+  #hud .farm-base-entry {max-width:71px;line-height:1.05;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #hud #xp-fill,#hud #hp-fill {transition:none;}
+}

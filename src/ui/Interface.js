@@ -1,3 +1,4 @@
+import {createAtlasCompass} from './AtlasCompass.js';
 import {CINDER_ID,CINDER_NAME} from '../world/Cinder.js';
 import {meteorDistance,METEOR} from '../world/Meteor.js';
 import {explorationExteriorName} from '../world/Exploration.js';
@@ -39,7 +40,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
+      'world-interact','atlas-action-label','atlas-farm','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -53,6 +54,8 @@ export class Interface {
       this.el[id].addEventListener('keydown',event=>this.handleDialogKeys(event,this.el[id]));
     }
     this.miniCtx=this.el.minimap.getContext('2d');
+    this.updateCompass=createAtlasCompass(document.getElementById('atlas-compass'));
+    this.updateCompass(0);
     document.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{
       this.classId=btn.dataset.class;
       document.querySelectorAll('[data-class]').forEach(el=>{
@@ -116,14 +119,26 @@ export class Interface {
         this.closeInfo(true);
       }
     });
-    action('hud-map-button',()=>{
-      this.miniExpanded=!this.miniExpanded;
-      this.el['minimap-panel'].classList.toggle('expanded',this.miniExpanded);
-      this.el['hud-map-button'].setAttribute('aria-pressed',String(this.miniExpanded));
-      this.el['hud-map-button'].title=this.miniExpanded?'Reduzir o mapa':'Ampliar o mapa';
-      this.renderMinimap(game,true);
+    action('hud-map-button',()=>this.setMapExpanded(!this.miniExpanded));
+    this.el['minimap-panel'].addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&this.miniExpanded){
+        event.preventDefault();event.stopPropagation();this.setMapExpanded(false);
+        this.focus(this.el['hud-map-button']);
+      }
     });
     this.showMenu();
+  }
+  setMapExpanded(expanded){
+    if(expanded&&this.currentPanel)this.closeInfo();
+    this.miniExpanded=expanded;
+    this.el['minimap-panel'].classList.toggle('expanded',expanded);
+    const button=this.el['hud-map-button'];
+    const label=expanded?'Reduzir o mapa':'Ampliar o mapa';
+    button.setAttribute('aria-pressed',String(expanded));
+    button.title=label;
+    button.querySelector('.sr-only').textContent=label;
+    button.firstElementChild.textContent=expanded?'×':'⌖';
+    if(this.game)this.renderMinimap(this.game,true);
   }
   focus(element){
     element?.focus({preventScroll:true});
@@ -283,6 +298,7 @@ export class Interface {
     this.shopTrigger=null;
   }
   toggleInfo(type){
+    if(this.miniExpanded)this.setMapExpanded(false);
     if(this.currentPanel===type){this.closeInfo(true);return;}
     this.currentPanel=type;this.el['hud-info'].hidden=false;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
@@ -329,6 +345,12 @@ export class Interface {
       add('p','Recorde de nível: '+(best.bestLevel||1));
       add('p','Ouro guardado: '+best.gold+' · Ouro conquistado: '+best.lifetimeGold);
       add('p','Relíquias desta partida: '+(game.relics||0));
+      const supplies=campaignSummary(game.campaign||getCampaign());
+      add('p','Recursos: '+supplies.wood+' madeira · '+supplies.stone+' pedra.');
+      add('p','Fortaleza: '+Math.round(supplies.integrity/supplies.maxIntegrity*100)+'% · Produção: +'+
+        supplies.woodPerMinute+' madeira e +'+supplies.stonePerMinute+' pedra por minuto.');
+      if(supplies.nextRegion)add('p','Próxima fronteira: '+supplies.nextRegion.wood+' madeira · '+supplies.nextRegion.stone+' pedra · '+supplies.nextRegion.cost+' ouro.');
+      add('p','Ouro previsto ao fim da expedição: '+this.el['run-gold-preview'].textContent+'.');
     }else if(type==='help'){
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
@@ -355,6 +377,7 @@ export class Interface {
     const now=performance.now(),w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     const actor=mapActor(game),yaw=mapYaw(game,actor);
+    this.updateCompass(yaw);
     const state=[game.interior?.id,actor.x,actor.y,yaw,w,h,this.miniExpanded,
       game.farm?.plots?.filter(p=>!p.locked).length,Boolean(game.valley?.[game.interior?.id])].join(':');
     if(!force&&(now-(this.lastMapAt??0)<31||
@@ -363,7 +386,7 @@ export class Interface {
     const dpi=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpi),ph=Math.round(h*dpi);
     if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     ctx.setTransform(pw/w,0,0,ph/h,0,0);
-    const view=paintMinimap(ctx,w,h,game,Boolean(this.miniExpanded));
+    const view=paintMinimap(ctx,w,h,game,Boolean(this.miniExpanded),{showNorth:this.miniExpanded,round:!this.miniExpanded});
     canvas.dataset.mapMode=view.mode;
     const name=this.el['minimap-name'],pos=this.el['minimap-position'];
     if(name.textContent!==view.name)name.textContent=view.name;
@@ -396,8 +419,11 @@ export class Interface {
     this.el['xp-fill'].parentElement.setAttribute('aria-valuenow',String(s.xp));
     this.el['xp-fill'].parentElement.setAttribute('aria-valuemax',String(s.nextXp));
     this.el['time-label'].textContent=formatTime(s.elapsed);
-    this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.nearbyInteraction?.kind==='project';
-    if(game.interactionHint)this.el['world-interact'].textContent=game.interactionHint;
+    this.el['world-interact'].hidden=!game.interactionHint||game.state!=='playing'||game.paused||game.safeZoneOpen||game.nearbyInteraction?.kind==='project';
+    if(game.interactionHint){
+      const label=game.interactionHint.replace(/^E\s*·\s*/,'');
+      if(this.el['atlas-action-label'].textContent!==label)this.el['atlas-action-label'].textContent=label;
+    }
     const feedback=this.el['world-action-feedback'];
     const notice=game.state==='playing'&&!game.paused&&game.interactionMessageTime>0?game.interactionMessage:'';
     feedback.hidden=!notice;
@@ -429,7 +455,9 @@ export class Interface {
       (room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
-    if(village&&game.farm){
+    const atFarm=!room&&surfaceName==='Fazenda';
+    this.el['atlas-farm'].hidden=!atFarm||!game.farm;
+    if(atFarm&&game.farm){
       this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');
       this.el['village-hud-fields'].textContent=String(game.farm.plots.filter(p=>p.ready).length);
     }
