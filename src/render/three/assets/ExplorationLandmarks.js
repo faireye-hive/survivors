@@ -1,3 +1,4 @@
+import {createDaoRuins} from './DaoRuins.js';
 import {compileModel,group,part} from '../Models.js';
 import {EXPLORATION_SITES,TRAP} from '../../../world/Exploration.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
@@ -143,8 +144,10 @@ export function createExplorationLandmark(kind){
 export function createExplorationLandmarks(){
   const root=group();root.name='Vale · caminhos de descoberta';
   for(const site of EXPLORATION_SITES){
-    const o=createExplorationLandmark(site.kind);
-    const x=site.mx-.80*Math.sin(site.yaw),z=site.mz-.80*Math.cos(site.yaw);
+    const dao=site.kind==='dao-ruins';
+    const o=dao?createDaoRuins():createExplorationLandmark(site.kind);
+    const offset=dao?0:.80;
+    const x=site.mx-offset*Math.sin(site.yaw),z=site.mz-offset*Math.cos(site.yaw);
     o.position.set(x,surfaceElevation(x,z),z);o.rotation.y=site.yaw;root.add(o);
   }
   const trap=createExplorationLandmark('trap'),x=TRAP.x/50,z=TRAP.y/50;

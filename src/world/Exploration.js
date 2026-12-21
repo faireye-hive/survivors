@@ -1,3 +1,4 @@
+import {DAO_RUINS,daoBlocked,daoReserve} from './DaoRuins.js';
 // Small, authored discoveries in the open Vale. All trails and models use
 // metres; prompts and save-facing actor movements use 50 world units per metre.
 const U=50;
@@ -23,7 +24,9 @@ export const EXPLORATION_SITES=Object.freeze([
   site('atalho-leste','tunnel','Entrada do Barranco','atalho','O ramal antigo passa por baixo do rio. As duas escadas levam de volta à superfície.',
     [[39.8,35.75],[40.95,31.20],[43.4,27.45],[46.2,23.9 ]],'far'),
   site('vigia','lookout','Ruínas do Vigia',null,'Da torre caída, o antigo vigia enxergava a Abadia. No rodapé da parede, há o sinal dos contrabandistas.',
-    [[-37.6,17.7],[-40.4,19.2],[-43,21.9],[-47.5,24.2],[-52,26]])
+    [[-37.6,17.7],[-40.4,19.2],[-43,21.9],[-47.5,24.2],[-52,26]]),
+  site(DAO_RUINS.id,'dao-ruins',DAO_RUINS.name,null,'Três paredes ainda guardam inscrições. Nem todas as palavras sobreviveram.',
+    [[-8,-22],[-7.9,-25.35],[-5.4,-28.4],[-2.55,-33.8],[-2.6,-37.3],[-5,-41.1],[DAO_RUINS.x,DAO_RUINS.z]])
 ]);
 export const EXPLORATION_BY_ID=Object.freeze(Object.fromEntries(EXPLORATION_SITES.map(s=>[s.id,s])));
 export const EXPLORATION_UNIT=U;
@@ -43,7 +46,7 @@ export function recordDiscovery(found,id,storage){
 }
 export const explorationNear=(p,s)=>Math.hypot(p.x-s.x,p.y-s.y)<=s.range;
 export function reserveExploration(x,z,pad=0){
-  return EXPLORATION_SITES.some(s=>Math.abs(x-s.mx)<4.5+pad&&Math.abs(z-s.mz)<4.5+pad);
+  return daoReserve(x,z,pad)||EXPLORATION_SITES.some(s=>s.id!==DAO_RUINS.id&&Math.abs(x-s.mx)<4.5+pad&&Math.abs(z-s.mz)<4.5+pad);
 }
 export function explorationExteriorName(p,found){
   return EXPLORATION_SITES.find(s=>found?.has(s.id)&&Math.hypot(p.x-s.x,p.y-s.y)<315)?.name;
@@ -51,7 +54,8 @@ export function explorationExteriorName(p,found){
 // Models face local +Z. A solid rear footprint prevents walking through their
 // rock/timber backdrop while preserving the front approach and interaction.
 export function explorationBlocked(x,y,radius=0){
-  return EXPLORATION_SITES.some(s=>{
+  return daoBlocked(x/U,y/U,radius/U)||EXPLORATION_SITES.some(s=>{
+    if(s.id===DAO_RUINS.id)return false;
     const dx=(x-s.x)/U,dz=(y-s.y)/U,r=radius/U;
     if(Math.abs(dx)>6||Math.abs(dz)>6)return false;
     const c=Math.cos(s.yaw),n=Math.sin(s.yaw),l=dx*c-dz*n,d=dx*n+dz*c+.8;

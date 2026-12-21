@@ -11,8 +11,8 @@ import {moveOnVolcano} from '../src/world/Volcano.js';
 
 const g={villageActive:true};
 const world=([x,z])=>({x:x*50,y:z*50});
-test('oito ramais alcançam o local sem afetar estradas, portões ou rios',()=>{
-  assert.equal(EXPLORATION_SITES.length,8);
+test('os ramais alcançam o local sem afetar estradas, portões ou rios',()=>{
+  assert.equal(EXPLORATION_SITES.length,9);
   for(const {id,points} of VALLEY_PATHS){
     let p=world(points[0]);
     for(const pt of points.slice(1)){

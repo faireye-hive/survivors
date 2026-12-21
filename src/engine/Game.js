@@ -1,3 +1,4 @@
+import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
 import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
@@ -318,8 +319,8 @@ export class Game {
     if(found)this.audio.play('level');
     return true;
   }
-  explorationNotice(text){
-    this.interactionMessage=text;this.interactionMessageTime=6;
+  explorationNotice(text,seconds=6){
+    this.interactionMessage=text;this.interactionMessageTime=seconds;
     this.updateInteractionTarget();this.ui.update(this,true);
   }
   leaveDiscoveryRoom(){
@@ -557,6 +558,10 @@ export class Game {
         if(dist<=s.range)options.push({kind:'exploration-site',key:s.id,x:s.x,y:s.y,dist,
           label:'E · '+(s.room?'Entrar: ':'Examinar: ')+s.name});
       }
+      for(const panel of DAO_PANELS){
+        const point=daoReadTarget(p,panel);
+        if(point)options.push({kind:'dao-reading',key:panel.id,...point,label:'E · Ler: '+panel.title});
+      }
       const dist=Math.hypot(p.x-TRAP.x,p.y-TRAP.y);
       if(!this.explorationTrap&&dist<=TRAP.range)
         options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
@@ -616,6 +621,14 @@ export class Game {
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
     if(target.kind==='cinder-point')return this.cinderInteraction();
+    if(target.kind==='dao-reading'){
+      const panel=DAO_PANELS.find(q=>q.id===target.key);
+      if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
+      const found=recordDiscovery(this.discoveries,DAO_RUINS.id);
+      this.explorationNotice('“'+panel.lines.join(' ')+'”',13);
+      if(found)this.audio.play('level');
+      return true;
+    }
     if(target.kind==='exploration-site')return this.inspectDiscovery(target.key);
     if(target.kind==='exploration-exit')return this.leaveDiscoveryRoom();
     if(target.kind==='exploration-lore'){
