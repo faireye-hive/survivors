@@ -1,3 +1,4 @@
+import {EXPLORATION_SITES} from '../../world/Exploration.js';
 import {smoothNoise} from '../../core/math.js';
 import {FARM_PADDOCK} from '../../world/Farmland.js';
 import {TRAIL_SHAPES,trailRatio} from '../../world/ValleyTrails.js';
@@ -17,7 +18,7 @@ export function grassHabitat(x,z,biome,village){
   if(!village)return {type:TUFOS,greenness:0,edge:Infinity};
   if(volcanicDistance(x,z)<VOLCANO.mantle+.65)return null;
   const edge=distanceToPathEdge(x,z);
-  if(edge<.19)return null;
+  if(edge<.19||EXPLORATION_SITES.some(s=>Math.hypot(x-s.mx,z-s.mz)<1.65))return null;
   if(TRAIL_SHAPES.some(p=>trailRatio(p,x,z,.47)<1))return null;
   if(Object.values(VALLEY_SITES).some(site=>Math.hypot(x-site.x/50,z-site.y/50)<(site.id==='estelas'?4.25:5.9)))return null;
   const F=FARM_PADDOCK;

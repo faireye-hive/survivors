@@ -1,3 +1,5 @@
+import {EXPLORATION_SITES} from '../world/Exploration.js';
+import {EXPLORATION_ROOMS,hasExplorationRoom} from '../world/ExplorationRooms.js';
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from './MapProjection.js';
 import {VALLEY_PATHS} from '../render/three/ValleyPaths.js';
 import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
@@ -77,7 +79,12 @@ function surface(ctx,map,game,view){
       }
       m.path(outline,'#689a94',.9,'#2d646a');
     }
-    for(const {points,width} of VALLEY_PATHS)m.path(points.map(([x,z])=>[x*U,z*U]),'#8b8066',Math.max(.8,2*width*U*scale));
+    for(const {id,points,width} of VALLEY_PATHS){
+      const small=EXPLORATION_SITES.some(s=>s.id===id);
+      m.path(points.map(([x,z])=>[x*U,z*U]),small?'#a18e6b99':'#8b8066',Math.max(small?.6:.8,2*width*U*scale));
+    }
+    for(const site of EXPLORATION_SITES)if(game.discoveries?.has(site.id))
+      m.dot(site.x,site.y,site.room?'#b8d6cd':'#edd49d',2.8,view.mode==='valley'&&map.scale>.024?site.name:null);
     for(const [z,half] of [[RIVER.bridgeZ,4.30],[RIVER.fordZ,3.72]]){
       m.path([[(riverX(z)-half)*U,z*U],[(riverX(z)+half)*U,z*U]],'#dec39a',z===RIVER.bridgeZ?2.5:1.7);
     }
@@ -127,6 +134,9 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(hasExplorationRoom(id)){
+    const {name,bounds:b}=EXPLORATION_ROOMS[id];return {name:name.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
+  }
   if(id===SEWER_ID)return {name:'GALERIAS',bounds:metric(-22.1,-18.7,22.1,18.7)};
   if(id===CAVE_ID)return {name:'GRUTA DO LAGO',bounds:metric(-30,-32,30,35)};
   if(isValleyRoom(id))return {name:VALLEY_NAMES[id].toUpperCase(),bounds:metric(-8,-15,8,10)};
@@ -136,7 +146,12 @@ function interiorView(room){
 }
 function interior(ctx,map,game){
   const room=game.interior,id=room.id,m=shapes(ctx,map);
-  if(id===SEWER_ID){
+  if(hasExplorationRoom(id)){
+    const r=EXPLORATION_ROOMS[id];
+    for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#52685d');
+    for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#315f68');
+    for(const q of r.exits)m.dot(q.x*U,q.z*U,'#f4ca86',3);
+  }else if(id===SEWER_ID){
     for(const q of SEWER_TILES)m.box(box(q.x,q.y,SEWER_CELL+.1,SEWER_CELL+.1),'#527469');
     for(const q of [...SEWER_EXITS,SEWER_CAVE_LINK])m.dot(q.x,q.y,q.tint,2.9);
   }else if(id===CAVE_ID){

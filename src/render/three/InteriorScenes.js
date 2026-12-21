@@ -1,3 +1,5 @@
+import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
+import {createExplorationRoom} from './assets/ExplorationRooms.js';
 import {CAVE_SHORTCUT,HOUSE_SHORTCUT,isValleyRoom} from '../../world/Valley.js';
 import {caveGround} from '../../world/Cave.js';
 import {createAbbeyCistern} from './assets/ValleyAbbeyCistern.js';
@@ -54,6 +56,16 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(hasExplorationRoom(id)){
+    const scene=new T.Scene();scene.name=EXPLORATION_ROOMS[id].name;
+    scene.background=new T.Color('#141b1c');scene.fog=new T.Fog('#141b1c',10,32);
+    const room=createExplorationRoom(id),cutaway=[];
+    room.traverse(n=>{if(n.userData.explorationRoof)cutaway.push(n);});
+    const sky=new T.HemisphereLight('#d9ddd1','#67606e',1.16);
+    const light=new T.DirectionalLight(id==='eco'?'#badfff':'#ffdfb2',1.52);
+    light.position.set(-4,11,5);scene.add(room,sky,light);
+    return {scene,room,cutaway,exploration:EXPLORATION_ROOMS[id]};
+  }
   if(id===CELESTIAL_ID){
     const scene=new T.Scene();scene.name='Templos do Firmamento';
     scene.background=new T.Color('#151329');

@@ -1,3 +1,4 @@
+import {EXPLORATION_SITES} from '../../world/Exploration.js';
 import {CatmullRomCurve3,Vector3} from 'three';
 import {TRAIL_ROUTES} from '../../world/ValleyTrails.js';
 import {VOLCANO_ENTRANCE,volcanoTrail} from '../../world/Volcano.js';
@@ -11,7 +12,8 @@ export const VALLEY_PATHS=Object.freeze([
   ['west',.99,'#967654',TRAIL_ROUTES.west],
   ['east',1.16,'#92816a',TRAIL_ROUTES.east],
   ['southeast',.88,'#a47a5a',TRAIL_ROUTES.southeast],
-  ['volcano',1.04,'#967456',access]
+  ['volcano',1.04,'#967456',access],
+  ...EXPLORATION_SITES.map(s=>[s.id,.60,'#957958',s.points])
 ].map(([id,width,color,route])=>{
   const curve=new CatmullRomCurve3(route.map(([x,z])=>new Vector3(x,0,z)),false,'centripetal');
   const length=curve.getLength();

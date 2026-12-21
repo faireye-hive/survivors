@@ -6,7 +6,7 @@ import {trailBlocked} from '../../../world/ValleyTrails.js';
 
 // Baked world-space color/coverage, not a second road mesh. The same image is
 // sampled by both landscape layers, so a slope cannot poke through the road.
-export const ROAD_ATLAS=Object.freeze({x:-48,z:-19,width:102,depth:70,scale:13});
+export const ROAD_ATLAS=Object.freeze({x:-55,z:-29,width:117,depth:80,scale:12});
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const fract=x=>x-Math.floor(x);
@@ -25,7 +25,8 @@ export function paintRoadAt(x,z,out={},q={}){
   const broad=smoothNoise(x*.92,z*.92,731),small=smoothNoise(x*3.7,z*3.7,391);
   const edge=smooth((.31-q.distance+(broad-.50)*.34+(small-.5)*.18)/.68);
   const end=(q.id==='east'||q.id==='volcano')?1:smooth((q.length-q.along+.38)/1.2);
-  const fade=edge*bankFade*end;
+  const sidePath=!Object.hasOwn(palettes,q.id);
+  const fade=edge*bankFade*(sidePath?.83:1)*(sidePath?.78+.22*end:end);
   if(fade<.01)return null;
   const across=q.across/q.width;
   const lanes=Math.exp(-((Math.abs(across)-.44)**2)*27)*(.28+.67*broad);
@@ -45,7 +46,7 @@ export function paintRoadAt(x,z,out={},q={}){
   }else if(q.id==='volcano'){
     n-=11*smooth(q.along/14);n+=Math.sin(q.along*14+small*2.1)*5;
   }
-  const [r,g,b]=palettes[q.id];out.r=r+n;out.g=g+n;out.b=b+n;out.alpha=fade;return out;
+  const [r,g,b]=palettes[q.id]??[132,111,78];out.r=r+n;out.g=g+n;out.b=b+n;out.alpha=fade;return out;
 }
 let atlas;
 export function valleyRoadAtlas(){

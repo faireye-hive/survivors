@@ -111,6 +111,7 @@ export class Renderer3D{
       this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
     }
     for(const node of setting.cutaway)node.visible=first;
+    if(setting.exploration){setting.scene.fog.near=first?10:48;setting.scene.fog.far=first?32:68;}
     if(setting.sewer){
       setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
     }
@@ -137,6 +138,11 @@ export class Renderer3D{
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
         this.camera.lookAt(x,ground,z-4.5);
+      }else if(setting.exploration){
+        const span=Math.max(28,23/Math.max(.2,this.camera.aspect)),width=span*this.camera.aspect;
+        camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);
+        Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
+        camera.up.set(0,0,-1);camera.position.set(0,42,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
       }else if(setting.valley){
         const aspect=Math.max(.20,this.camera.aspect),span=Math.max(27,19/aspect),width=span*aspect;
         camera=this.valleyOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,90);
@@ -204,7 +210,7 @@ export class Renderer3D{
       }
       if(this.valleySurface){
         this.valleySurface.visible=Math.abs(px)<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches));
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap);
       }
       if(!this.volcano&&nearVolcano){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);

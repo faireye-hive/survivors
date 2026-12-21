@@ -6,7 +6,7 @@ import {trailBlocked} from '../../../world/ValleyTrails.js';
 import {nearSewerHatch} from '../../../world/Sewer.js';
 
 const anchors={west:[[-25,6,1],[-34,9,-1],[-36,17,1]],
-  east:[[22,-.5,1],[35,-4,1],[43,-8,-1]],
+  east:[[22,-.5,1],[36.5,-6.7,1],[43,-8,-1]],
   southeast:[[16,26,1],[24,35,-1],[42,39,1]],
   volcano:[[-29,.2,-1],[-35,-2,1]]};
 export function roadDetailSites(){

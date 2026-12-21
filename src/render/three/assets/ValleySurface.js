@@ -1,3 +1,4 @@
+import {createExplorationLandmarks} from './ExplorationLandmarks.js';
 import {createValleyRoadDetails} from './ValleyRoadDetails.js';
 import {TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
@@ -230,8 +231,8 @@ export function createValleySurface(){
     mesh.receiveShadow=true;
     root.add(mesh);
   }
-  const cuts=createTrailCuts();
-  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails());
-  root.userData.update=(time,reduced)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);};
+  const cuts=createTrailCuts(),exploration=createExplorationLandmarks();
+  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration);
+  root.userData.update=(time,reduced,trapSpent)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);exploration.userData.trap.visible=!trapSpent;};
   return root;
 }
