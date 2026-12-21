@@ -1,3 +1,4 @@
+import {METEOR_PATH} from '../../world/Meteor.js';
 import {EXPLORATION_SITES} from '../../world/Exploration.js';
 import {CatmullRomCurve3,Vector3} from 'three';
 import {TRAIL_ROUTES} from '../../world/ValleyTrails.js';
@@ -13,7 +14,8 @@ export const VALLEY_PATHS=Object.freeze([
   ['east',1.16,'#92816a',TRAIL_ROUTES.east],
   ['southeast',.88,'#a47a5a',TRAIL_ROUTES.southeast],
   ['volcano',1.04,'#967456',access],
-  ...EXPLORATION_SITES.map(s=>[s.id,.60,'#957958',s.points])
+  ...EXPLORATION_SITES.map(s=>[s.id,.60,'#957958',s.points]),
+  ['meteor',.72,'#978064',METEOR_PATH]
 ].map(([id,width,color,route])=>{
   const curve=new CatmullRomCurve3(route.map(([x,z])=>new Vector3(x,0,z)),false,'centripetal');
   const length=curve.getLength();

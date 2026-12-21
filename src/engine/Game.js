@@ -1,3 +1,5 @@
+import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
+import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
 import {ADVENTURE} from '../data/territories.js';
@@ -68,7 +70,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -275,6 +277,32 @@ export class Game {
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
+  fallToCinder(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior)return false;
+    this.meteorKnown=true;rememberMeteor();
+    this.interior={id:CINDER_ID,actor:{x:CINDER_START.x*50,y:CINDER_START.z*50,vx:0,vy:0,facing:-Math.PI/2},
+      time:0,fall:CINDER_FALL_SECONDS,hintUntil:8,checkpoint:CINDER_START};
+    this.afterValleyTransition();
+    this.gaze={yaw:0,pitch:-.12};this.syncLook();
+    this.explorationNotice('O chão cedeu sob a luz. Abaixo da cratera, a Cidade de Cinza ainda arde.');
+    return true;
+  }
+  cinderInteraction(){
+    const room=this.interior;
+    if(room?.id!==CINDER_ID||room.fall>0)return false;
+    const at=cinderPointNear(room.actor);
+    if(!at)return false;
+    if(at.id==='lift'||at.id==='archive'){
+      Object.assign(this.player,{x:METEOR.x*50,y:(METEOR.z+METEOR.outer+.6)*50,vx:0,vy:0,facing:Math.PI/2});
+      this.interior=null;this.afterValleyTransition();
+      this.gaze={yaw:Math.PI,pitch:-.04};this.syncLook();this.ui.update(this,true);
+      return true;
+    }
+    const lore={plaza:'Aqui o povo da cidade gravou os nomes de quem chegou antes da última grande erupção.',
+      dock:'Os antigos ancoravam barcaças de ferro neste cais. Sobrou apenas a pedra vitrificada.',
+      garden:'As flores minerais se abrem com o calor. É o único jardim que restou na cidade.'};
+    this.explorationNotice(lore[at.id]);return true;
+  }
   inspectDiscovery(id){
     const site=EXPLORATION_BY_ID[id];
     if(!site||this.state!=='playing'||this.interior||!this.villageActive||!explorationNear(this.player,site))return false;
@@ -308,7 +336,10 @@ export class Game {
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
     const valley=valleyTarget(room.id,p,this.valley);
-    if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
+    if(room.id===CINDER_ID){
+      const at=room.fall<=0?cinderPointNear(p):null;
+      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:null;
+    }else if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
     else if(hasExplorationRoom(room.id)){
       const exit=explorationExitNear(room.id,p);
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
@@ -341,7 +372,24 @@ export class Game {
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
-    if(room.id===CELESTIAL_ID){
+    if(room.id===CINDER_ID){
+      if(room.fall>0)room.fall=Math.max(0,room.fall-dt);
+      else{
+        const speed=this.player.speed*.92;
+        const n=moveInCinder(p,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+        if(n.lava){
+          Object.assign(p,{x:room.checkpoint.x*50,y:room.checkpoint.z*50,vx:0,vy:0});
+          const lost=Math.min(18,Math.max(0,this.player.hp-1));
+          this.player.hp-=lost;
+          this.interactionMessage='Você tocou a lava. Retorno ao último ponto seguro'+(lost?' · −'+lost+' de vida.':'.');
+          this.interactionMessageTime=4;
+        }else{
+          p.vx=(n.x-p.x)/Math.max(.001,dt);p.vy=(n.y-p.y)/Math.max(.001,dt);
+          p.x=n.x;p.y=n.y;
+          if(Math.abs(p.x)<700&&Math.abs(p.y)<1125)room.checkpoint=CINDER_CHECKPOINT;
+        }
+      }
+    }else if(room.id===CELESTIAL_ID){
       const jump=this.input.consumeKey('Space')||room.jumpQueued;
       room.jumpQueued=false;
       if(stepCelestial(p,dt,v,jump)){
@@ -382,6 +430,7 @@ export class Game {
     const pos=this.villageActive?moveAtExplorationWall(p,physical,p.radius):physical;
     p.x=pos.x;p.y=pos.y;
     if(this.villageActive){
+      if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
       if(distance>2)this.beaconLatched=false;
       if(distance<=1.05&&!this.beaconLatched){this.enterCelestial();return;}
@@ -566,6 +615,7 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='exploration-site')return this.inspectDiscovery(target.key);
     if(target.kind==='exploration-exit')return this.leaveDiscoveryRoom();
     if(target.kind==='exploration-lore'){

@@ -1,3 +1,4 @@
+import {meteorDistance,METEOR} from '../../world/Meteor.js';
 import {reserveExploration} from '../../world/Exploration.js';
 import {distanceToPathEdge} from './ValleyPaths.js';
 import {addTrailCutMask} from './assets/TrailCuts.js';
@@ -147,7 +148,7 @@ export class Terrain{
       if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
-      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)||reserveExploration(x,z,.5)))continue;
+      if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)||reserveExploration(x,z,.5)||meteorDistance(x,z)<METEOR.outer+1.05))continue;
       if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065||routeClose)continue;
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);

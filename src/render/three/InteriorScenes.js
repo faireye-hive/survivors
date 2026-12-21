@@ -1,3 +1,5 @@
+import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
+import {createCinderWorld} from './assets/CinderWorld.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
 import {createExplorationRoom} from './assets/ExplorationRooms.js';
 import {CAVE_SHORTCUT,HOUSE_SHORTCUT,isValleyRoom} from '../../world/Valley.js';
@@ -56,6 +58,16 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===CINDER_ID){
+    const scene=new T.Scene();scene.name=CINDER_NAME;
+    scene.background=new T.Color('#231822');scene.fog=new T.Fog('#231822',43,151);
+    const room=createCinderWorld();
+    const ash=new T.HemisphereLight('#d9b9b2','#df603f',1.14);
+    const fire=new T.DirectionalLight('#f99972',1.08);fire.position.set(-21,12,57);
+    const cool=new T.DirectionalLight('#9aabde',.73);cool.position.set(24,36,-30);
+    scene.add(room,ash,fire,cool);
+    return {scene,room,cutaway:[],cinder:true};
+  }
   if(hasExplorationRoom(id)){
     const scene=new T.Scene();scene.name=EXPLORATION_ROOMS[id].name;
     scene.background=new T.Color('#141b1c');scene.fog=new T.Fog('#141b1c',10,32);

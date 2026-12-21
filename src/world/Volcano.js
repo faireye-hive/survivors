@@ -1,3 +1,4 @@
+import {meteorDistance,METEOR,meteorTerrain} from './Meteor.js';
 import {riverWalkingSurface} from './ValleyRiver.js';
 import {trailElevation} from './ValleyTrails.js';
 import {villageElevation} from './VillageElevation.js';
@@ -135,6 +136,7 @@ export function undisturbedElevation(x,z){
   return Math.max(villageElevation(x,z),volcanoHeight(x,z),trailElevation(x,z));
 }
 export function surfaceElevation(x,z){
+  if(meteorDistance(x,z)<METEOR.outer)return meteorTerrain(x,z);
   return riverWalkingSurface(x,z,undisturbedElevation(x,z));
 }
 export function volcanoWalkable(x,z){

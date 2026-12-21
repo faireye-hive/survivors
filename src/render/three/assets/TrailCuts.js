@@ -1,3 +1,4 @@
+import {METEOR} from '../../../world/Meteor.js';
 import {ROAD_ATLAS,valleyRoadAtlas} from './RoadFinish.js';
 import {RIVER} from '../../../world/ValleyRiver.js';
 import * as T from 'three';
@@ -32,6 +33,7 @@ export function addTrailCutMask(mat,active=true){
       uniform vec4 valleyContours[${openings.length}];
       uniform vec2 valleySpin[${openings.length}];\n`+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
+      if(valleyEnabled>.5 && distance(valleyXZ,vec2(${f(METEOR.x)},${f(METEOR.z)}))<${f(METEOR.outer-.015)}) discard;
       if(valleyEnabled>.5 && valleyXZ.x>24. && valleyXZ.x<40. &&
         valleyXZ.y>${f(RIVER.start)} && valleyXZ.y<${f(RIVER.end)}){
         float offset=valleyXZ.x-(${f(RIVER.axis)}+${f(RIVER.curve)}*sin(valleyXZ.y*${f(RIVER.frequency)}));

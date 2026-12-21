@@ -1,5 +1,6 @@
 import {createVillageGardens} from './assets/VillageGardens.js';
 import {isAdventure} from '../../data/territories.js';
+import {cinderHeight,cinderFallHeight} from '../../world/Cinder.js';
 import {createValleySurface} from './assets/ValleySurface.js';
 import {valleyArea} from '../../world/Valley.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
@@ -106,7 +107,7 @@ export class Renderer3D{
     const first=game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
     this.firstPerson=first;
-    const far=setting.celestial?420:110;
+    const far=setting.celestial?420:setting.cinder?205:110;
     if(this.camera.fov!==fov||this.camera.far!==far){
       this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
     }
@@ -119,7 +120,9 @@ export class Renderer3D{
       setting.scene.fog.near=first?31:140;setting.scene.fog.far=first?64:210;
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
-    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
+    const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
+    const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    if(setting.cinder)setting.room.userData.update?.(time,reduced);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
       if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
@@ -128,7 +131,9 @@ export class Renderer3D{
     if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
     let camera=this.camera;
     if(first){
-      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;
+      const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
+      const look=game.gaze??DEFAULT_GAZE;
+      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+1.87+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
@@ -138,6 +143,9 @@ export class Renderer3D{
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
         this.camera.lookAt(x,ground,z-4.5);
+      }else if(setting.cinder){
+        this.camera.position.set(x+10,ground+39,z+22);
+        this.camera.lookAt(x,ground,z-9);
       }else if(setting.exploration){
         const span=Math.max(28,23/Math.max(.2,this.camera.aspect)),width=span*this.camera.aspect;
         camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);

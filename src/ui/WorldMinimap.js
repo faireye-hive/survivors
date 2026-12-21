@@ -1,3 +1,5 @@
+import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
+import {METEOR,meteorDistance} from '../world/Meteor.js';
 import {EXPLORATION_SITES} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../world/ExplorationRooms.js';
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from './MapProjection.js';
@@ -83,6 +85,10 @@ function surface(ctx,map,game,view){
       const small=EXPLORATION_SITES.some(s=>s.id===id);
       m.path(points.map(([x,z])=>[x*U,z*U]),small?'#a18e6b99':'#8b8066',Math.max(small?.6:.8,2*width*U*scale));
     }
+    if(game.meteorKnown||meteorDistance(game.player.x/U,game.player.y/U)<METEOR.outer+4){
+      m.oval(METEOR.x*U,METEOR.z*U,METEOR.outer*U,METEOR.outer*U,0,'#5a494a','#a28779');
+      m.dot(METEOR.x*U,METEOR.z*U,'#bdc6fc',2.7,view.mode==='valley'&&scale>.024?'Cratera':null);
+    }
     for(const site of EXPLORATION_SITES)if(game.discoveries?.has(site.id))
       m.dot(site.x,site.y,site.room?'#b8d6cd':'#edd49d',2.8,view.mode==='valley'&&map.scale>.024?site.name:null);
     for(const [z,half] of [[RIVER.bridgeZ,4.30],[RIVER.fordZ,3.72]]){
@@ -134,6 +140,9 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(id===CINDER_ID){
+    const b=CINDER_MAP;return {name:CINDER_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
+  }
   if(hasExplorationRoom(id)){
     const {name,bounds:b}=EXPLORATION_ROOMS[id];return {name:name.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
   }
@@ -146,7 +155,15 @@ function interiorView(room){
 }
 function interior(ctx,map,game){
   const room=game.interior,id=room.id,m=shapes(ctx,map);
-  if(hasExplorationRoom(id)){
+  if(id===CINDER_ID){
+    m.box(interiorView(room).bounds,'#4f282a');
+    for(const p of CINDER_LAND){
+      if(p.kind==='rect')m.box(metric(p.left,p.top,p.right,p.bottom),'#655761','#b38b7e',.65);
+      else m.oval(p.x*U,p.z*U,p.rx*U,p.rz*U,0,'#655761','#b38b7e');
+    }
+    for(const o of CINDER_BUILDINGS)m.box(metric(o.left,o.top,o.right,o.bottom),'#312e37','#966852',.55);
+    for(const q of CINDER_POINTS)m.dot(q.x*U,q.z*U,q.id==='lift'||q.id==='archive'?'#ace1d4':'#e3b783',2.75);
+  }else if(hasExplorationRoom(id)){
     const r=EXPLORATION_ROOMS[id];
     for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#52685d');
     for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#315f68');

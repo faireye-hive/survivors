@@ -1,3 +1,5 @@
+import {CINDER_ID,CINDER_NAME} from '../world/Cinder.js';
+import {meteorDistance,METEOR} from '../world/Meteor.js';
 import {explorationExteriorName} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../world/ExplorationRooms.js';
 import {VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
@@ -419,12 +421,12 @@ export class Interface {
     jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
     this.el.hud.dataset.celestial=String(celestial||planet);
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||room.id===CINDER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
     const p=game.player;
     const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
-      game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
+      game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
     this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:
-      DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
+      (room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     if(village&&game.farm){

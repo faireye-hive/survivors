@@ -1,3 +1,4 @@
+import {createMeteorCrater} from './MeteorCrater.js';
 import {createExplorationLandmarks} from './ExplorationLandmarks.js';
 import {createValleyRoadDetails} from './ValleyRoadDetails.js';
 import {TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
@@ -231,8 +232,8 @@ export function createValleySurface(){
     mesh.receiveShadow=true;
     root.add(mesh);
   }
-  const cuts=createTrailCuts(),exploration=createExplorationLandmarks();
-  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration);
-  root.userData.update=(time,reduced,trapSpent)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);exploration.userData.trap.visible=!trapSpent;};
+  const cuts=createTrailCuts(),exploration=createExplorationLandmarks(),meteor=createMeteorCrater();
+  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration,meteor);
+  root.userData.update=(time,reduced,trapSpent)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);exploration.userData.trap.visible=!trapSpent;meteor.userData.update(time,reduced);};
   return root;
 }
