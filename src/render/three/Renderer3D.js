@@ -1,3 +1,6 @@
+import {createTownActors} from './TownActors.js';
+import {createOrcVillageScenery} from './OrcVillageScenery.js';
+import {ORC_VILLAGE} from '../../world/OrcVillage.js';
 import {createVillageGardens} from './assets/VillageGardens.js';
 import {isAdventure} from '../../data/territories.js';
 import {cinderHeight,cinderFallHeight} from '../../world/Cinder.js';
@@ -196,6 +199,12 @@ export class Renderer3D{
     const first=game.state==='playing'&&game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
     this.firstPerson=first;
+    const localOrcs=game.villageActive&&Math.hypot(px-ORC_VILLAGE.center.x,pz-ORC_VILLAGE.center.z)<46;
+    if(localOrcs&&!this.orcVillage){this.orcVillage=createOrcVillageScenery();this.scene.add(this.orcVillage);}
+    if(this.orcVillage)this.orcVillage.visible=localOrcs;
+    const localTown=game.villageActive&&px> -50&&px<38&&pz> -49&&pz<39;
+    if((localTown||localOrcs)&&!this.townActors)this.townActors=createTownActors(this.scene);
+    if(this.townActors)this.townActors.root.visible=localTown||localOrcs;
     const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
     // Keep the western skyline visible without extending the terrain tile pool.
     // Blend fog at the edge of the vista so the whole scene cannot pop.
@@ -275,15 +284,27 @@ export class Renderer3D{
     this.hero.userData.playerMarker.visible=!(p.inv>0);
     if(this.canvas.dataset.heroMotion!==motion.label)this.canvas.dataset.heroMotion=motion.label;
     const nearby=a=>Math.abs(a.x-p.x)<1400&&Math.abs(a.y-p.y)<1400;
+    if(this.townActors?.root.visible){
+      let people=localTown?game.town?.people??[]:[];
+      if(localOrcs){
+        const guards=game.enemies.filter(e=>nearby(e)&&e.hp>0&&e.territory?.faction==='orc').map(e=>({
+          id:e.territory.id,role:'orc-guard',x:e.x/UNIT,z:e.y/UNIT,
+          yaw:Math.hypot(e.vx,e.vy)>3?Math.atan2(e.vx,e.vy):Math.PI/2-(e.facing||0),moving:Math.hypot(e.vx,e.vy)>3
+        }));
+        people=[...people,...(game.orcLife?.people??[]),...guards];
+      }
+      this.townActors.update(people,t,{x:px,z:pz},reducedMotion);
+    }
     this.sync('enemies',game.enemies.filter(nearby),e=>{
-      const root=creature(e.type);root.userData.baseScale=root.scale.x;
+      const root=e.territory?.faction==='orc'?group():creature(e.type);root.userData.baseScale=root.scale.x;
       root.scale.multiplyScalar(e.miniBoss?1.85:e.boss?1.23:e.elite?1.2:1);
       this.healthBar(root,e.boss||e.elite?'#f4ce83':e.miniBoss?'#7adad5':'#e98483');
       if(root.userData.healthHeight)root.userData.health.position.y=root.userData.healthHeight;
       if(e.elite){const ring=part(root,'ring','#efd28a',[0,.04,0],[.72,.72,.72],true);ring.rotation.x=-Math.PI/2;ring.castShadow=false;ring.receiveShadow=false;}
       return root;
     },(root,e)=>{
-      root.position.set(e.x/UNIT,ground(e.x/UNIT,e.y/UNIT),e.y/UNIT);animateActor(root,e,t);
+      root.position.set(e.x/UNIT,ground(e.x/UNIT,e.y/UNIT),e.y/UNIT);
+      if(e.territory?.faction!=='orc')animateActor(root,e,t);
       const hp=root.userData.health;hp.visible=e.hp<e.maxHp||e.boss||e.miniBoss;
       hp.quaternion.copy(this.camera.quaternion);const fraction=Math.max(0,e.hp/e.maxHp);
       hp.userData.fill.scale.x=.96*fraction;hp.userData.fill.position.x=-(1-fraction)*.48;
@@ -400,6 +421,8 @@ export class Renderer3D{
       this.release(this.valleySurface);
     }
     if(this.northDistrict)this.release(this.northDistrict);
+    if(this.orcVillage)this.release(this.orcVillage);
+    this.townActors?.dispose();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);

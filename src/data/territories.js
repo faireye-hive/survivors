@@ -23,10 +23,12 @@ export const TERRITORIES=Object.freeze([
   ['esporo-desfiladeiro','spore',44,49],['aranha-estelas','spider',50,38],
   ['limo-campos','slime',-12,27],['morcego-campos','bat',-19,33],
   ['aranha-campos','spider',-25,40],['esqueleto-fronteira','skeleton',62,10],
-  ['morcego-fronteira','bat',69,-9],['espectro-fronteira','wraith',78,20],
+  ['morcego-fronteira','bat',69,-9],['espectro-fronteira','wraith',89,24],
   ['morcego-toca','bat',-17.25,37.8],['aranha-limiar','spider',54.75,42.95],
-  ['limo-campina','slime',93,-12],['esqueleto-campina','skeleton',99,14]
-].map(([id,type,x,z])=>Object.freeze({id,type,x:x*50,y:z*50})));
+  ['limo-campina','slime',93,-12],['esqueleto-campina','skeleton',99,14],
+  ['sentinela-orc-oeste','skeleton',65.15,3.15,'orc'],
+  ['sentinela-orc-sul','skeleton',77.95,18.88,'orc']
+].map(([id,type,x,z,faction])=>Object.freeze({id,type,x:x*50,y:z*50,...(faction?{faction}:{})})));
 export const LAIRS=Object.freeze([
   Object.freeze({id:'pedreira',x:5*50,y:-43*50,first:5}),
   Object.freeze({id:'eclipse',x:58*50,y:-25*50,first:10})

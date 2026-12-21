@@ -1,3 +1,4 @@
+import {orcVillageDetailReserved} from '../../world/OrcVillage.js';
 import {daoReserve} from '../../world/DaoRuins.js';
 import {meteorDistance,METEOR} from '../../world/Meteor.js';
 import {EXPLORATION_SITES} from '../../world/Exploration.js';
@@ -18,6 +19,7 @@ export function valleyGreen(x,z){
 }
 export function grassHabitat(x,z,biome,village){
   if(!village)return {type:TUFOS,greenness:0,edge:Infinity};
+  if(orcVillageDetailReserved(x,z,.14))return null;
   if(volcanicDistance(x,z)<VOLCANO.mantle+.65)return null;
   const edge=distanceToPathEdge(x,z);
   if(edge<.19||daoReserve(x,z,-.32)||meteorDistance(x,z)<METEOR.outer+.32||EXPLORATION_SITES.some(s=>Math.hypot(x-s.mx,z-s.mz)<1.65))return null;

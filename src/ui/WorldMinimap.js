@@ -1,3 +1,4 @@
+import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
 import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
 import {METEOR,meteorDistance} from '../world/Meteor.js';
@@ -103,6 +104,15 @@ function surface(ctx,map,game,view){
     m.oval(WEST_FOUNTAIN.x*U,WEST_FOUNTAIN.z*U,WEST_FOUNTAIN.r*U,WEST_FOUNTAIN.r*U,0,'#578783','#775547');
     for(const o of VILLAGE_GARDENS)m.box(metric(o.x0,o.z0,o.x1,o.z1),'#9aac76','#796443',.75);
     // Exact closed wall runs, with the real east and south openings.
+    if(game.discoveries?.has('orcs')||game.player.x>58*U){
+      const o=ORC_VILLAGE.bounds;
+      m.box(metric(o.left,o.top,o.right,o.bottom),'#a8826e97');
+      m.box(metric(ORC_FARM.left,ORC_FARM.top,ORC_FARM.right,ORC_FARM.bottom),'#9a8f59');
+      for(const t of ORC_TRAILS)m.path(t.points.map(({x,z})=>[x*U,z*U]),'#d6b685',1.1);
+      for(const w of ORC_PALISADE)m.path([[w.x*U,w.z*U],[w.nx*U,w.nz*U]],'#654336',1.45);
+      for(const h of ORC_STRUCTURES)m.box(box(h.x*U,h.z*U,h.w*U,h.d*U),'#94644e','#684536',.6);
+      m.dot(ORC_VILLAGE.center.x*U,ORC_VILLAGE.center.z*U,'#8e442d',2.7,view.mode==='valley'&&map.scale>.024?'Vila dos Orcs':null);
+    }
     const f=curtainPlan(game);
     for(const [x,z,u,v] of f.runs)m.path([[x*U,z*U],[u*U,v*U]],'#6b4b37',1.5);
     for(const gate of f.gates){

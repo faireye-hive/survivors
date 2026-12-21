@@ -1,3 +1,4 @@
+import {ORC_VILLAGE} from '../world/OrcVillage.js';
 import {FIRST} from '../core/CameraView.js';
 import {nearVillageFrontier,villageFootprint} from '../world/Village.js';
 import {FARM_PADDOCK} from '../world/Farmland.js';
@@ -8,7 +9,7 @@ const rect=(left,top,right,bottom)=>({left,top,right,bottom});
 const volcanoPad=VOLCANO.mantle+4;
 const VALLEY_BOUNDS=rect(
   Math.min(-88,VOLCANO.x-volcanoPad)*UNIT,Math.min(-60,VOLCANO.z-volcanoPad)*UNIT,
-  64*UNIT,61*UNIT);
+  (ORC_VILLAGE.bounds.right+5)*UNIT,61*UNIT);
 const contains=(r,p,pad=0)=>p.x>=r.left-pad&&p.x<=r.right+pad&&p.y>=r.top-pad&&p.y<=r.bottom+pad;
 
 export function mapProjection(width,height,bounds,pad=10){
