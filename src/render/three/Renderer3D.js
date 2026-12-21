@@ -195,13 +195,16 @@ export class Renderer3D{
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
     const first=game.state==='playing'&&game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
-    if(this.camera.fov!==fov||this.camera.far!==110){this.camera.fov=fov;this.camera.far=110;this.camera.updateProjectionMatrix();}
     this.firstPerson=first;
     const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
-    const nearVolcano=landmarkDistance<81;
+    // Keep the western skyline visible without extending the terrain tile pool.
+    // Blend fog at the edge of the vista so the whole scene cannot pop.
+    const vista=Math.max(0,Math.min(1,(136-landmarkDistance)/26));
+    const far=vista>0?158:110;
+    if(this.camera.fov!==fov||this.camera.far!==far){this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();}
     const crater=onVolcanicTrail(game,p);
-    this.scene.fog.near=nearVolcano?(first?30:36):first?17:34;
-    this.scene.fog.far=nearVolcano?(first?91:103):first?52:65;
+    this.scene.fog.near=(first?17:34)+(first?25:13)*vista;
+    this.scene.fog.far=(first?52:65)+(first?81:75)*vista;
     if(first){
       const d=lookDirection(game.gaze??DEFAULT_GAZE);
       const eye=py+1.87; // hero models are ~2.2 m tall including headgear
@@ -217,14 +220,14 @@ export class Renderer3D{
         this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
       }
       if(this.valleySurface){
-        this.valleySurface.visible=Math.abs(px)<115&&Math.abs(pz)<108;
+        this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
         if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap);
       }
-      if(!this.volcano&&nearVolcano){
+      if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
       }
       if(this.volcano){
-        this.volcano.group.visible=landmarkDistance<122;
+        this.volcano.group.visible=vista>0;
         if(this.volcano.group.visible)this.volcano.update(t,Boolean(this.motionPreference?.matches));
       }
       if(!this.villageScenery){

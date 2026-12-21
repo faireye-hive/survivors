@@ -24,12 +24,15 @@ export const TRAIL_PITS=freeze([
 export const TRAIL_SHAPES=Object.freeze([...TRAIL_FEATURES,...TRAIL_WATERS,...TRAIL_PITS]);
 const HILLS=freeze([
   [-19.8,1.4,7.2,4.6,1.35],[-29.8,4.6,5.7,4.7,.82],
+  [-42,-10.1,7.3,7.2,1.85],[-52,2.35,10.8,6.4,2.9],
+  [-61,-19,9.0,7.15,3.0],[-68.2,-7,8.2,6.0,1.8],
   [38.7,-9.25,8.15,6.9,1.36],[43.4,-9.4,5.75,5.5,1.17],
   [16.1,24.9,4.7,4.1,.83],[20.15,27.8,3.4,3.0,.98],
   [41.6,38.6,6.40,6.0,1.13],[43.7,46.55,5.45,4.05,.84],
 ]);
 export const trailNear=(x,z,pad=0)=>
   (x>=-47-pad&&x<=-10+pad&&z>=-7-pad&&z<=24+pad)||
+  (x>=-77-pad&&x<=-34+pad&&z>=-27-pad&&z<=9+pad)||
   (x>=10-pad&&x<=52+pad&&z>=-17-pad&&z<=13+pad)||
   (x>=11-pad&&x<=51+pad&&z>=19-pad&&z<=52+pad);
 export function trailRatio(shape,x,z,pad=0){
@@ -66,6 +69,7 @@ export function trailElevation(x,z){
   return trailRawHeight(gx+GRID,gz+GRID)*(u+v-1)+trailRawHeight(gx+GRID,gz)*(1-v)+trailRawHeight(gx,gz+GRID)*(1-u);
 }
 export const trailName=(x,z)=>{
+  if(x< -38&&x> -79&&z>=-24&&z<6)return 'Contrafortes da Brasa';
   if(x< -13&&x> -40&&z>=-3&&z<18)return 'Bosque do Lago';
   if(x>=15&&x<46&&z>=-13&&z<=9)return 'Margens do Aqueduto';
   if(x>=12&&x<44&&z>=21&&z<43)return 'Trilha das Fendas';

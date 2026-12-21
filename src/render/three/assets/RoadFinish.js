@@ -6,7 +6,7 @@ import {trailBlocked} from '../../../world/ValleyTrails.js';
 
 // Baked world-space color/coverage, not a second road mesh. The same image is
 // sampled by both landscape layers, so a slope cannot poke through the road.
-export const ROAD_ATLAS=Object.freeze({x:-55,z:-29,width:117,depth:80,scale:12});
+export const ROAD_ATLAS=Object.freeze({x:-88,z:-29,width:150,depth:80,scale:12});
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const fract=x=>x-Math.floor(x);

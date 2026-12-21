@@ -8,7 +8,11 @@ import {VOLCANO_ENTRANCE,volcanoTrail} from '../../world/Volcano.js';
 const CELL=3,grid=new Map();
 const key=(x,z)=>x+':'+z;
 const toe=volcanoTrail(.015),entrance=[VOLCANO_ENTRANCE.x,VOLCANO_ENTRANCE.z];
-const access=[[-25.08,5.77],[-27.54,2.94],[-29.20,.20],[-31.85,-1.15],[-35.2,-1.95],entrance,[toe.x,toe.z]];
+// West road leaves the forest, zigzags between the low foothills and
+// meets the existing climb from the east rather than cutting into its slope.
+const access=[[-25.08,5.77],[-27.54,2.94],[-29.20,.20],[-31.85,-1.15],[-35.2,-1.95],
+  [-42.2,-2.3],[-49,-4.6],[-55.4,-9.4],[-62.6,-12.7],[-69.4,-13.1],[-74.6,-11.6],
+  entrance,[toe.x,toe.z]];
 export const VALLEY_PATHS=Object.freeze([
   ['west',.99,'#967654',TRAIL_ROUTES.west],
   ['east',1.16,'#92816a',TRAIL_ROUTES.east],

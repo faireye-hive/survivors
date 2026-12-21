@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {FIRST,OVERHEAD,lookDirection} from '../src/core/CameraView.js';
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from '../src/ui/MapProjection.js';
 import {paintMinimap} from '../src/ui/WorldMinimap.js';
+import {VOLCANO,VOLCANO_ENTRANCE} from '../src/world/Volcano.js';
 import {villageFootprint} from '../src/world/Village.js';
 import {SEWER_START,SEWER_EXITS} from '../src/world/Sewer.js';
 import {CAVE_START,BRIDGE} from '../src/world/Cave.js';
@@ -100,4 +101,17 @@ test('o aro redondo não recorta a seta nos cantos de um mapa interior',()=>{
     assert.equal(Math.sign(round.player.x-size/2),Math.sign(open.player.x-size/2));
     assert.equal(Math.sign(round.player.y-size/2),Math.sign(open.player.y-size/2));
   }
+});
+test('o mapa regional inclui a nova subida e toda a borda oeste do vulcão',()=>{
+  const g=fake(),toPlayer=(x,z)=>Object.assign(g.player,{x:x*50,y:z*50});
+  toPlayer(VOLCANO_ENTRANCE.x,VOLCANO_ENTRANCE.z);
+  const view=surfaceMapView(g,true),bounds=view.bounds;
+  assert.equal(view.mode,'valley');
+  assert.ok(bounds.left<(VOLCANO.x-VOLCANO.mantle)*50);
+  assert.ok(bounds.top<(VOLCANO.z-VOLCANO.mantle)*50);
+  toPlayer(VOLCANO.x,VOLCANO.z);
+  assert.deepEqual(surfaceMapView(g,true).bounds,bounds);
+  const large=paintMinimap(ctx,330,224,g,true);
+  const projected=mapProjection(330,224,bounds,view.pad).point(g.player.x,g.player.y);
+  assert.deepEqual([large.player.x,large.player.y],[projected.x,projected.y]);
 });

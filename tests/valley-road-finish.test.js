@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {VALLEY_PATHS,distanceToPathEdge} from '../src/render/three/ValleyPaths.js';
-import {paintRoadAt,valleyRoadAtlas} from '../src/render/three/assets/RoadFinish.js';
+import {paintRoadAt,valleyRoadAtlas,ROAD_ATLAS} from '../src/render/three/assets/RoadFinish.js';
 import {createValleyRoadDetails,roadDetailSites} from '../src/render/three/assets/ValleyRoadDetails.js';
 import {moveAtValleySurface} from '../src/world/Valley.js';
 import {moveAtVillageWall} from '../src/world/Village.js';
@@ -50,11 +50,26 @@ test('vau mantém a superfície acima da água e reduz a inclinação na entrada
 });
 test('marcos são discretos e agrupados, fora da pista e dos obstáculos',()=>{
   const sites=roadDetailSites();
-  assert.equal(sites.length,11);
+  assert.equal(sites.length,14);
   for(const {x,z} of sites){
     assert.ok(distanceToPathEdge(x,z)>.73&&!trailBlocked(x,z,.69));
   }
   const decor=createValleyRoadDetails();
   let meshes=0;decor.traverse(n=>{if(n.isMesh){meshes++;assert.ok(n.geometry.attributes.position.array.every(Number.isFinite));}});
   assert.ok(meshes>0&&meshes<=3);
+});
+test('a estrada nova cobre o vale oeste inteiro, com pintura contínua e sem rampas bruscas',()=>{
+  const road=VALLEY_PATHS.find(({id})=>id==='volcano').points;
+  const texture=valleyRoadAtlas(),{data,width}=texture.image;
+  let distance=0;
+  for(let i=1;i<road.length;i++){
+    const [x,z]=road[i],[px,pz]=road[i-1],segment=Math.hypot(x-px,z-pz);
+    distance+=segment;
+    assert.ok(Math.abs(surfaceElevation(x,z)-surfaceElevation(px,pz))/segment<.30,[x,z]);
+    if(x> -33)continue; // The old shared fork can use the adjoining road palette.
+    const u=Math.floor((x-ROAD_ATLAS.x)*ROAD_ATLAS.scale);
+    const v=Math.floor((z-ROAD_ATLAS.z)*ROAD_ATLAS.scale);
+    assert.ok(data[(v*width+u)*4+3]>200,[x,z]);
+  }
+  assert.ok(distance>60);
 });
