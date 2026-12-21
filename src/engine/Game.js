@@ -1,3 +1,8 @@
+import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
+import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
+import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
+import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
+import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
 import {ADVENTURE} from '../data/territories.js';
 import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
@@ -62,11 +67,11 @@ export class Game {
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
     this.resourceNodes=[];this.resourceSpawnTimer=3;
-    this.hazards=[];this.encountersSeen=new Set();this.eventBanner=null;this.relics=0;
+    this.hazards=[];this.encountersSeen=new Set();this.discoveries=loadDiscoveries();this.explorationTrap=false;this.eventBanner=null;this.relics=0;
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.paused=false;this.pauseReason=null;this.input.reset();
+    this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -273,11 +278,75 @@ export class Game {
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
+  fallToCinder(){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior)return false;
+    this.meteorKnown=true;rememberMeteor();
+    this.interior={id:CINDER_ID,actor:{x:CINDER_START.x*50,y:CINDER_START.z*50,vx:0,vy:0,facing:-Math.PI/2},
+      time:0,fall:CINDER_FALL_SECONDS,hintUntil:8,checkpoint:CINDER_START};
+    this.afterValleyTransition();
+    this.gaze={yaw:0,pitch:-.12};this.syncLook();
+    this.explorationNotice('O chão cedeu sob a luz. Abaixo da cratera, a Cidade de Cinza ainda arde.');
+    return true;
+  }
+  cinderInteraction(){
+    const room=this.interior;
+    if(room?.id!==CINDER_ID||room.fall>0)return false;
+    const at=cinderPointNear(room.actor);
+    if(!at)return false;
+    if(at.id==='lift'||at.id==='archive'){
+      Object.assign(this.player,{x:METEOR.x*50,y:(METEOR.z+METEOR.outer+.6)*50,vx:0,vy:0,facing:Math.PI/2});
+      this.interior=null;this.afterValleyTransition();
+      this.gaze={yaw:Math.PI,pitch:-.04};this.syncLook();this.ui.update(this,true);
+      return true;
+    }
+    const lore={plaza:'Aqui o povo da cidade gravou os nomes de quem chegou antes da última grande erupção.',
+      dock:'Os antigos ancoravam barcaças de ferro neste cais. Sobrou apenas a pedra vitrificada.',
+      garden:'As flores minerais se abrem com o calor. É o único jardim que restou na cidade.'};
+    this.explorationNotice(lore[at.id]);return true;
+  }
+  inspectDiscovery(id){
+    const site=EXPLORATION_BY_ID[id];
+    if(!site||this.state!=='playing'||this.interior||!this.villageActive||!explorationNear(this.player,site))return false;
+    const found=recordDiscovery(this.discoveries,id);
+    if(site.room){
+      const spawn=explorationRoomSpawn(site.room,site.face);
+      this.interior={id:site.room,actor:{x:spawn.x,y:spawn.y,vx:0,vy:0,facing:spawn.yaw-Math.PI/2},
+        time:0,hintUntil:8};
+      this.afterValleyTransition();
+      this.gaze={yaw:spawn.yaw,pitch:-.03};this.syncLook();
+    }
+    this.explorationNotice((found?'Descoberta: '+site.name+'. ':'')+site.note);
+    if(found)this.audio.play('level');
+    return true;
+  }
+  explorationNotice(text,seconds=6){
+    this.interactionMessage=text;this.interactionMessageTime=seconds;
+    this.updateInteractionTarget();this.ui.update(this,true);
+  }
+  leaveDiscoveryRoom(){
+    const room=this.interior,exit=room&&explorationExitNear(room.id,room.actor);
+    const site=exit&&tunnelExitSite(room.id,exit.id);
+    if(!site)return false;
+    recordDiscovery(this.discoveries,site.id);
+    Object.assign(this.player,{x:site.x+Math.sin(site.yaw)*38,y:site.y+Math.cos(site.yaw)*38,
+      vx:0,vy:0,facing:Math.PI/2-site.yaw});
+    this.interior=null;this.afterValleyTransition();
+    this.gaze={yaw:Math.PI-site.yaw,pitch:-.04};this.syncLook();this.ui.update(this,true);
+    return true;
+  }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
     const valley=valleyTarget(room.id,p,this.valley);
-    if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
-    else if(room.id===CELESTIAL_ID){
+    if(room.id===CINDER_ID){
+      const at=room.fall<=0?cinderPointNear(p):null;
+      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:null;
+    }else if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
+    else if(hasExplorationRoom(room.id)){
+      const exit=explorationExitNear(room.id,p);
+      const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
+      this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+tunnelExitSite(room.id,exit.id).name}:
+        lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null;
+    }else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
       this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · Descer em '+PLANETS[gate].name}:
         nearVolcanoReturn(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
@@ -304,7 +373,24 @@ export class Game {
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
-    if(room.id===CELESTIAL_ID){
+    if(room.id===CINDER_ID){
+      if(room.fall>0)room.fall=Math.max(0,room.fall-dt);
+      else{
+        const speed=this.player.speed*.92;
+        const n=moveInCinder(p,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+        if(n.lava){
+          Object.assign(p,{x:room.checkpoint.x*50,y:room.checkpoint.z*50,vx:0,vy:0});
+          const lost=Math.min(18,Math.max(0,this.player.hp-1));
+          this.player.hp-=lost;
+          this.interactionMessage='Você tocou a lava. Retorno ao último ponto seguro'+(lost?' · −'+lost+' de vida.':'.');
+          this.interactionMessageTime=4;
+        }else{
+          p.vx=(n.x-p.x)/Math.max(.001,dt);p.vy=(n.y-p.y)/Math.max(.001,dt);
+          p.x=n.x;p.y=n.y;
+          if(Math.abs(p.x)<700&&Math.abs(p.y)<1125)room.checkpoint=CINDER_CHECKPOINT;
+        }
+      }
+    }else if(room.id===CELESTIAL_ID){
       const jump=this.input.consumeKey('Space')||room.jumpQueued;
       room.jumpQueued=false;
       if(stepCelestial(p,dt,v,jump)){
@@ -316,7 +402,8 @@ export class Game {
       const speed=this.player.speed*.82;
       const dx=v.x*speed*dt,dy=v.y*speed*dt;
       const next=isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
-        moveInRoom(room,dx,dy,this.player.radius);
+        hasExplorationRoom(room.id)?moveInExplorationRoom(room.id,p,dx,dy,this.player.radius):
+          moveInRoom(room,dx,dy,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
@@ -340,9 +427,11 @@ export class Game {
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
-    const pos=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
+    const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
+    const pos=this.villageActive?moveAtExplorationWall(p,physical,p.radius):physical;
     p.x=pos.x;p.y=pos.y;
     if(this.villageActive){
+      if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
       if(distance>2)this.beaconLatched=false;
       if(distance<=1.05&&!this.beaconLatched){this.enterCelestial();return;}
@@ -356,6 +445,13 @@ export class Game {
     else if(p.vx||p.vy)p.facing=Math.atan2(p.vy,p.vx);
     p.inv=Math.max(0,p.inv-dt);
     p.attackPose=Math.max(0,(p.attackPose||0)-dt);
+    if(this.villageActive&&!this.explorationTrap&&Math.hypot(p.x-TRAP.x,p.y-TRAP.y)<=TRAP.r){
+      this.explorationTrap=true;
+      const lost=Math.min(9,Math.max(0,p.hp-1));
+      p.hp-=lost;p.inv=Math.max(p.inv,.45);
+      this.interactionMessage=lost?'O selo da teia disparou: −'+lost+' de vida.':'O selo da teia disparou.';
+      this.interactionMessageTime=4;
+    }
     this.updateInteractionTarget();
     if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
@@ -456,6 +552,20 @@ export class Game {
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
       if(dist<=door.range)options.push({kind:'valley-door',key:door.id,x:door.x,y:door.y,dist,label:'E · Entrar: '+door.name});
     }
+    if(this.villageActive){
+      for(const s of EXPLORATION_SITES){
+        const dist=Math.hypot(p.x-s.x,p.y-s.y);
+        if(dist<=s.range)options.push({kind:'exploration-site',key:s.id,x:s.x,y:s.y,dist,
+          label:'E · '+(s.room?'Entrar: ':'Examinar: ')+s.name});
+      }
+      for(const panel of DAO_PANELS){
+        const point=daoReadTarget(p,panel);
+        if(point)options.push({kind:'dao-reading',key:panel.id,...point,label:'E · Ler: '+panel.title});
+      }
+      const dist=Math.hypot(p.x-TRAP.x,p.y-TRAP.y);
+      if(!this.explorationTrap&&dist<=TRAP.range)
+        options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
+    }
     for(const door of Object.values(DOORS)){
       if(door.id===SEWER_ID&&!this.villageActive)continue;
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
@@ -510,6 +620,27 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='cinder-point')return this.cinderInteraction();
+    if(target.kind==='dao-reading'){
+      const panel=DAO_PANELS.find(q=>q.id===target.key);
+      if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
+      const found=recordDiscovery(this.discoveries,DAO_RUINS.id);
+      this.explorationNotice('“'+panel.lines.join(' ')+'”',13);
+      if(found)this.audio.play('level');
+      return true;
+    }
+    if(target.kind==='exploration-site')return this.inspectDiscovery(target.key);
+    if(target.kind==='exploration-exit')return this.leaveDiscoveryRoom();
+    if(target.kind==='exploration-lore'){
+      const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
+        teia:'Os casulos antigos ainda guardam restos de uma expedição.',
+        atalho:'As caixas vazias têm a mesma marca das Ruínas do Vigia.'};
+      this.explorationNotice(notes[this.interior.id]);return true;
+    }
+    if(target.kind==='exploration-disarm'){
+      if(this.interior||!explorationNear(this.player,TRAP))return false;
+      this.explorationTrap=true;this.explorationNotice('O selo da teia se apagou. A trilha está livre.');return true;
+    }
     if(target.kind==='valley-door')return this.enterValley(target.key);
     if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
     if(target.kind==='room-door')return this.enterRoom(target.key);

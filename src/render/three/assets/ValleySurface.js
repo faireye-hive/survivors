@@ -1,12 +1,14 @@
+import {createMeteorCrater} from './MeteorCrater.js';
+import {createExplorationLandmarks} from './ExplorationLandmarks.js';
+import {createValleyRoadDetails} from './ValleyRoadDetails.js';
 import {TRAIL_FEATURES} from '../../../world/ValleyTrails.js';
-import {VALLEY_PATHS} from '../ValleyPaths.js';
 import {surfaceElevation} from '../../../world/Volcano.js';
 import {createTrailLandmarks} from './TrailLandmarks.js';
 import {createTrailCuts} from './TrailCuts.js';
 import {createValleyRiver} from './ValleyRiver.js';
 import * as T from 'three';
 import {VALLEY_SITES,VALLEY_UNIT} from '../../../world/Valley.js';
-import {RIVER,riverX,riverBankOuter,riverFordHeight,riverBed,inValleyWater} from '../../../world/ValleyRiver.js';
+import {RIVER,riverX,riverBankOuter,riverFordHeight,riverBed} from '../../../world/ValleyRiver.js';
 import {undisturbedElevation} from '../../../world/Volcano.js';
 
 // Metres in the exterior scene. Structural ruins are kept off the centre of
@@ -36,44 +38,6 @@ export function createValleySurface(){
   const mat=()=>masonry[Math.floor(rand()*masonry.length)];
   const footprint=(x,z,width,depth,style='earth')=>box(style,x,.014,z,width,.018,depth);
   const own=m=>{m.userData.ownGeometry=m.userData.ownMaterial=true;return m;};
-  function ribbon(samples,width,layer,shader){
-    const pos=[],uv=[],idx=[];
-    samples.forEach(([x,z],i)=>{
-      const a=samples[Math.max(i-1,0)],b=samples[Math.min(i+1,samples.length-1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
-      for(const side of [-1,1]){
-        const u=x+side*dz/len*width,v=z-side*dx/len*width;
-        pos.push(u,layer+surfaceElevation(u,v),v);
-        uv.push((side+1)/2,i/(samples.length-1));
-      }
-      if(i>0){
-        // The built crossings, not a strip of dirt, show over the river.
-        const [px,pz]=samples[i-1];
-        if(!inValleyWater((x+px)*.5,(z+pz)*.5,1.18)){
-          const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);
-        }
-      }
-    });
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.setIndex(idx);geo.computeVertexNormals();
-    const mesh=own(new T.Mesh(geo,shader));root.add(mesh);
-    return mesh;
-  }
-  function trail({points:samples,width,color}){
-    ribbon(samples,width,.01,new T.MeshLambertMaterial({color,side:T.DoubleSide}));
-    for(let i=0;i<2;i++){
-      const sign=i===0?-1:1;
-      for(let j=0;j<62;j++){
-        const k=Math.max(1,Math.min(samples.length-2,Math.floor(rand()*samples.length)));
-        const [x,z]=samples[k],a=samples[k-1],b=samples[k+1];
-        const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
-        const offset=sign*width*(.84+rand()*.46),px=x+dz/len*offset,pz=z-dx/len*offset;
-        if(inValleyWater(px,pz,1.22))continue;
-        box(rand()<.5?'soil':'crater',px,surfaceElevation(px,pz)+.022,pz,.07+rand()*.16,.012,.10+rand()*.32,rand()*3);
-      }
-    }
-  }
-  VALLEY_PATHS.forEach(trail);
   const river=createValleyRiver();root.add(river);
   for(let i=0;i<68;i++){
     const z=-43+i*1.52;
@@ -109,12 +73,13 @@ export function createValleySurface(){
     }
   }
   const fordZ=RIVER.fordZ,fordX=riverX(fordZ);
-  for(let i=0;i<12;i++){
-    const x=fordX-3.47+i*.63;
-    for(let j=0;j<3;j++){
-      const z=fordZ+(j-1)*.78+(i%2?.08:-.08);
-      stone(i%3?'light':'stone',x,riverFordHeight(x,z)-.13,z,.62+rand()*.12,.24+rand()*.14,.59+rand()*.17,rand()*6);
-    }
+  // Staggered washed slabs lead across the shallower grade. Their tops
+  // stay close to the walking surface, including on the sloping approach.
+  for(let i=0;i<15;i++)for(let j=0;j<3;j++){
+    const x=fordX-3.82+i*.555+(j%2)*.16,z=fordZ+(j-1)*.73+(i%2?.055:-.055);
+    const top=surfaceElevation(x,z)+.032;
+    stone(i%4===0?'light':i%4===1?'mortar':'stone',x,top-.093,z,
+      .51+rand()*.15,.19,.60+rand()*.12,rand()*6);
   }
   function wall(x,z,rows,cols,dir=0,style=mat){
     const side=Math.sin(dir),fwd=Math.cos(dir);
@@ -267,8 +232,8 @@ export function createValleySurface(){
     mesh.receiveShadow=true;
     root.add(mesh);
   }
-  const cuts=createTrailCuts();
-  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation));
-  root.userData.update=(time,reduced)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);};
+  const cuts=createTrailCuts(),exploration=createExplorationLandmarks(),meteor=createMeteorCrater();
+  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration,meteor);
+  root.userData.update=(time,reduced,trapSpent)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);exploration.userData.trap.visible=!trapSpent;meteor.userData.update(time,reduced);};
   return root;
 }

@@ -65,7 +65,7 @@ test('local grass is anchored, capped, and does not animate with reduced motion'
 test('o material de cada habitat mantém caminhos, água e acessos livres',()=>{
   for(const path of VALLEY_PATHS){
     for(const [x,z] of path.points.filter((_,i)=>i%7===0)){
-      assert.ok(distanceToPathEdge(x,z)<-.75);
+      assert.ok(distanceToPathEdge(x,z)<=-path.width+.01);
       assert.equal(grassHabitat(x,z,'meadow',true),null);
     }
   }

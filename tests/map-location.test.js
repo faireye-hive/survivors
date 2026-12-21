@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {FIRST,OVERHEAD,lookDirection} from '../src/core/CameraView.js';
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from '../src/ui/MapProjection.js';
 import {paintMinimap} from '../src/ui/WorldMinimap.js';
+import {VOLCANO,VOLCANO_ENTRANCE} from '../src/world/Volcano.js';
 import {villageFootprint} from '../src/world/Village.js';
 import {SEWER_START,SEWER_EXITS} from '../src/world/Sewer.js';
 import {CAVE_START,BRIDGE} from '../src/world/Cave.js';
@@ -74,4 +75,43 @@ test('interiores projetam o ator local, sem depender de onde ficou o corpo na su
     assert.ok(Math.hypot(p.player.x-paintMinimap(ctx,250,166,g,true).player.x,
       p.player.y-paintMinimap(ctx,250,166,g,true).player.y)>3,id);
   }
+});
+test('o selo de norte externo não altera a projeção nem a rotação da seta',()=>{
+  const g=fake(),labels=[];
+  g.gaze.yaw=-Math.PI/2;
+  const canvas={...ctx,fillText(label){labels.push(label);}};
+  for(const expanded of [false,true]){
+    labels.length=0;
+    const internal=paintMinimap(canvas,196,196,g,expanded);
+    assert.ok(labels.includes('N'));
+    labels.length=0;
+    const external=paintMinimap(canvas,196,196,g,expanded,{showNorth:false});
+    assert.ok(!labels.includes('N'));
+    assert.deepEqual(internal,external);
+  }
+});
+test('o aro redondo não recorta a seta nos cantos de um mapa interior',()=>{
+  const game=fake(), size=110;
+  for(const x of [-1150,1150])for(const y of [-1150,1150]){
+    game.interior={id:'nimbo',actor:{x,y}};
+    const round=paintMinimap(ctx,size,size,game,false,{showNorth:false,round:true});
+    assert.ok(Math.hypot(round.player.x-size/2,round.player.y-size/2)+9<size/2);
+    const open=paintMinimap(ctx,size,size,game,true);
+    assert.equal(round.player.yaw,open.player.yaw);
+    assert.equal(Math.sign(round.player.x-size/2),Math.sign(open.player.x-size/2));
+    assert.equal(Math.sign(round.player.y-size/2),Math.sign(open.player.y-size/2));
+  }
+});
+test('o mapa regional inclui a nova subida e toda a borda oeste do vulcão',()=>{
+  const g=fake(),toPlayer=(x,z)=>Object.assign(g.player,{x:x*50,y:z*50});
+  toPlayer(VOLCANO_ENTRANCE.x,VOLCANO_ENTRANCE.z);
+  const view=surfaceMapView(g,true),bounds=view.bounds;
+  assert.equal(view.mode,'valley');
+  assert.ok(bounds.left<(VOLCANO.x-VOLCANO.mantle)*50);
+  assert.ok(bounds.top<(VOLCANO.z-VOLCANO.mantle)*50);
+  toPlayer(VOLCANO.x,VOLCANO.z);
+  assert.deepEqual(surfaceMapView(g,true).bounds,bounds);
+  const large=paintMinimap(ctx,330,224,g,true);
+  const projected=mapProjection(330,224,bounds,view.pad).point(g.player.x,g.player.y);
+  assert.deepEqual([large.player.x,large.player.y],[projected.x,projected.y]);
 });

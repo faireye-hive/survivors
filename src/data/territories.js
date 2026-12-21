@@ -24,6 +24,7 @@ export const TERRITORIES=Object.freeze([
   ['limo-campos','slime',-12,27],['morcego-campos','bat',-19,33],
   ['aranha-campos','spider',-25,40],['esqueleto-fronteira','skeleton',62,10],
   ['morcego-fronteira','bat',69,-9],['espectro-fronteira','wraith',78,20],
+  ['morcego-toca','bat',-17.25,37.8],['aranha-limiar','spider',54.75,42.95],
   ['limo-campina','slime',93,-12],['esqueleto-campina','skeleton',99,14]
 ].map(([id,type,x,z])=>Object.freeze({id,type,x:x*50,y:z*50})));
 export const LAIRS=Object.freeze([

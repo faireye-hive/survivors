@@ -1,5 +1,6 @@
 import {createVillageGardens} from './assets/VillageGardens.js';
 import {isAdventure} from '../../data/territories.js';
+import {cinderHeight,cinderFallHeight} from '../../world/Cinder.js';
 import {createValleySurface} from './assets/ValleySurface.js';
 import {valleyArea} from '../../world/Valley.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
@@ -106,11 +107,12 @@ export class Renderer3D{
     const first=game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
     this.firstPerson=first;
-    const far=setting.celestial?420:110;
+    const far=setting.celestial?420:setting.cinder?205:110;
     if(this.camera.fov!==fov||this.camera.far!==far){
       this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
     }
     for(const node of setting.cutaway)node.visible=first;
+    if(setting.exploration){setting.scene.fog.near=first?10:48;setting.scene.fog.far=first?32:68;}
     if(setting.sewer){
       setting.scene.fog.near=first?15:95;setting.scene.fog.far=first?31:125;
     }
@@ -118,7 +120,9 @@ export class Renderer3D{
       setting.scene.fog.near=first?31:140;setting.scene.fog.far=first?64:210;
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
-    const x=actor.x/UNIT,z=actor.y/UNIT,ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):0;
+    const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
+    const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    if(setting.cinder)setting.room.userData.update?.(time,reduced);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
       if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
@@ -127,7 +131,9 @@ export class Renderer3D{
     if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
     let camera=this.camera;
     if(first){
-      const dir=lookDirection(game.gaze??DEFAULT_GAZE),eye=ground+1.87;
+      const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
+      const look=game.gaze??DEFAULT_GAZE;
+      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+1.87+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
@@ -137,6 +143,14 @@ export class Renderer3D{
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
         this.camera.lookAt(x,ground,z-4.5);
+      }else if(setting.cinder){
+        this.camera.position.set(x+10,ground+39,z+22);
+        this.camera.lookAt(x,ground,z-9);
+      }else if(setting.exploration){
+        const span=Math.max(28,23/Math.max(.2,this.camera.aspect)),width=span*this.camera.aspect;
+        camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);
+        Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
+        camera.up.set(0,0,-1);camera.position.set(0,42,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
       }else if(setting.valley){
         const aspect=Math.max(.20,this.camera.aspect),span=Math.max(27,19/aspect),width=span*aspect;
         camera=this.valleyOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,90);
@@ -181,13 +195,16 @@ export class Renderer3D{
     const angle=closeVillage?Math.min(3.8,4.7*(this.camera.aspect||1)):0;
     const first=game.state==='playing'&&game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
-    if(this.camera.fov!==fov||this.camera.far!==110){this.camera.fov=fov;this.camera.far=110;this.camera.updateProjectionMatrix();}
     this.firstPerson=first;
     const landmarkDistance=game.villageActive?volcanicDistance(px,pz):Infinity;
-    const nearVolcano=landmarkDistance<81;
+    // Keep the western skyline visible without extending the terrain tile pool.
+    // Blend fog at the edge of the vista so the whole scene cannot pop.
+    const vista=Math.max(0,Math.min(1,(136-landmarkDistance)/26));
+    const far=vista>0?158:110;
+    if(this.camera.fov!==fov||this.camera.far!==far){this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();}
     const crater=onVolcanicTrail(game,p);
-    this.scene.fog.near=nearVolcano?(first?30:36):first?17:34;
-    this.scene.fog.far=nearVolcano?(first?91:103):first?52:65;
+    this.scene.fog.near=(first?17:34)+(first?25:13)*vista;
+    this.scene.fog.far=(first?52:65)+(first?81:75)*vista;
     if(first){
       const d=lookDirection(game.gaze??DEFAULT_GAZE);
       const eye=py+1.87; // hero models are ~2.2 m tall including headgear
@@ -203,14 +220,14 @@ export class Renderer3D{
         this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
       }
       if(this.valleySurface){
-        this.valleySurface.visible=Math.abs(px)<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches));
+        this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap);
       }
-      if(!this.volcano&&nearVolcano){
+      if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
       }
       if(this.volcano){
-        this.volcano.group.visible=landmarkDistance<122;
+        this.volcano.group.visible=vista>0;
         if(this.volcano.group.visible)this.volcano.update(t,Boolean(this.motionPreference?.matches));
       }
       if(!this.villageScenery){

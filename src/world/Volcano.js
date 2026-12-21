@@ -1,10 +1,11 @@
+import {meteorDistance,METEOR,meteorTerrain} from './Meteor.js';
 import {riverWalkingSurface} from './ValleyRiver.js';
 import {trailElevation} from './ValleyTrails.js';
 import {villageElevation} from './VillageElevation.js';
 
 export const VOLCANO_UNIT=50;
 export const VOLCANO=Object.freeze({
-  x:-53,z:-27,foot:28.5,mantle:32.2,crater:9.48,deck:18.25,lava:14.46,
+  x:-94,z:-34,foot:28.5,mantle:32.2,crater:9.48,deck:18.25,lava:14.46,
   island:2.45,bridgeFrom:2.15,bridgeTo:10.55,bridgeHalf:1.075,
   trailStart:1.015,bridgeAngle:6.15,trailEndRadius:10.82,trailHalf:2.25
 });
@@ -135,6 +136,7 @@ export function undisturbedElevation(x,z){
   return Math.max(villageElevation(x,z),volcanoHeight(x,z),trailElevation(x,z));
 }
 export function surfaceElevation(x,z){
+  if(meteorDistance(x,z)<METEOR.outer)return meteorTerrain(x,z);
   return riverWalkingSurface(x,z,undisturbedElevation(x,z));
 }
 export function volcanoWalkable(x,z){

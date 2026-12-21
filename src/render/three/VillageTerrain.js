@@ -1,3 +1,4 @@
+import {districtReserved} from '../../world/VillageDistrict.js';
 import {addTrailCutMask} from './assets/TrailCuts.js';
 import * as T from 'three';
 import {baseVillageElevation as villageElevation} from '../../world/VillageElevation.js';
@@ -124,7 +125,7 @@ function createDetails(){
   for(let i=0;i<420;i++){
     const x=-21+hash(i,1,21)*44,z=-17+hash(i,2,23)*32;
     const p=surface(x,z);
-    if(occupied(x,z)||villagePathCoverage(x,z)>.20||p.ramp<.77||hash(i,3,24)>.62)continue;
+    if(districtReserved(x,z)||occupied(x,z)||villagePathCoverage(x,z)>.20||p.ramp<.77||hash(i,3,24)>.62)continue;
     const h=p.h-.022;
     if((p.nearHill&&p.exposure>.23)||hash(i,4,21)>.83){
       const w=.18+.29*hash(i,8,24),hh=.08+.15*hash(i,7,17),d=w*.80,a=hash(i,9,14)*Math.PI;

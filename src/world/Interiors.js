@@ -1,3 +1,4 @@
+import {WEST_FACADES,WEST_FOUNTAIN_BOUNDS} from './VillageDistrict.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_START,moveInCave} from './Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_START,moveInSewer} from './Sewer.js';
 // All logical coordinates are in existing world pixels, 50 to a render metre.
@@ -48,9 +49,11 @@ export function moveInRoom(room,dx,dy,radius=14){
   return slide(p,clamp(p.x+dx,b.left*u+radius,b.right*u-radius),
     clamp(p.y+dy,b.top*u+radius,b.bottom*u-radius),room.obstacles,radius);
 }
-// Solid volumes of the two enterable buildings, excluding the open porches.
+// Solid building footprints; the two playable interiors keep their open porches.
 export const VILLAGE_FACADES=Object.freeze([
   {left:39.5,right:197.5,top:-316.75,bottom:-196.25},
-  {left:-413.75,right:-216.25,top:-321,bottom:-191}
+  {left:-413.75,right:-216.25,top:-321,bottom:-191},
+  ...WEST_FACADES
 ].map(Object.freeze));
-export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,VILLAGE_FACADES,radius);
+const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS];
+export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,VILLAGE_OBSTACLES,radius);

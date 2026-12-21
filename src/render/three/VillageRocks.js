@@ -1,3 +1,4 @@
+import {districtReserved} from '../../world/VillageDistrict.js';
 import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
 import {VILLAGE_PLOTS,VILLAGE_SITES} from '../../world/Village.js';
@@ -54,7 +55,7 @@ const base=[
   record('scree',2.99,8.96,.35,.23,.23,.54)
 ];
 const reserve=(x,z)=>{
-  if(inFarmland(x*50,z*50,8))return true;
+  if(districtReserved(x,z,.18)||inFarmland(x*50,z*50,8))return true;
   if(villagePathCoverage(x,z)>.16||VILLAGE_TREES.some(t=>Math.hypot(x-t.x,z-t.z)<.54))return true;
   if(Object.values(VILLAGE_PLOTS).some(p=>Math.abs(x-p.x/50)<(p.width??2.75)/2+.16&&Math.abs(z-p.y/50)<(p.depth??1.62)/2+.16))return true;
   if(Object.values(VILLAGE_SITES).some(p=>Math.hypot(x-p.x/50,z-p.y/50)<.88))return true;

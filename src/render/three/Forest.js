@@ -1,3 +1,4 @@
+import {districtReserved} from '../../world/VillageDistrict.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hash2} from '../../core/math.js';
@@ -21,7 +22,7 @@ export const VILLAGE_TREES=Object.freeze([
   {species:3,x:-2.6,z:-5.73,width:.94,height:1.03,angle:4.4},
   {species:2,x:7.55,z:-5.95,width:.87,height:.92,angle:2.5},
   {species:3,x:-10,z:5.36,width:.75,height:.71,angle:3.6},
-  {species:0,x:-14.45,z:-4.08,width:.98,height:1.04,angle:1.3},
+  {species:0,x:-11.47,z:-3.37,width:.98,height:1.04,angle:1.3},
   {species:1,x:-12.9,z:8.6,width:.89,height:1.0,angle:3.9},
   {species:2,x:-8.8,z:9.68,width:1.0,height:1.01,angle:4.9},
   {species:3,x:13.4,z:14.1,width:.88,height:.97,angle:.87},
@@ -34,6 +35,7 @@ export function treeAtTile(tx,tz,x,z,edge=false){
   const threshold=edge?.30+.19*patch:.42+.15*patch;
   if(r(2)<threshold)return null;
   const xx=x+(r(8)-.5)*1.31,zz=z+(r(9)-.5)*1.31;
+  if(edge&&districtReserved(xx,zz,1.10))return null;
   if(edge&&VILLAGE_TREES.some(p=>Math.hypot(xx-p.x,zz-p.z)<2.0))return null;
   const mix=r(3)*.76+patch*.24;
   const species=mix<(edge?.29:.38)?0:mix<(edge?.53:.72)?1:mix<.81?2:3;

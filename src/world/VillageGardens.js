@@ -1,3 +1,4 @@
+import {WEST_HOMES} from './VillageDistrict.js';
 // City gardens, in metres. Each opening is on a side at its local coordinate
 // along that side. Gates and the main street itself are not raised.
 const garden=(id,x0,z0,x1,z1,edge,entry)=>Object.freeze({
@@ -7,7 +8,9 @@ const garden=(id,x0,z0,x1,z1,edge,entry)=>Object.freeze({
 // and yard, rather than separate raised flower boxes beside the path.
 export const VILLAGE_GARDENS=Object.freeze([
   garden('oficina',-9.55,-6.82,-3.90,-1.90,'south',-6.72),
-  garden('casa',.36,-6.72,4.29,-2.97,'south',2.38)
+  garden('casa',.36,-6.72,4.29,-2.97,'south',2.38),
+  ...WEST_HOMES.map(h=>garden(h.id,h.x-h.w/2-.46,h.z-h.d/2-(h.turn?.76:.40),
+    h.x+h.w/2+.46,h.z+h.d/2+(h.turn?.40:.70),h.turn?'north':'south',h.x))
 ]);
 export const GARDEN_RISE=.045;
 export const GARDEN_CURB_HEIGHT=.069;
@@ -35,7 +38,7 @@ export function gardenRise(g,x,z){
   return GARDEN_RISE*smooth((inset+.045)/.16)*gardenRamp(g,x,z);
 }
 export function villageGardenRise(x,z){
-  if(x< -9.61||x>4.35||z< -6.88||z> -1.84)return 0;
+  if(x< -20.86||x>4.35||z< -7.31||z> 6.02)return 0;
   let h=0;
   for(const g of VILLAGE_GARDENS){
     if(x<g.x0-.05||x>g.x1+.05||z<g.z0-.05||z>g.z1+.05)continue;

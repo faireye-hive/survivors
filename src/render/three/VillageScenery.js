@@ -1,3 +1,4 @@
+import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
 import { villageElevation } from '../../world/VillageElevation.js';
@@ -111,7 +112,7 @@ function windowFront(stamp,x,y,z,w=.63,h=.68){
   stamp('box',x,y-h*.52,z+.10,w+.17,.085,.24,OAK);
   for(let i=0;i<3;i++)stamp('rock',x+(i-1)*w*.25,y-h*.46,z+.21,.13,.11,.13,pick(GREEN,i,6));
 }
-function roof(stamp,x,z,wide,deep,eave,rise){
+function roof(stamp,x,z,wide,deep,eave,rise,tiles=SLATE){
   const side=deep/2+.21, pitch=Math.atan2(rise,side), slope=Math.hypot(side,rise);
   for(const sign of [-1,1]){
     const xx=wide+.43,rows=Math.ceil(slope/.31),cols=Math.ceil(xx/.46);
@@ -119,17 +120,17 @@ function roof(stamp,x,z,wide,deep,eave,rise){
     for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
       const t=(r+.53)/rows,shift=(r%2-.5)*.10;
       stamp('box',x+(k+.5-cols/2)*xx/cols+shift,eave+rise*(1-t)+.09,z+sign*side*t,
-        xx/cols-.012,.075,slope/rows+.015,pick(SLATE,r*57+k,sign),sign*pitch);
+        xx/cols-.012,.075,slope/rows+.015,pick(tiles,r*57+k,sign),sign*pitch);
     }
     stamp('box',x,eave-.015,z+sign*(side-.01),xx+.05,.12,.12,FRAME);
     for(const gx of [x-wide/2-.21,x+wide/2+.21])stamp('box',gx,eave+rise/2+.06,z+sign*side/2,.135,.14,slope+.08,FRAME,sign*pitch);
   }
   stamp('prism',x,eave+rise+.08,z,.16,wide+.53,.16,'#554248',0,0,Math.PI/2);
 }
-function lodge(stamp,x,z,w,d,h,shop=false){
-  const zf=z+d/2, eave=h+.08, rise=shop?1.24:1.05;
+function lodge(stamp,x,z,w,d,h,shop=false,skin={}){
+  const zf=z+d/2, eave=h+.08, rise=skin.rise??(shop?1.24:1.05);
   stamp('box',x,.085,z,w+.2,.17,d+.25,MORTAR);
-  stamp('box',x,h/2+.1,z,w,h,d,shop?'#ad7952':'#bca38d');
+  stamp('box',x,h/2+.1,z,w,h,d,skin.wall??(shop?'#ad7952':'#bca38d'));
   for(const side of [-1,1]){
     const xx=x+side*w/2;
     // Side gable is clad in horizontal board courses below the slate roof.
@@ -157,7 +158,7 @@ function lodge(stamp,x,z,w,d,h,shop=false){
       const bx=x+(k-4)*w/9+(r%2)*.063, y=.20+r*h*.14;
       if(Math.abs(bx-x)<.43&&y<1.64)continue;
       if(Math.abs(bx-x)>w*.47)continue;
-      stamp('box',bx,y,zf+.012,w/9-.023,h*.134,.085,pick(STONE,r*9+k));
+      stamp('box',bx,y,zf+.012,w/9-.023,h*.134,.085,skin.wall??pick(STONE,r*9+k));
     }
     for(const sign of [-1,1]){
       beam(stamp,[x+sign*w*.48,h*.35,zf+.083],[x+sign*w*.29,h*.90,zf+.083],.10,FRAME,.073);
@@ -168,7 +169,7 @@ function lodge(stamp,x,z,w,d,h,shop=false){
   stamp('box',x,h*.43,zf+.055,w,.095,.11,FRAME);
   door(stamp,x,.07,zf+.07,shop?.85:.72,1.48);
   lamp(stamp,x+(shop?.77:.53),1.57,zf+.23);
-  roof(stamp,x,z,w,d,eave,rise);
+  roof(stamp,x,z,w,d,eave,rise,skin.tiles);
   const chx=x+w*.27,chz=z-d*.23;
   stamp('box',chx,h+rise*.89,chz,.36,1.09,.43,'#867773');
   for(let i=0;i<4;i++)stamp('box',chx,h+rise*.80+i*.22,chz,.38,.075,.45,pick(STONE,i,4));
@@ -301,6 +302,7 @@ export const VILLAGE_STREET_PATHS=[
   {width:1.02,points:[[1.18,-.25],[3.62,.01],[6.36,.22],[8.82,.03],[11.9,.10],[15.90,.13],[18.12,.12],[21.37,.02]]},
   // New public courtyard west of the original workshop and market.
   {width:.77,points:[[-4.85,-.63],[-7.88,-.47],[-10.26,.27],[-12.48,.62],[-14.25,.52]]},
+  ...WEST_STREETS,
   // Beyond the eastern gate, a narrower route follows the grade to the lookout.
   {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
   {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
@@ -310,7 +312,8 @@ export const VILLAGE_STREET_PATHS=[
 function measurePaving(x,z,urbanOnly=false){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
   let d=Math.min((Math.hypot((x-.48)/3.56,(z+.19)/1.71)-1)*1.77,
-    (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35);
+    (Math.hypot((x+14.21)/1.60,(z-.54)/1.35)-1)*1.35,
+    (Math.hypot((x-westSquare.x)/westSquare.rx,(z-westSquare.z)/westSquare.rz)-1)*westSquare.rz);
   let outer=false;
   for(const {width,points,outer:routeOuter} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
     if(urbanOnly&&routeOuter)continue;
@@ -336,8 +339,8 @@ const GRAVEL=['#a18b71','#ae977c','#987d66','#b39a7e'];
 function plaza(surface){
   const stride=.425;
   const hex=[[-.96,-.48],[-.37,-.98],[.74,-.80],[1,.36],[.38,.98],[-.69,.76]];
-  for(let row=0;row<44;row++)for(let col=-20;col<73;col++){
-    const i=row*79+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
+  for(let row=0;row<44;row++)for(let col=-30;col<73;col++){
+    const i=col>=-20?row*79+col:-5000+row*10+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
     const [d,outer]=paving(x,z);
     if(d>.31||d>-.06&&rnd(i,9)<(d>.10?.65:.23))continue;
@@ -355,13 +358,27 @@ function plaza(surface){
 function flowers(stamp,x,z,i){
   if(onGardenCurb(x,z))return;
   const tone=pick(['#eee0a0','#ebc65e','#c7a0bd','#ecd8ae','#afa6d1'],i,2);
-  stamp('rock',x,.063+villageGardenRise(x,z),z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
+  stamp('rock',x,.063+villageElevation(x,z),z,.29,.17,.24,pick(GREEN,i,0),0,rnd(i,3)*Math.PI);
   for(let k=0;k<3;k++){
     const xx=x+(rnd(i+k,8)-.5)*.24,zz=z+(rnd(i+k,11)-.5)*.19,h=.14+rnd(i+k,9)*.087;
-    const rise=villageGardenRise(xx,zz);
+    const rise=villageElevation(xx,zz);
     stamp('box',xx,rise+h*.49,zz,.014,h,.018,'#77894a');
     stamp('rock',xx,rise+h,zz,.062,.051,.07,tone);
   }
+}
+
+function districtFountain(stamp){
+  const {x,z,r}=WEST_FOUNTAIN,y=villageElevation(x,z);
+  stamp('disk',x,y+.085,z,2*r,.20,2*r,'#84776d');
+  stamp('disk',x,y+.192,z,2*r-.10,.026,2*r-.10,'#4d8589');
+  for(let k=0;k<16;k++){
+    const a=(k+.5)*Math.PI/8;
+    stamp('box',x+Math.cos(a)*(r-.064),y+.245,z+Math.sin(a)*(r-.064),.14,.16,.245,
+      pick(STONE,k,18),0,-a);
+  }
+  stamp('prism',x,y+.34,z,.27,.36,.27,'#8f8278');
+  stamp('taper',x,y+.535,z,.46,.16,.46,'#ab9b85');
+  stamp('prism',x,y+.67,z,.11,.17,.11,'#77685b');
 }
 
 // Layout uses renderer world units: 1 = 50 game units, +Z faces the camera.
@@ -386,6 +403,19 @@ export function createVillageScenery(){
   };
   villageWorkshop(foundation(-6.30,-5.12),-6.30,-5.12);
   lodge(foundation(2.37,-5.13),2.37,-5.13,3.16,2.41,2.0);
+  for(const h of WEST_HOMES){
+    const y=villageElevation(h.x,h.z);
+    const place=(kind,x,dy,z,w,height,d,color,rx=0,ry=0,rz=0,layer)=>
+      stamp(kind,h.turn?2*h.x-x:x,y+dy,h.turn?2*h.z-z:z,w,height,d,color,
+        h.turn?-rx:rx,h.turn?ry+Math.PI:ry,h.turn?-rz:rz,layer);
+    place('box',h.x,-.055,h.z,h.w+.20,.24,h.d+.25,MORTAR);
+    lodge(place,h.x,h.z,h.w,h.d,h.h,false,h);
+    for(const side of [-1,1]){
+      const x=h.x+side*(h.w*.5+.36),z=h.z+(h.turn?-1:1)*h.d*.55;
+      flowers(stamp,x,z,Math.round((x+24)*12));
+    }
+  }
+  districtFountain(stamp);
   booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
   booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
   well(stamp,-.82,.12);

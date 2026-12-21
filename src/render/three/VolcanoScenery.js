@@ -1,6 +1,7 @@
+import {addTrailCutMask} from './assets/TrailCuts.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {VOLCANO as V,VOLCANO_BRIDGE_YAW,trailDistance,volcanoCraterRadius,volcanoMantleRadius,
+import {VOLCANO as V,VOLCANO_BRIDGE_YAW,VOLCANO_ROAD_LENGTH,trailDistance,volcanoCraterRadius,volcanoMantleRadius,
   volcanoRock,volcanoTrail} from '../../world/Volcano.js';
 import {createVolcanoBridge} from './assets/VolcanoBridge.js';
 
@@ -44,28 +45,46 @@ function volcanoTerrain(){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
-  const prop=mark(new T.Mesh(g,new T.MeshStandardMaterial({roughness:.98,vertexColors:true})));
+  const prop=mark(new T.Mesh(g,addTrailCutMask(new T.MeshStandardMaterial({roughness:.98,vertexColors:true}))));
   prop.name='Estratos da montanha';prop.receiveShadow=true;return prop;
 }
 function climb(){
-  const xyz=[],rgb=[],steps=262,width=7;
-  const point=(t,j)=>{
-    const lateral=(j/(width-1)-.5)*2*(V.trailHalf-.09) + .03*Math.sin(t*141+j*.73);
+  const xyz=[],rgb=[],uv=[],indices=[],steps=350,width=13;
+  for(let i=0;i<=steps;i++)for(let j=0;j<width;j++){
+    const t=i/steps,u=j/(width-1);
+    const lateral=(u-.5)*2*(V.trailHalf-.07)+.04*Math.sin(t*141+j*.53);
     const {x,z}=volcanoTrail(t,lateral);
-    return [x,Math.max(.01,volcanoRock(x,z)+.023),z];
-  };
-  for(let i=0;i<steps;i++)for(let j=0;j<width-1;j++){
-    const a=point(i/steps,j),b=point((i+1)/steps,j),c=point((i+1)/steps,j+1),d=point(i/steps,j+1);
-    const edge=Math.abs((j+.5)/(width-1)-.5);
-    col.set(0xad8966);
-    const weather=.18+.11*Math.sin(i*.059)+.047*Math.sin(i*.21+j*.59);
-    col.lerp(scratch.set(0x735643),clamp(weather+Math.max(0,edge-.17)*1.9));
-    col.multiplyScalar(.94+random(i*31+j)*.12);
-    for(const p of [a,d,b,b,d,c]){xyz.push(...p);rgb.push(col.r,col.g,col.b);}
+    xyz.push(x,Math.max(.017,volcanoRock(x,z)+.023),z);
+    uv.push(u,t*VOLCANO_ROAD_LENGTH);
+    const edge=Math.abs(u-.5)*2,weather=.20+.075*Math.sin(i*.059)+.053*Math.sin(i*.21+j*.59);
+    col.set(0xae8b6c).lerp(scratch.set(0x6f5142),clamp(weather+edge**3*.57));
+    col.multiplyScalar(.97+random(i*31+j)*.055);rgb.push(col.r,col.g,col.b);
+    if(i<steps&&j<width-1){
+      const a=i*width+j,b=a+width;indices.push(a,a+1,b,b,a+1,b+1);
+    }
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
-  const path=mark(new T.Mesh(g,new T.MeshStandardMaterial({roughness:1,vertexColors:true,side:T.DoubleSide})));
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  const material=new T.MeshStandardMaterial({roughness:1,vertexColors:true,side:T.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 roadTrack;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nroadTrack=uv;');
+    shader.fragmentShader=`varying vec2 roadTrack;
+      float strataGrit(vec2 p){return fract(sin(dot(mod(p,vec2(251.)),vec2(113.7,91.1)))*23758.55);}
+    `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lane=abs(abs(roadTrack.x-.5)-.19);
+      float track=1.-smoothstep(.035,.09,lane+.011*sin(roadTrack.y*1.9));
+      vec2 grit=vec2(roadTrack.x*54.,roadTrack.y*10.);
+      float grain=strataGrit(floor(grit));
+      float band=sin(roadTrack.y*8.6+roadTrack.x*2.8+grain*.37);
+      diffuseColor.rgb*=.94-.12*track+.105*grain+.025*band;
+    `);
+  };
+  const path=mark(new T.Mesh(g,material));
   path.receiveShadow=true;path.name='Estrada de cinza até a cratera';return path;
 }
 function decorations(){
