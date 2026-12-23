@@ -1,3 +1,4 @@
+import {frontierPortal} from '../world/FrontierPortal.js';
 import { drawPlayer, drawEnemy, drawDrop, drawProjectile, drawEffect,drawHazard,drawEnemyShot } from './Art.js';
 import {SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y,REGIONS} from '../storage/Campaign.js';
 
@@ -210,8 +211,11 @@ export class Renderer {
           const px=hired?x+jobSite.x+34:x+def.x,py=hired?y+jobSite.y+13:y+WORKER_Y;
           drawRecruiter(c,px,py,role,hired,def,i===game.campaign.region);
         }
-        if(i===game.campaign.region&&REGIONS[i+1])drawFrontierGate(c,x+450,y,REGIONS[i+1]);
       }
+    }
+    if(game.campaign&&REGIONS[game.campaign.region+1]){
+      const gate=frontierPortal(game),x=gate.x-camX,y=gate.y-camY;
+      if(x>-100&&x<w+100&&y>-100&&y<h+100)drawFrontierGate(c,x,y,REGIONS[game.campaign.region+1]);
     }
     for(const node of game.resourceNodes||[]){
       const x=node.x-camX,y=node.y-camY;

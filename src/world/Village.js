@@ -1,3 +1,4 @@
+import {PORTAL_PIERS} from './FrontierPortal.js';
 import {SQUARE_BOUNDS,MARKET_COUNTER} from './MarketSquare.js';
 import {slide} from './SlideBounds.js';
 import {FARM_FIELDS,FARM_ENTRY,FARM_PADDOCK,inFarmland} from './Farmland.js';
@@ -58,7 +59,7 @@ export function nearVillageFrontier(game,p,margin=165){
   if(!game.villageActive)return false;
   return inFarmland(p.x,p.y,margin)||villageLayout(game).areas.some(b=>contains(b,p,margin));
 }
-export const villageGateX=game=>villageFootprint(game).right+185;
+const squareAndPortal=Object.freeze([...SQUARE_BOUNDS,...PORTAL_PIERS]);
 const hit=(a,b,edge)=>(a<edge&&b>=edge)||(a>edge&&b<=edge);
 // Each wall is solid for the hero except the marked openings. Per-axis checks
 // allow sliding against a wall instead of snagging on diagonal input.
@@ -72,5 +73,5 @@ export function moveAtVillageWall(game,p,x,y){
   const f=FARM_PADDOCK;
   if(p.y>VILLAGE_BASE.bottom&&p.y<f.bottom&&(hit(p.x,x,f.left)||hit(p.x,x,f.right)))x=p.x;
   if(x>f.left&&x<f.right&&hit(p.y,y,f.bottom)&&Math.abs(x-FARM_ENTRY.x)>FARM_ENTRY.half)y=p.y;
-  return slide(p,x,y,SQUARE_BOUNDS,p.radius??0);
+  return slide(p,x,y,(game.campaign?.region??0)===0?squareAndPortal:SQUARE_BOUNDS,p.radius??0);
 }
