@@ -13,6 +13,7 @@ import {SPECIES,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/Fie
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
+import {bellTarget,useBell} from '../world/CinderBell.js';
 import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
@@ -401,7 +402,9 @@ export class Game {
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
       const at=room.fall<=0?cinderPointNear(p):null;
-      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:null;
+      const bell=bellTarget(room,this.town?.wallet);
+      if(room.bellChoice&&bell?.key!==room.bellChoice)room.bellChoice=null;
+      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:bell;
     }else if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
     else if(hasExplorationRoom(room.id)){
       const exit=explorationExitNear(room.id,p);
@@ -775,6 +778,10 @@ export class Game {
     }
     if(target.kind==='wildlife-bond'){
       const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
+    }
+    if(target.kind==='cinder-bell'){
+      const note=useBell(this,target.key,saveTownWallet);if(!note)return false;
+      this.explorationNotice(note,17);this.updateRoomTarget();this.ui.update(this,true);return true;
     }
     if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='dao-reading'){
