@@ -1,5 +1,6 @@
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
+import { appendMarketProp } from './assets/feira/MarketProps.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
 import { villageElevation } from '../../world/VillageElevation.js';
@@ -67,6 +68,7 @@ function painter(){
     }
     for(const g of Object.values(source))g.dispose();
   }
+  stamp.marketProp=(model,x,z)=>appendMarketProp(parts.structure,model,x,0,z);
   return {stamp,surface,compile};
 }
 function beam(stamp,a,b,size,color,depth=size){
@@ -262,38 +264,11 @@ function villageWorkshop(stamp,x,z){
   crate(stamp,x+1.21,front+.88,.34);
 }
 
-function booth(stamp,x,z,c1,c2,kind){
-  const w=1.67,d=.95;
-  for(const xx of [-1,1])for(const zz of [-1,1])stamp('box',x+xx*w*.44,.86,z+zz*d*.43,.067,1.72+zz*-.06,.063,FRAME);
-  stamp('box',x,.48,z,w,.31,.68,WOOD);
-  for(let j=0;j<9;j++)stamp('box',x+(j-4)*.175,.38,z+.354,.152,.53,.043,j%3?WOOD:OAK);
-  stamp('box',x,.67,z,w+.09,.095,.72,OAK);
-  for(let i=0;i<9;i++){
-    const xx=x+(i-4)*.197,color=i%2?c1:c2;
-    stamp('box',xx,1.69,z,.197,.07,1.24,color,.16);
-    stamp('box',xx,1.54,z+.62,.197,.15,.047,color);
-  }
-  for(let i=0;i<3;i++)crate(stamp,x+(i-1)*.49,z+.09,.40,.72,i===2&&kind==='carrot'?'greens':kind);
-  crate(stamp,x+w*.61,z+.19,.40);barrel(stamp,x-w*.63,z+.04);
+// The layout owns placement; only the visual model is selected here.
+function booth(stamp,x,z,_cloth,_trim,kind){
+  stamp.marketProp(kind==='carrot'?'Hortalicas':'Herbolaria',x,z);
 }
-function well(stamp,x,z){
-  stamp('disk',x,.075,z,1.60,.15,1.60,'#a9937a');
-  stamp('disk',x,.158,z,1.37,.045,1.37,'#638f8b',0,0,0,'glow');
-  const radius=.645;
-  for(let r=0;r<3;r++)for(let k=0;k<13;k++){
-    const a=(k+r/2)/13*Math.PI*2;
-    stamp('box',x+Math.cos(a)*radius,.15+.157*r,z+Math.sin(a)*radius,.20,.153,.293,pick(STONE,r*13+k),0,-a);
-  }
-  for(let k=0;k<13;k++){
-    const a=k/13*Math.PI*2;
-    stamp('box',x+Math.cos(a)*radius,.574,z+Math.sin(a)*radius,.27,.13,.317,pick(STONE,k,3),0,-a);
-  }
-  for(const xx of [-.73,.73])stamp('box',x+xx,1.06,z,.107,1.59,.112,FRAME);
-  stamp('prism',x,1.31,z,.115,1.61,.115,WOOD,0,0,Math.PI/2);
-  stamp('box',x,.96,z,.027,.71,.024,'#95815e');
-  stamp('prism',x,.56,z,.225,.19,.225,WOOD);
-  roof(stamp,x,z,1.59,.79,1.63,.32);
-}
+function well(stamp,x,z){stamp.marketProp('Poco',x,z);}
 export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
   {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
