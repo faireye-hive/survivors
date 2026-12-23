@@ -1,0 +1,7 @@
+#combat-dock{position:absolute;z-index:4;left:50%;bottom:clamp(78px,13vh,110px);transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+#combat-dock[hidden],#combat-dock button[hidden]{display:none}
+#combat-dock button{touch-action:manipulation;pointer-events:auto;min-height:44px;display:inline-flex;align-items:center;gap:6px;border:1px solid #aa8b61;border-radius:8px;color:#f9eacb;background:#243b34ed;box-shadow:0 2px 5px #0008;padding:5px 9px;font:600 12px/1.15 system-ui}
+#combat-dock button:disabled{color:#c5c8bb;background:#39423dee}
+#combat-dock button:focus-visible{outline:2px solid #ffe3ab;outline-offset:2px}
+#combat-dock kbd{padding:2px 4px;border:1px solid #a69070;border-radius:4px;font:600 11px monospace}
+@media(max-width:600px){#combat-dock{bottom:78px;max-width:calc(100% - 16px)}#combat-dock button{font-size:11px}}

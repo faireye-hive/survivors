@@ -1,3 +1,4 @@
+import {makeRainArchive} from './RainArchive.js';
 import * as T from 'three';
 import {compileModel,group,part} from '../Models.js';
 import {DAO_COLUMNS,DAO_PANELS,DAO_STATUES,DAO_WALLS} from '../../../world/DaoRuins.js';
@@ -153,6 +154,7 @@ export function createDaoRuins(){
     mark.rotation.z=a-Math.PI/2;
   }
   for(const statue of DAO_STATUES)addDaoStatue(group(root,[statue.x,0,statue.z]),statue.kind);
+  const archive=makeRainArchive();root.add(archive);root.userData.rain=archive.userData.sync;
   compileModel(stonework);
   return root;
 }

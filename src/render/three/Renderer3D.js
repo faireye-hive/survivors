@@ -1,4 +1,6 @@
 import {FieldResidents} from './assets/fauna/FieldResidents.js';
+import {ROOST} from '../../world/SunsetFlight.js';
+import {frontierPortal,SANCTUARY_PORTAL} from '../../world/FrontierPortal.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -19,6 +21,7 @@ import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
+import {createPotteryDistrict} from './assets/olaria/PotteryDistrict.js';
 import {createVillageScenery,createNorthDistrict} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
@@ -26,7 +29,7 @@ import {createVillageRocks} from './VillageRocks.js';
 import {VOLCANO_NAME,surfaceElevation,volcanicDistance,onVolcanicTrail} from '../../world/Volcano.js';
 import {createVolcanoScenery} from './VolcanoScenery.js';
 import {villageElevation} from '../../world/VillageElevation.js';
-import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
+import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
@@ -149,7 +152,7 @@ export class Renderer3D{
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
     const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
     setting.room.userData.updateFamily?.(time,reduced,game.interior.guardTime||0);
-    if(setting.cinder)setting.room.userData.update?.(time,reduced);
+    if(setting.cinder)setting.room.userData.update?.(time,reduced,game.town?.wallet?.quests?.cinderBell,game.interior.bellBoatAt);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
       if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
@@ -272,7 +275,7 @@ export class Renderer3D{
       }
       if(this.valleySurface){
         this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,this.valleySky.daylight);
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,game.town?.wallet?.rainArchive,this.valleySky.daylight);
       }
       if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
@@ -301,6 +304,7 @@ export class Renderer3D{
       // small static buffers. Frustum culling handles individual block groups.
       if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
         this.northDistrict=createNorthDistrict();
+        this.northDistrict.add(createPotteryDistrict());
         this.storyCloth=createStoryCloth();this.northDistrict.add(this.storyCloth);
         this.scene.add(this.northDistrict);
         this.communityKitchen=createKitchenScenery();this.northDistrict.add(this.communityKitchen.group);
@@ -406,9 +410,13 @@ export class Renderer3D{
     const region=game.campaign.region;
     if(this.gateRegion!==region){
       if(this.gate)this.release(this.gate);this.gate=null;this.gateRegion=region;
-      if(REGIONS[region+1]){this.gate=createGate(this.label.bind(this),REGIONS[region+1]);this.gate.position.set(region*36+9,0,0);this.scene.add(this.gate);}
+      if(REGIONS[region+1]){
+        const p=frontierPortal(game),sanctuary=p===SANCTUARY_PORTAL;
+        this.gate=createGate(this.label.bind(this),REGIONS[region+1],sanctuary);
+        this.gate.position.set(p.x/UNIT,sanctuary?ground(p.x/UNIT,p.y/UNIT):0,p.y/UNIT);
+        this.gate.rotation.y=p.yaw;this.scene.add(this.gate);
+      }
     }
-    if(this.gate&&region===0&&game.villageActive){this.gate.position.x=villageGateX(game)/UNIT;this.gate.position.y=ground(this.gate.position.x,0);}
     if(this.gate){this.gate.userData.ring.rotation.z=Math.sin(t)*.04;this.gate.userData.portal.scale.x=.61+Math.sin(t*3)*.025;}
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});
@@ -430,8 +438,14 @@ export class Renderer3D{
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
     this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
     this.hero.visible=!first;
+    if(!this.eagleRequested&&game.villageActive&&Math.hypot(px-ROOST.x,pz-ROOST.z)<28){
+      this.eagleRequested=true;import('./assets/flight/EagleArt.js').then(({createEagleRoost})=>{
+        if(this.eagleClosed)return;this.flightRoost=createEagleRoost();this.scene.add(this.flightRoost.root);
+      }).catch(()=>{this.eagleLoadFailed=true;});
+    }
+    this.flightRoost?.update(game,this,first);
     this.gpu.render(this.scene,this.camera);
-    if(first)this.renderCompass(game,p,t);
+    if(first&&!game.eagleFlight)this.renderCompass(game,p,t);
     this.renderOverlay(game);
   }
   renderOverlay(game){
@@ -460,6 +474,7 @@ export class Renderer3D{
     }
   }
   destroy(){
+    this.eagleClosed=true;this.flightRoost?.dispose();
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);

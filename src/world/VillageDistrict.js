@@ -1,3 +1,4 @@
+import {potteryReserved} from './PotteryQuarter.js';
 // The west district shares its footprint between scenery, movement and map.
 // Coordinates are metres; the gameplay façade bounds are converted below.
 export const WEST_DISTRICT_EDGE=-585; // world units
@@ -15,6 +16,7 @@ export const WEST_STREETS=Object.freeze([
   {width:.58,points:[[-18.58,.50],[-18.32,1.62],[-18.30,2.47]]}
 ]);
 export function districtReserved(x,z,pad=0){
+  if(potteryReserved(x,z,pad))return true;
   if(x< -22-pad||x> -11+pad||z< -7.8-pad||z>6+pad)return false;
   return WEST_HOMES.some(h=>Math.abs(x-h.x)<h.w/2+.26+pad&&Math.abs(z-h.z)<h.d/2+.33+pad)
     ||Math.hypot(x-WEST_FOUNTAIN.x,z-WEST_FOUNTAIN.z)<WEST_FOUNTAIN.r+.13+pad;

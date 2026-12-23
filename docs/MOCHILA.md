@@ -5,7 +5,7 @@ A simulação para enquanto o caderno está aberto. **Esc**, **B** ou **×** fec
 A tecla **I** continua livre para a câmera em primeira pessoa.
 
 * **Mochila:** mostra os suprimentos e moedas da carteira da feira (não confundir com o ouro da campanha). A faca e o casaco são um kit pessoal e não podem ser vendidos. Para usar equipamento melhor, visite a feira de Lia quando os artesãos tiverem fornecido espadas, arcos, armaduras ou roupas.
-* **Equipar/Retirar:** há um espaço para arma e um para proteção. Equipar outra peça substitui a anterior sem descartá-la. A arma aumenta o poder das habilidades automáticas já aprendidas; não muda a classe nem o modelo 3D. A defesa reduz o dano de golpes. Uma peça em uso fica reservada: é possível vender exemplares extras, mas é preciso retirar a última antes de vendê-la.
+* **Equipar/Retirar:** há um espaço para arma e um para proteção. Equipar outra peça substitui a anterior sem descartá-la. A arma aumenta o poder das ataques e técnicas da classe; não muda a classe nem o modelo 3D. A defesa reduz o dano de golpes. Uma peça em uso fica reservada: é possível vender exemplares extras, mas é preciso retirar a última antes de vendê-la.
 * **Status:** vida, poder, armadura, velocidade, nível e XP da expedição, além das habilidades de combate ativas. O equipamento é salvo no navegador junto com a carteira da feira; o nível da expedição não é uma contagem permanente.
 * **Técnicas:** quando a progressão de aventura está instalada, exibe o nível permanente, XP e pontos para aprimorar as técnicas.
 

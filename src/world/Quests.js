@@ -1,3 +1,4 @@
+import {cleanBell} from './CinderBell.js';
 import {cleanStory} from './MainStory.js';
 
 // Progress, payout and wallet balance live in the same local save record.
@@ -31,6 +32,9 @@ export function normalizeQuestLog(raw){
     if(!s||!Number.isInteger(s.mask)||s.mask<0||s.mask>all(q))continue;
     log[q.id]={mask:s.mask,claimed:s.claimed===true&&s.mask===all(q)};
   }
+  const bell=raw?.cinderBell;
+  if(bell?.version>1)log.cinderBell=bell;
+  else {const s=cleanBell(bell);if(s)log.cinderBell=s;}
   const story=cleanStory(raw?.mainStory);if(story)log.mainStory=story;
   return log;
 }

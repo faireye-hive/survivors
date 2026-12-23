@@ -1,3 +1,4 @@
+import {isAdventure} from '../data/territories.js';
 import { distanceSquared } from '../core/math.js';
 import { STAT_UPGRADES } from '../data/upgrades.js';
 import { WEAPONS } from '../data/weapons.js';
@@ -81,7 +82,17 @@ export function updateProgression(g,dt){
     rescaleCommonEnemies(g,p.level);
     // Milestone enemies await while the player chooses an upgrade.
     spawnLevelMilestone(g,p.level);
-    g.paused=true;g.pauseReason='level';g.audio.play('level');
+    g.audio.play('level');
+    if(isAdventure(g)){
+      // Adventure points come from existing lifetime events, never from these
+      // temporary combat levels. No re-award on reload or after changing class.
+      const weapon=g.weapons[0];
+      if(weapon&&p.level%2===0)weapon.level=Math.min(WEAPONS[weapon.id].maxLevel,weapon.level+1);
+      g.interactionMessage='Expedição · nível '+p.level+(weapon&&p.level%2===0?' · '+WEAPONS[weapon.id].name+' Nv. '+weapon.level:'');
+      g.interactionMessageTime=3;
+      return;
+    }
+    g.paused=true;g.pauseReason='level';
     g.ui.showLevel(p.level,createChoices(g));
   }
 }
