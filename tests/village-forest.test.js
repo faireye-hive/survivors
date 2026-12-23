@@ -14,7 +14,9 @@ test('four distinct grounded tree models with finite color/normal data and light
     const pos=geometry.attributes.position;
     const tris=(geometry.index?.count??pos.count)/3;
     const coarse=forest.batches[i].far.mesh.geometry;
-    assert.ok((coarse.index?.count??coarse.attributes.position.count)/3<tris*.45);
+    const farTris=(coarse.index?.count??coarse.attributes.position.count)/3;
+    assert.ok(farTris<=100&&farTris<tris*.18);
+    assert.ok(Math.abs(geometry.boundingBox.max.y-coarse.boundingBox.max.y)<.28);
     assert.ok(tris>160&&tris<=925);
     assert.ok(geometry.boundingBox.min.y>=-.10&&geometry.boundingBox.min.y<.08);
     assert.ok(geometry.boundingBox.max.y>=2.5&&geometry.boundingBox.max.y<=5.6);
@@ -43,10 +45,16 @@ test('forest choices are deterministic and keep village doors and paths free of 
       mesh.getMatrixAt(j,m);at.setFromMatrixPosition(m);
       assert.ok(Math.abs(at.y-surfaceElevation(at.x,at.z))<.001);
       assert.ok(villagePathCoverage(at.x,at.z)<.16);
+      assert.equal(Math.hypot(at.x-terrain.forest.x,at.z-terrain.forest.z)<=20,type==='near');
     }
   }
   assert.equal(s.size,4);
-  assert.ok(near>30&&near<560&&far>0);
+  // Same 154 rooted trees as the pre-Blender scene at seed 173, with
+  // the detailed canopy closer to the camera and a capped triangle budget.
+  assert.equal(near+far,154);assert.ok(near>0&&far>0);
+  const tris=terrain.forest.batches.flatMap(b=>[b.near.mesh,b.far.mesh])
+    .reduce((n,m)=>n+m.count*(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);
+  assert.ok(tris<=33050); // previous forest: 33,050 triangles at this pose
   assert.ok(VILLAGE_TREES.every(p=>villagePathCoverage(p.x,p.z)<.15));
   const one=Array.from({length:20},(_,i)=>treeAtTile(i,-12,i*1.92,-23.04,true));
   assert.deepEqual(one,Array.from({length:20},(_,i)=>treeAtTile(i,-12,i*1.92,-23.04,true)));
