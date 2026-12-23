@@ -1,3 +1,4 @@
+import {cleanKitchen,kitchenDiners} from './CommunityKitchen.js';
 import {normalizeQuestLog} from './Quests.js';
 import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
 
@@ -26,6 +27,7 @@ const links=[
 ];
 const by=Object.fromEntries(Object.keys(TOWN_ANCHORS).map(id=>[id,[]]));
 for(const [a,b] of links){by[a].push(b);by[b].push(a);}
+const lunchSeats=new Map([['ana',0],['bento',1],['davi',2]]);
 export function townRoute(from,to){
   if(!by[from]||!by[to])return [];
   const queue=[from],back=new Map([[from,null]]);
@@ -41,13 +43,14 @@ export function loadTownWallet(storage){
     const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
     if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
       return {coins:raw.coins,quests:normalizeQuestLog(raw.quests),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
-        [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0]))};
+        [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0])),
+        ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{})};
     }
   }catch{}
   return {coins:32,stock:{water:1,meals:1},quests:{}};
 }
 export function saveTownWallet(wallet,storage){
-  try{(storage??globalThis.localStorage)?.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));}catch{}
+  try{const target=storage??globalThis.localStorage;if(!target)return false;target.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));return true;}catch{return false;}
 }
 export function createTownLife(){
   const economy=createTownEconomy();stepTownEconomy(economy,3.75);
@@ -61,7 +64,9 @@ export function updateTownLife(life,dt){
   const economy=life.economy,ticked=stepTownEconomy(economy,dt)>0;
   for(const r of life.people){
     if(ticked||r.target===null){
-      const a=townActivity(economy,r.id);
+      const base=townActivity(economy,r.id);
+      const a=lunchSeats.has(r.id)&&kitchenDiners(life.wallet.kitchen,economy.tick)
+        ?{location:'kitchen',label:'Almoça na mesa comunitária'}:base;
       if(a.location!==r.target&&TOWN_ANCHORS[a.location]){
         // Finish reaching the next junction before changing course. No
         // teleporting back to the last node if a need interrupts walking.
@@ -76,7 +81,9 @@ export function updateTownLife(life,dt){
       r.moving=false;r.visible=!r.sleep;
       // Each resident stops at a slightly different point by doors and stalls.
       const [x,z]=TOWN_ANCHORS[r.node],a=Math.min(1,dt*4);
-      r.x+=(x+((r.index%5)-2)*.17-r.x)*a;r.z+=(z+.1+.12*(r.index%3)-r.z)*a;
+      const dining=r.node==='kitchen'&&r.label==='Almoça na mesa comunitária';
+      r.x+=(x+(dining?.93+lunchSeats.get(r.id)*.54:((r.index%5)-2)*.17)-r.x)*a;
+      r.z+=(z+(dining?.30:.1+.12*(r.index%3))-r.z)*a;
       continue;
     }
     const [x,z]=TOWN_ANCHORS[next];

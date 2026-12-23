@@ -9,7 +9,10 @@ export const QUESTS=Object.freeze([
       ['dao:dao','Leia “O Dao da pedra” nas mesmas ruínas.']]},
   {id:'orcs',title:'Além da paliçada',source:'Conselho · Santuário',coins:24,
     goals:[['site:orcs','Examine o Posto dos Orcs no caminho a leste.'],
-      ['orc:commons','Alcance a praça da Vila dos Orcs, além do portão. Não é preciso derrotar ninguém.']]}
+      ['orc:commons','Alcance a praça da Vila dos Orcs, além do portão. Não é preciso derrotar ninguém.']]},
+  {id:'sopa',title:'A primeira mesa do Santuário',source:'João · Cozinha do Bairro Norte',coins:8,
+    goals:[['sopa:panela','Prepare a sopa de boas-vindas na cozinha do Bairro Norte, aberta à noite.'],
+      ['sopa:mesa','Sirva a primeira panela para inaugurar a mesa.']]}
 ].map(q=>Object.freeze({...q,goals:Object.freeze(q.goals.map(Object.freeze))})));
 const byId=new Map(QUESTS.map(q=>[q.id,q]));
 const all=q=>(1<<q.goals.length)-1;

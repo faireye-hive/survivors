@@ -29,6 +29,8 @@ import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
 import {createSurfaceHatches} from './assets/SewerScenery.js';
 import {buildInteriorScene} from './InteriorScenes.js';
+import {createKitchenScenery} from './KitchenScenery.js';
+import {kitchenTier} from '../../world/CommunityKitchen.js';
 import {buildPickup} from './Opponents.js';
 
 const flat=()=>0;
@@ -259,7 +261,9 @@ export class Renderer3D{
       if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
         this.northDistrict=createNorthDistrict();
         this.scene.add(this.northDistrict);
+        this.communityKitchen=createKitchenScenery();this.northDistrict.add(this.communityKitchen.group);
       }
+      if(this.communityKitchen)this.communityKitchen.update(kitchenTier(game.town?.wallet?.kitchen));
       if(this.northDistrict)this.northDistrict.visible=Math.abs(px)<44&&pz> -48&&pz<18;
       const visible=Math.abs(px)<40&&Math.abs(pz)<38;
       this.farmlandScenery.visible=this.villageTerrain.visible=this.villageGardens.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
@@ -422,7 +426,7 @@ export class Renderer3D{
     }
     if(this.northDistrict)this.release(this.northDistrict);
     if(this.orcVillage)this.release(this.orcVillage);
-    this.townActors?.dispose();
+    this.communityKitchen?.dispose();this.townActors?.dispose();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);

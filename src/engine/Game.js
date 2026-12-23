@@ -1,3 +1,4 @@
+import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {createOrcLife,stepOrcLife} from '../world/OrcLife.js';
 import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../world/TownLife.js';
 import {noteQuestEvent} from '../world/Quests.js';
@@ -442,7 +443,7 @@ export class Game {
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
-    const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius),p.radius),p.radius):next;
+    const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
     const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
     p.x=pos.x;p.y=pos.y;
     if(this.villageActive){
@@ -587,6 +588,7 @@ export class Game {
       if(!this.explorationTrap&&dist<=TRAP.range)
         options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
     }
+    if(this.villageActive&&nearKitchen(p))options.push({kind:'community-kitchen',...KITCHEN,dist:Math.hypot(p.x-KITCHEN.x,p.y-KITCHEN.y),label:'E · Cozinha do João'});
     for(const door of Object.values(DOORS)){
       if(door.id===SEWER_ID&&!this.villageActive)continue;
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
@@ -652,9 +654,14 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);
       if(!r||this.interior)return false;
+      if(r.id==='joao'){
+        if(nearKitchen(this.player))return this.ui.openKitchen?.()??false;
+        this.explorationNotice('João: “Deixei a panela do lado de fora da cozinha, no Bairro Norte. Pode servir mesmo à noite!”');return true;
+      }
       if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
       this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
     }
