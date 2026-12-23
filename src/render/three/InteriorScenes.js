@@ -1,3 +1,5 @@
+import {AERIE_ID} from '../../world/DragonAerie.js';
+import {inhabitDragonVault} from './assets/aerie/Vault.js';
 import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
 import {createCinderWorld} from './assets/CinderWorld.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
@@ -72,6 +74,12 @@ export function buildInteriorScene(id){
     const scene=new T.Scene();scene.name=EXPLORATION_ROOMS[id].name;
     scene.background=new T.Color('#141b1c');scene.fog=new T.Fog('#141b1c',10,32);
     const room=createExplorationRoom(id),cutaway=[];
+    if(id===AERIE_ID){
+      inhabitDragonVault(room);
+      scene.background=new T.Color('#546773');scene.fog.color.set('#53565e');
+      const shaft=new T.DirectionalLight('#d7edff',1.55);shaft.position.set(1,13,-6);scene.add(shaft);
+      const embers=new T.PointLight('#ffac69',44,21,1.6);embers.position.set(-.1,4.1,-6.8);scene.add(embers);
+    }
     room.traverse(n=>{if(n.userData.explorationRoof)cutaway.push(n);});
     const sky=new T.HemisphereLight('#d9ddd1','#67606e',1.16);
     const light=new T.DirectionalLight(id==='eco'?'#badfff':'#ffdfb2',1.52);

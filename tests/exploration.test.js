@@ -1,7 +1,8 @@
+import {loadDragonArt} from '../src/render/three/assets/aerie/Delivery.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EXPLORATION_SITES,TRAP,loadDiscoveries,recordDiscovery,explorationNear,explorationBlocked,moveAtExplorationWall,tunnelExitSite} from '../src/world/Exploration.js';
-import {EXPLORATION_ROOMS,explorationExitNear,explorationRoomSpawn,moveInExplorationRoom} from '../src/world/ExplorationRooms.js';
+import {EXPLORATION_ROOMS,explorationExitNear,explorationRoomSpawn,explorationRoomWalkable,moveInExplorationRoom} from '../src/world/ExplorationRooms.js';
 import {VALLEY_PATHS} from '../src/render/three/ValleyPaths.js';
 import {createExplorationLandmarks} from '../src/render/three/assets/ExplorationLandmarks.js';
 import {createExplorationRoom} from '../src/render/three/assets/ExplorationRooms.js';
@@ -12,7 +13,7 @@ import {moveOnVolcano} from '../src/world/Volcano.js';
 const g={villageActive:true};
 const world=([x,z])=>({x:x*50,y:z*50});
 test('os ramais alcançam o local sem afetar estradas, portões ou rios',()=>{
-  assert.equal(EXPLORATION_SITES.length,9);
+  assert.equal(EXPLORATION_SITES.length,10);
   for(const {id,points} of VALLEY_PATHS){
     let p=world(points[0]);
     for(const pt of points.slice(1)){
@@ -46,10 +47,12 @@ test('salva descobertas sem duplicar e o atalho tem duas saídas diferentes',()=
         if(Math.hypot(result.x-q.x*50,result.y-q.z*50)<.01)stack.push(q);
       }
     }
-    assert.equal(seen.size,room.tiles.length,id);
+    const reachable=room.tiles.filter(t=>explorationRoomWalkable(id,t.x*50,t.z*50,16));
+    assert.equal(seen.size,reachable.length,id);
   }
 });
-test('a zona do selo é pequena e as malhas das descobertas são finitas',()=>{
+test('a zona do selo é pequena e as malhas das descobertas são finitas',async()=>{
+  await loadDragonArt();
   assert.ok(TRAP.r<TRAP.range);
   const scenes=[createExplorationLandmarks(),...Object.keys(EXPLORATION_ROOMS).map(createExplorationRoom)];
   for(const scene of scenes){

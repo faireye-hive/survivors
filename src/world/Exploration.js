@@ -1,3 +1,4 @@
+import {AERIE_ID,AERIE_NAME,AERIE_ROUTE} from './DragonAerie.js';
 import {DAO_RUINS,daoBlocked,daoReserve} from './DaoRuins.js';
 // Small, authored discoveries in the open Vale. All trails and models use
 // metres; prompts and save-facing actor movements use 50 world units per metre.
@@ -9,6 +10,7 @@ const site=(id,kind,name,room,note,points,face='entry')=>{
     x:mx*U,y:mz*U,range:104,points:freeze(points)});
 };
 export const EXPLORATION_SITES=Object.freeze([
+  site(AERIE_ID,'dragon-aerie',AERIE_NAME,AERIE_ID,'Siga as cascas azuladas. Observe pela lateral; não atravesse o círculo de pedras do ninho.',AERIE_ROUTE),
   site('toca','den','Toca dos Musgos',null,'Pegadas pequenas somem entre as raízes. A toca está ocupada, mas os bichos não são hostis.',
     [[-11.55,26.45],[-13.55,29.40],[-14.60,32.55],[-15.2,36.2]]),
   site('eco','cave','Gruta do Eco','eco','Gotas de água ecoam no fundo. As pedras azuis parecem guardar um brilho próprio.',
@@ -46,9 +48,17 @@ export function recordDiscovery(found,id,storage){
 }
 export const explorationNear=(p,s)=>Math.hypot(p.x-s.x,p.y-s.y)<=s.range;
 export function reserveExploration(x,z,pad=0){
+  const dragon=EXPLORATION_BY_ID[AERIE_ID];
+  const dx=x-dragon.mx,dz=z-dragon.mz;
+  if(Math.abs(dx)<14+pad&&Math.abs(dz)<14+pad){
+    const c=Math.cos(dragon.yaw),n=Math.sin(dragon.yaw),d=dx*n+dz*c+.8;
+    if(Math.abs(dx*c-dz*n)<7.3+pad&&d> -11.8-pad&&d<1.5+pad)return true;
+  }
   return daoReserve(x,z,pad)||EXPLORATION_SITES.some(s=>s.id!==DAO_RUINS.id&&Math.abs(x-s.mx)<4.5+pad&&Math.abs(z-s.mz)<4.5+pad);
 }
 export function explorationExteriorName(p,found){
+  const gate=EXPLORATION_BY_ID[AERIE_ID];
+  if(Math.hypot(p.x-gate.x,p.y-gate.y)<570&&!found?.has(AERIE_ID))return 'Trilha das Três Brasas';
   return EXPLORATION_SITES.find(s=>found?.has(s.id)&&Math.hypot(p.x-s.x,p.y-s.y)<315)?.name;
 }
 // Models face local +Z. A solid rear footprint prevents walking through their
@@ -57,8 +67,14 @@ export function explorationBlocked(x,y,radius=0){
   return daoBlocked(x/U,y/U,radius/U)||EXPLORATION_SITES.some(s=>{
     if(s.id===DAO_RUINS.id)return false;
     const dx=(x-s.x)/U,dz=(y-s.y)/U,r=radius/U;
-    if(Math.abs(dx)>6||Math.abs(dz)>6)return false;
+    const reach=s.id===AERIE_ID?13:6;
+    if(Math.abs(dx)>reach||Math.abs(dz)>reach)return false;
     const c=Math.cos(s.yaw),n=Math.sin(s.yaw),l=dx*c-dz*n,d=dx*n+dz*c+.8;
+    if(s.kind==='dragon-aerie')return (
+      (l/(6.1+r))**2+((d+6.4)/(4.0+r))**2<1 ||
+      Math.abs(l)<2.16+r&&d> -3.19-r&&d< -2.76+r ||
+      Math.abs(l)>1.96-r&&Math.abs(l)<5.43+r&&d> -3.08-r&&d<.30+r
+    );
     if(s.kind==='elf'||s.kind==='orc')return Math.abs(l)<1.8+r&&d< -1.17+r&&d> -2.7-r;
     if(s.kind==='lookout')return Math.abs(l)<1.28+r&&d< -1.12+r&&d> -2.77-r;
     if(s.kind==='tunnel')return Math.abs(l)<.75+r&&d< -.06+r&&d> -1.54-r;
