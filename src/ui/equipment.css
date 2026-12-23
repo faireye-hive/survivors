@@ -1,0 +1,60 @@
+/* Caderno de campo: embossed pine cover, copper hardware and warm paper. */
+.field-kit {
+  --ink:#25392f;--muted:#526350;--metal:#bc925c;--line:#c4b691;
+  width:min(740px,calc(100vw - 24px));max-width:100%;max-height:min(84dvh,750px);
+  padding:0;margin:auto;overflow:hidden;border:1px solid #b99a6b;border-radius:15px;
+  color:var(--ink);background:#f1ead8;box-shadow:0 20px 100px #07100dd1;
+  font-family:system-ui,sans-serif;text-align:left;color-scheme:light;
+}
+.field-kit[open]{display:flex;flex-direction:column}
+.field-kit::backdrop{background:rgb(9 21 16/.72)}
+.field-kit *{box-sizing:border-box}
+.field-kit button{font:inherit;cursor:pointer}
+.field-kit :is(h2,h3,h4,p,dl,dd,ul){margin:0}
+.field-kit button:focus-visible{outline:3px solid #b36a24;outline-offset:2px}
+.kit-head{position:relative;display:flex;flex:none;align-items:center;gap:14px;padding:21px 24px;
+  background:repeating-linear-gradient(118deg,transparent 0 29px,#8dae8220 30px,transparent 31px 40px),linear-gradient(118deg,#1a3229,#2f4b39 76%,#203d30);
+  color:#f2e8ca;border-bottom:3px double #b99a6b}
+.field-kit .kit-head h2{font:600 clamp(23px,4vw,34px)/1.13 Georgia,serif;color:#fff1d1;letter-spacing:-.025em;margin-top:3px}
+.field-kit svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kit-seal{display:grid;place-items:center;border:1px solid #b29d69;width:51px;height:51px;flex:none;border-radius:50%;color:#e8c992;background:#203c31;box-shadow:inset 0 0 0 3px #263d31,inset 0 0 0 4px #857c52}
+.kit-seal svg{width:39px;height:39px;fill:#d2b4782e}
+.field-kit .kit-kicker{display:block;color:#5e6b54;font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.16em}
+.kit-head .kit-kicker{color:#e2c694}
+.field-kit .kit-close{width:44px;height:44px;margin-left:auto;padding:0;border-radius:50%;border:1px solid #a69063;background:#20372c;color:#f4e6c5;font-size:26px}
+.kit-nav{display:flex;flex:none;gap:5px;padding:0 22px;background:#e1d8bd;border-bottom:1px solid var(--line)}
+.field-kit .kit-tab{border:0;border-bottom:3px solid transparent;padding:11px 16px 9px;background:none;color:#596353;font-size:14px;font-weight:650;min-height:45px}
+.field-kit .kit-tab[aria-current]{color:#193d2a;border-bottom-color:#49674c;background:#ffffff28}
+.field-kit [hidden]{display:none!important}
+.kit-content{padding:23px 25px 19px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#9b9774 #e6dfc9;min-height:0;background:linear-gradient(112deg,#f9f2e0,#eee5ce)}
+.kit-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(150px,1fr);gap:22px}
+.kit-aside{border-left:1px solid var(--line);padding-left:20px}
+.field-kit .kit-title{margin:0 0 10px}
+.field-kit h3{font:600 23px/1.25 Georgia,serif;color:var(--ink)}
+.field-kit h4{font:600 17px/1.2 Georgia,serif;color:var(--ink)}
+.kit-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.kit-slot{display:flex;align-items:center;gap:8px;min-height:62px;padding:7px 8px;border:1px dashed #a2a58a;border-radius:6px;background:#e1e2cc}
+.kit-slot svg{width:26px;flex:none;color:#526c51}.kit-slot strong,.kit-slot small{display:block}
+.kit-slot small{color:#4d604b;font-size:11px}.kit-slot strong{font-size:12px;line-height:1.25}
+.kit-gear,.kit-skill-list{display:grid;gap:7px}
+.kit-item,.kit-skill{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #c7baa0;background:#f9f4e7;border-radius:7px}
+.kit-item[data-active=true]{border-color:#788c68;background:#edf0dd}
+.kit-illustration{color:#856136;width:45px;height:48px;display:grid;place-items:center;flex:none;border:1px solid #c6b688;border-radius:4px;background:linear-gradient(125deg,#f7edd0,#ddd0b1)}
+.kit-illustration svg{width:37px;height:37px;stroke-width:1.8;fill:#ae87512b}
+.kit-item-data,.kit-skill>div{flex:1;min-width:0}
+.field-kit .kit-item-data .kit-kicker,.kit-skill .kit-kicker{font-size:9px;letter-spacing:.1em}
+.field-kit .kit-item p,.kit-skill p,.kit-hint{font-size:12px;color:var(--muted);line-height:1.55}
+.field-kit .kit-action{padding:8px 10px;min-height:44px;border-radius:5px;font-size:12px;font-weight:650;border:1px solid #526e50;background:#284534;color:#fff0cb}
+.field-kit .kit-action:hover,.field-kit .kit-close:hover{background:#385942}
+.field-kit .kit-action:disabled{color:#606759;background:#e4e3d4;border-color:#b8bca8;cursor:default}
+.kit-item[data-active=true] .kit-action{background:#e0e7d2;color:#344736}
+.field-kit .kit-hint{margin:10px 0}.kit-stock{list-style:none;padding:0}
+.field-kit .kit-stock li,.kit-coins{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;min-height:39px;font-size:13px}
+.kit-stock svg{color:#6a765b;width:22px;height:22px}.kit-stock b,.kit-coins b{margin-left:auto;font-variant-numeric:tabular-nums}
+.kit-coins{color:#695423;border-bottom:0}.kit-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.field-kit .kit-stats{margin-bottom:15px}.kit-stat{background:#e7e4ce;padding:11px;border-left:2px solid #7e8c65}.kit-stat dt{font-size:12px;color:var(--muted)}
+.kit-stat dd{font:bold 20px/1.35 Georgia,serif;font-variant-numeric:tabular-nums}
+.field-kit .kit-feedback{flex:none;padding:7px 24px;min-height:30px;font-size:12px;background:#dcd9c3;color:#354b39;border-top:1px solid var(--line)}
+@media(max-width:570px){.field-kit{width:calc(100vw - 16px);max-height:calc(100dvh - 22px);border-radius:10px}.kit-head{padding:12px 14px;gap:10px}.kit-seal{width:41px;height:41px}.kit-seal svg{width:33px;height:33px}.kit-nav{padding:0 8px}.kit-content{padding:15px}.kit-grid{grid-template-columns:minmax(0,1fr);gap:12px}.kit-aside{padding:12px 0 0;border-left:0;border-top:1px solid var(--line)}.kit-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kit-slots{margin-bottom:14px}.kit-stock li{padding:6px 0}.field-kit .kit-feedback{padding:7px 14px}.kit-illustration{width:39px}.field-kit h4{font-size:16px}}
+@media(max-width:480px) and (orientation:portrait){#hud.survivor-hud .hud-rail{gap:3px}#hud.survivor-hud[data-village] .hud-rail .hud-nav-button{width:44px}}
+@media(max-height:480px){.field-kit{max-height:calc(100dvh - 10px)}.kit-head{padding:6px 14px}.kit-nav .kit-tab{min-height:36px;padding:6px 15px}.kit-seal{width:35px;height:35px}.kit-head .kit-kicker{font-size:8px}.kit-head .kit-close{height:36px;width:36px}}

@@ -27,6 +27,7 @@ import {getFarm,farmAction} from '../storage/Farm.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
+import {applyEquipment} from '../data/equipment.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
@@ -69,6 +70,7 @@ export class Game {
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
       experienceGain:bonuses.experience,
       xp:0,nextXp:xpForLevel(1),level:1,classId:hero.id,facing:0,inv:0,attackPose:0};
+    applyEquipment(this.player,null,this.town.wallet.equipment);
     this.frameDt=0;this.elapsed=0;this.kills=0;this.spawnTimer=.7;this.lastPickupSound=-10;
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
@@ -746,7 +748,7 @@ export class Game {
     }
   }
   destroy(){
-    cancelAnimationFrame(this.raf);this.input.destroy();this.ui.heroPreview?.destroy();this.renderer.destroy();
+    cancelAnimationFrame(this.raf);this.input.destroy();this.ui.disposeFieldKit?.();this.ui.heroPreview?.destroy();this.renderer.destroy();
     window.removeEventListener('resize',this.resize);
     document.removeEventListener('visibilitychange',this.visibility);
   }

@@ -598,7 +598,7 @@ kbd {
 }
 #hud[data-village=true] .village-hud-strip strong { color:#fff0bc;font-size:.82rem; }
 #hud[data-village=true] .village-hud-strip b { color:#e5e8aa }
-#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail button:not(#hud-map-button,#hud-records-button),
+#hud[data-village=true] .hud-auto-skills,#hud[data-village=true] .hud-rail button:not(#hud-map-button,#hud-records-button,#field-kit-button),
 #hud[data-village=true] .hud-bottom,#hud[data-village=true] .hud-timer,
 #hud[data-village=true] #boss-health { display:none }
 #hud[data-village=true] .hud-profile { opacity:.92 }

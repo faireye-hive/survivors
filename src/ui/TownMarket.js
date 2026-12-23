@@ -1,6 +1,7 @@
 import {TOWN_GOODS,marketOpen,townPrice,townTime,tradeTownGood,townService} from '../world/TownEconomy.js';
 import {findTownResident,saveTownWallet} from '../world/TownLife.js';
-const reasons={closed:'Está fechado agora.',stock:'Não há estoque suficiente.',gold:'Não há moedas suficientes para fechar a troca.',capacity:'Não há espaço no estoque.',already:'Você já teve uma aula hoje.',healthy:'Você já está com a vida cheia.',invalid:'Essa ação não está disponível.'};
+import {availableForSale} from '../data/equipment.js';
+const reasons={equipped:'Retire o equipamento na mochila para vender esta unidade.',closed:'Está fechado agora.',stock:'Não há estoque suficiente.',gold:'Não há moedas suficientes para fechar a troca.',capacity:'Não há espaço no estoque.',already:'Você já teve uma aula hoje.',healthy:'Você já está com a vida cheia.',invalid:'Essa ação não está disponível.'};
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 const button=(text,fn,disabled=false)=>Object.assign(node('button',text),{type:'button',onclick:fn,disabled});
 export function createTownMarket(game){
@@ -25,7 +26,7 @@ export function createTownMarket(game){
       for(const [id,good] of Object.entries(TOWN_GOODS)){
         const p=townPrice(e,id),n=e.market.stock[id],held=w.stock[id]??0,row=node('section');
         row.className='town-market-row';
-        const label=node('strong',good.label);label.append(node('small',n+' na feira · '+held+' na bolsa'));
+        const label=node('strong',good.label);label.append(node('small',n+' na feira · '+held+' na bolsa'+(availableForSale(w,id)<held?' · 1 em uso':'')));
         const change=side=>{
           if(!findTownResident(life,'lia',game.player))return;
           const r=tradeTownGood(e,w,{side,good:id,quantity:1});
@@ -34,7 +35,7 @@ export function createTownMarket(game){
           notice.textContent=r.ok?(side==='buy'?'Comprou: ':'Vendeu: ')+good.label+'.'+mission:reasons[r.reason];render();
         };
         row.append(label,button('Comprar · '+p.buy,()=>change('buy'),!n||w.coins<p.buy),
-          button('Vender · '+p.sell,()=>change('sell'),!held));list.append(row);
+          button('Vender · '+p.sell,()=>change('sell'),availableForSale(w,id)<1));list.append(row);
       }
       return;
     }

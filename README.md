@@ -4,6 +4,8 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 
 ## Jogar
 
+**B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
+
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — magia guiada.
 - **Andarilho** — adagas rápidas.
