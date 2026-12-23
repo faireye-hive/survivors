@@ -1,3 +1,5 @@
+import {buildArchipelago} from './assets/ArchipelagoScenery.js';
+import {SEA_ID} from '../../world/Archipelago.js';
 import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
 import {createCinderWorld} from './assets/CinderWorld.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
@@ -58,6 +60,7 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===SEA_ID)return buildArchipelago();
   if(id===CINDER_ID){
     const scene=new T.Scene();scene.name=CINDER_NAME;
     scene.background=new T.Color('#231822');scene.fog=new T.Fog('#231822',43,151);

@@ -1,3 +1,5 @@
+import {createFerryMarker} from './assets/ArchipelagoScenery.js';
+import {FERRY,groundAt,ISLES} from '../../world/Archipelago.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -137,7 +139,8 @@ export class Renderer3D{
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
-    const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    if(setting.sea)setting.update(game.interior,reduced);
+    const ground=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
     if(setting.cinder)setting.room.userData.update?.(time,reduced);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
@@ -154,7 +157,10 @@ export class Renderer3D{
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      if(setting.celestial){
+      if(setting.sea){
+        const h=Math.max(13,12/Math.max(.6,this.camera.aspect));this.camera.position.set(x+3.2,h,z+h*.81);
+        this.camera.lookAt(x,0,z-2.5);
+      }else if(setting.celestial){
         // Follow the player and show the next steps, rather than shrinking
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
@@ -216,6 +222,9 @@ export class Renderer3D{
     const localOrcs=game.villageActive&&Math.hypot(px-ORC_VILLAGE.center.x,pz-ORC_VILLAGE.center.z)<46;
     if(localOrcs&&!this.orcVillage){this.orcVillage=createOrcVillageScenery();this.scene.add(this.orcVillage);}
     if(this.orcVillage)this.orcVillage.visible=localOrcs;
+    const nearFerry=game.villageActive&&Math.hypot(px-FERRY.x/50,pz-FERRY.y/50)<45;
+    if(nearFerry&&!this.ferrySign){this.ferrySign=createFerryMarker();this.ferrySign.position.y=ground(FERRY.x/50,FERRY.y/50);this.scene.add(this.ferrySign);}
+    if(this.ferrySign)this.ferrySign.visible=nearFerry;
     const localTown=game.villageActive&&px> -50&&px<38&&pz> -49&&pz<39;
     if((localTown||localOrcs)&&!this.townActors)this.townActors=createTownActors(this.scene);
     if(this.townActors)this.townActors.root.visible=localTown||localOrcs;
@@ -450,6 +459,7 @@ export class Renderer3D{
       this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       this.release(this.valleySurface);
     }
+    if(this.ferrySign){this.ferrySign.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.release(this.ferrySign);}
     if(this.northDistrict)this.release(this.northDistrict);
     if(this.orcVillage)this.release(this.orcVillage);
     this.communityKitchen?.dispose();this.trailCompass?.dispose();this.townActors?.dispose();

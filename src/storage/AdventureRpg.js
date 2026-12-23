@@ -1,3 +1,4 @@
+import {readSeaBook,seaXPDiscoveries} from '../world/Archipelago.js';
 import {adventureStatus} from '../data/adventureSkills.js';
 import {getProfile} from './Profile.js';
 import {readFarmState} from './Campaign.js';
@@ -20,7 +21,7 @@ function book(){
 export function getAdventureStatus(){
   const b=book(),wallet=loadTownWallet();
   return adventureStatus({
-    discoveries:loadDiscoveries().size,
+    discoveries:loadDiscoveries().size+seaXPDiscoveries(readSeaBook()),
     quests:Object.values(wallet.quests).filter(q=>q.claimed).length,
     harvests:readFarmState()?.manualHarvests,
     defeats:getProfile().lifetimeDefeats,
