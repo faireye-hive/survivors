@@ -14,7 +14,9 @@ test('four distinct grounded tree models with finite color/normal data and light
     const pos=geometry.attributes.position;
     const tris=(geometry.index?.count??pos.count)/3;
     const coarse=forest.batches[i].far.mesh.geometry;
-    assert.ok((coarse.index?.count??coarse.attributes.position.count)/3<tris*.45);
+    const farTris=(coarse.index?.count??coarse.attributes.position.count)/3;
+    assert.ok(farTris<=100&&farTris<tris*.18);
+    assert.ok(Math.abs(geometry.boundingBox.max.y-coarse.boundingBox.max.y)<.28);
     assert.ok(tris>160&&tris<=925);
     assert.ok(geometry.boundingBox.min.y>=-.10&&geometry.boundingBox.min.y<.08);
     assert.ok(geometry.boundingBox.max.y>=2.5&&geometry.boundingBox.max.y<=5.6);
@@ -43,13 +45,57 @@ test('forest choices are deterministic and keep village doors and paths free of 
       mesh.getMatrixAt(j,m);at.setFromMatrixPosition(m);
       assert.ok(Math.abs(at.y-surfaceElevation(at.x,at.z))<.001);
       assert.ok(villagePathCoverage(at.x,at.z)<.16);
+      assert.equal(Math.hypot(at.x-terrain.forest.x,at.z-terrain.forest.z)<=20,type==='near');
     }
   }
   assert.equal(s.size,4);
-  assert.ok(near>30&&near<560&&far>0);
+  // Same 154 rooted trees as the pre-Blender scene at seed 173, with
+  // the detailed canopy closer to the camera and a capped triangle budget.
+  assert.equal(near+far,154);assert.ok(near>0&&far>0);
+  const tris=terrain.forest.batches.flatMap(b=>[b.near.mesh,b.far.mesh])
+    .reduce((n,m)=>n+m.count*(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);
+  assert.ok(tris<=33050); // previous forest: 33,050 triangles at this pose
   assert.ok(VILLAGE_TREES.every(p=>villagePathCoverage(p.x,p.z)<.15));
   const one=Array.from({length:20},(_,i)=>treeAtTile(i,-12,i*1.92,-23.04,true));
   assert.deepEqual(one,Array.from({length:20},(_,i)=>treeAtTile(i,-12,i*1.92,-23.04,true)));
   assert.ok(new Set(one.filter(Boolean).map(p=>p.angle)).size>4);
   terrain.destroy();
+});
+
+test('painted crowns keep Blender smooth normals while trunks and firs retain hard facets',()=>{
+  const world=new Terrain(new Scene());
+  try{
+    const smoothCount=geometry=>{
+      const n=geometry.getAttribute('normal');let smooth=0;
+      const a=new Vector3(),b=new Vector3();
+      for(let i=0;i<n.count;i+=3){
+        a.fromBufferAttribute(n,i);b.fromBufferAttribute(n,i+1);
+        assert.ok(a.lengthSq()>.90&&b.lengthSq()>.90,'no invalid baked normal');
+        if(a.distanceToSquared(b)>.005)smooth++;
+      }
+      return smooth;
+    };
+    assert.equal(smoothCount(world.forest.detailed[0].geometry),0);
+    assert.equal(smoothCount(world.forest.detailed[1].geometry),0);
+    for(const {geometry} of world.forest.detailed.slice(2))assert.ok(smoothCount(geometry)>100);
+  }finally{world.destroy();}
+});
+
+test('a single small alpha-tested brush supplies the silhouette; no blended per-tree draw batches',()=>{
+  const world=new Terrain(new Scene());
+  try{
+    const forest=world.forest,{material}=forest,{data,width,height}=material.map.image;
+    assert.equal(material.transparent,false);assert.ok(material.alphaTest>0);
+    assert.equal(width,96);assert.equal(height,96);
+    const alpha=Array.from(data.filter((_,i)=>i%4===3));
+    assert.ok(alpha.includes(0)&&alpha.includes(255));
+    assert.equal(data[(4+4*width)*4+3],255,'wood samples the reserved opaque texel');
+    for(const [i,{near,far}] of forest.batches.entries()){
+      assert.equal(near.mesh.material,material);assert.equal(far.mesh.material,material);
+      const uv=near.mesh.geometry.attributes.uv;
+      assert.equal(uv.count,near.mesh.geometry.attributes.position.count);
+      assert.equal(uv.array.some(n=>n>.20),i>1,'only near broadleaf crowns use textured sprays');
+      assert.equal(far.mesh.geometry.attributes.uv.array.some(n=>n>.20),false);
+    }
+  }finally{world.destroy();}
 });

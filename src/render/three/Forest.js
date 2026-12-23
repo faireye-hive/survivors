@@ -1,21 +1,14 @@
 import {districtReserved} from '../../world/VillageDistrict.js';
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hash2} from '../../core/math.js';
 import {villagePathCoverage} from './VillageScenery.js';
-import {createForestConifers} from './assets/ForestConifers.js';
-import {createForestBroadleaf} from './assets/ForestBroadleaf.js';
+import {createWoodlandAssets,createForestBrush} from './assets/forest/BlenderWoodland.js';
 
-const NEAR=24,NEAR_CAP=640,FAR_CAP=3100;
+// Concentrate detailed foliage around the player rather than raising the forest triangle budget.
+const NEAR=20,NEAR_CAP=640,FAR_CAP=3100;
 const ZERO=()=>0;
 const f=Math.PI*2;
 const tones=['#ffffff','#f6f0db','#ecf2dc','#eff6e8','#f2ead9'];
-const palette=[
-  ['#674b3a','#355943','#527046','#78915a'],
-  ['#624b3b','#2e5145','#45705b','#719074'],
-  ['#735239','#52683d','#788743','#ac9a48'],
-  ['#c0ae82','#6d8240','#a09745','#bca653']
-];
 // Fixed trees frame courtyard, gates and forest edge without occupying paths.
 export const VILLAGE_TREES=Object.freeze([
   {species:2,x:-10.3,z:1.96,width:.99,height:.91,angle:1.1},
@@ -54,45 +47,11 @@ export function treeAtTile(tx,tz,x,z,edge=false){
   return {species,x:xx,z:zz,width:.73+r(1)*.42,height:(edge?.68:.58)+r(4)*.47,angle:r(11)*f,tint:Math.floor(r(7)*tones.length)};
 }
 const color=new T.Color();
-const v=new T.Vector3();
-function distantTree(index,size){
-  const parts=[],p=palette[index];
-  const shape=(src,x,y,z,xs,ys,zs,colorValue)=>{
-    const g=src.index?src.toNonIndexed():src.clone();src.dispose();
-    g.scale(xs,ys,zs).translate(x,y,z);
-    const attr=g.attributes.position,colors=new Float32Array(attr.count*3);const c=color.set(colorValue);
-    for(let i=0;i<attr.count;i++)colors.set([c.r,c.g,c.b],i*3);
-    g.setAttribute('color',new T.BufferAttribute(colors,3));
-    parts.push(g);
-  };
-  const trunk=index===2?.19:.11;
-  shape(new T.CylinderGeometry(trunk*.55,trunk,1.59,5,1),0,.795,0,1,1,1,p[0]);
-  if(index<2){
-    const spread=index===0?1.14:.77;
-    for(let i=0;i<3;i++){
-      const b=spread*(1-i*.24);
-      shape(new T.CylinderGeometry(.02,b,1.53-i*.13,i===2?6:7,1),i%2?.045:-.035,1.7+i*.74,0,1,1,1,p[i+1]);
-    }
-  }else{
-    const wide=index===2?1.40:1.0;
-    for(const [i,[x,y,z,sx,sy]] of [[-.57,2.56,.21,.81,.70],[.45,2.82,-.18,.83,.85],[-.12,3.4,-.1,.75,.82]].entries()){
-      shape(new T.IcosahedronGeometry(1,0),x*wide,y,z,sx*wide,sy,.81*wide,p[i+1]);
-    }
-  }
-  const merged=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());
-  merged.computeBoundingBox();
-  const coarse=merged.boundingBox.getSize(v);
-  merged.scale(size.x/coarse.x,size.y/coarse.y,size.z/coarse.z);
-  merged.computeBoundingBox();merged.computeBoundingSphere();return merged;
-}
-
 export class Forest {
   constructor(root){
-    this.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,flatShading:false});
-    this.detailed=[...createForestConifers(),...createForestBroadleaf()];
-    this.batches=this.detailed.map(({id,geometry},index)=>{
-      geometry.computeBoundingBox();
-      const coarse=distantTree(index,geometry.boundingBox.getSize(new T.Vector3()));
+    this.material=new T.MeshStandardMaterial({map:createForestBrush(),alphaTest:.42,vertexColors:true,roughness:.96,metalness:0,flatShading:false});
+    this.detailed=createWoodlandAssets();
+    this.batches=this.detailed.map(({id,geometry,coarse})=>{
       const level=(asset,n,shadow)=>{
         const mesh=new T.InstancedMesh(asset,this.material,n);
         mesh.name=`Bosque · ${id} · ${shadow?'próximo':'distante'}`;
@@ -137,6 +96,6 @@ export class Forest {
     for(const {near,far} of this.batches)for(const {mesh} of [near,far]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();
     }
-    this.material.dispose();
+    this.material.map.dispose();this.material.dispose();
   }
 }
