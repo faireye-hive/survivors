@@ -1,4 +1,3 @@
-import {FERRY,SEA_ID,newSeaRoom,seaTarget,seaAction,tickSea} from '../world/Archipelago.js';
 import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
@@ -31,6 +30,7 @@ import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanc
 
 import {nearbyOrchardTargets} from '../world/Orchard.js';
 import {getFarm,farmAction} from '../storage/Farm.js';
+import {FERRY,SEA_ID,newSeaRoom,seaTarget,seaAction,tickSea} from '../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
@@ -711,20 +711,6 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
-    if(target.kind==='sea-gateway'){
-      if(this.state!=='playing'||this.interior||!this.villageActive||Math.hypot(this.player.x-FERRY.x,this.player.y-FERRY.y)>FERRY.range)return false;
-      const r=newSeaRoom();r.outsideGaze={...this.gaze};this.interior=r;this.afterValleyTransition();
-      this.interactionMessage='Porto da Vigia. Há um barco no fim do cais. Abra a carta náutica para ver as rotas.';this.interactionMessageTime=8;
-      return true;
-    }
-    if(target.kind==='sea'){
-      const r=this.interior;if(this.state!=='playing'||r?.id!==SEA_ID)return false;
-      const outcome=seaAction(r,target.key);if(!outcome)return false;
-      if(outcome.leave){this.interior=null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.updateInteractionTarget();}
-      else if(Number.isFinite(outcome.yaw)){this.gaze={yaw:outcome.yaw,pitch:-.09};this.input.reset();}
-      this.interactionMessage=outcome.text??'De volta à margem do rio.';this.interactionMessageTime=6;
-      this.updateInteractionTarget();this.ui.update(this,true);return true;
-    }
     if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);
@@ -779,6 +765,20 @@ export class Game {
     }
     if(target.kind==='valley-door')return this.enterValley(target.key);
     if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
+    if(target.kind==='sea-gateway'){
+      if(this.state!=='playing'||this.interior||!this.villageActive||Math.hypot(this.player.x-FERRY.x,this.player.y-FERRY.y)>FERRY.range)return false;
+      const r=newSeaRoom();r.outsideGaze={...this.gaze};this.interior=r;this.afterValleyTransition();
+      this.interactionMessage='Porto da Vigia. Há um barco no fim do cais. Abra a carta náutica para ver as rotas.';this.interactionMessageTime=8;
+      return true;
+    }
+    if(target.kind==='sea'){
+      const r=this.interior;if(this.state!=='playing'||r?.id!==SEA_ID)return false;
+      const outcome=seaAction(r,target.key);if(!outcome)return false;
+      if(outcome.leave){this.interior=null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.updateInteractionTarget();}
+      else if(Number.isFinite(outcome.yaw)){this.gaze={yaw:outcome.yaw,pitch:-.09};this.input.reset();}
+      this.interactionMessage=outcome.text??'De volta à margem do rio.';this.interactionMessageTime=6;
+      this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='planet-gate')return this.enterPlanet(target.key);
     if(target.kind==='planet-site'){

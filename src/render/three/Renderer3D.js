@@ -1,5 +1,3 @@
-import {createFerryMarker} from './assets/ArchipelagoScenery.js';
-import {FERRY,groundAt,ISLES} from '../../world/Archipelago.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -30,6 +28,8 @@ import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFro
 import {insideFortress} from '../../world/FortressBounds.js';
 import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {createFerryMarker} from './assets/ArchipelagoScenery.js';
+import {FERRY,groundAt,ISLES} from '../../world/Archipelago.js';
 import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
 import {createSurfaceHatches} from './assets/SewerScenery.js';
@@ -139,8 +139,7 @@ export class Renderer3D{
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
-    if(setting.sea)setting.update(game.interior,reduced);
-    const ground=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
     if(setting.cinder)setting.room.userData.update?.(time,reduced);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
@@ -148,6 +147,8 @@ export class Renderer3D{
       setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
     }
     if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
+    if(setting.sea)setting.update(game.interior,reduced);
+    const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
     let camera=this.camera;
     if(first){
       const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
@@ -155,6 +156,7 @@ export class Renderer3D{
       const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+1.87+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
+      if(setting.sea)this.camera.position.y+=walkingLevel-ground;
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
       if(setting.sea){
@@ -196,7 +198,7 @@ export class Renderer3D{
         this.roomHeroForm=game.player.classId;
       }
       if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
-      this.roomHero.position.set(x,ground,z);
+      this.roomHero.position.set(x,walkingLevel,z);
       animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
     }
     if(this.roomHero)this.roomHero.visible=!first;

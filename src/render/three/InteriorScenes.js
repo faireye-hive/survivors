@@ -1,5 +1,3 @@
-import {buildArchipelago} from './assets/ArchipelagoScenery.js';
-import {SEA_ID} from '../../world/Archipelago.js';
 import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
 import {createCinderWorld} from './assets/CinderWorld.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
@@ -12,6 +10,8 @@ import {PLANETS,PLANET_RETURN} from '../../world/CelestialRoutes.js';
 import {createPlanetScenery} from './assets/CelestialPlanets.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../../world/Celestial.js';
 import {createCelestialScenery} from './assets/CelestialScenery.js';
+import {buildArchipelago} from './assets/ArchipelagoScenery.js';
+import {SEA_ID} from '../../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID} from '../../world/Cave.js';
 import {createLakeCave} from './assets/LakeCave.js';
 import {createAbandonedHouse,ABANDONED_HOUSE_OBSTACLES} from './assets/AbandonedHouse.js';
