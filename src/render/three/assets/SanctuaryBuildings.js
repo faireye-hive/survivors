@@ -22,6 +22,8 @@ function model(name){
 }
 export function stampSanctuaryBuilding(parts,name,{x,z,y=0,w,d,h,turn=false,tiles,wall}){
   const [bw,bd,bh]=dimensions[name],sx=(w??bw)/bw*(turn?-1:1),sz=(d??bd)/bd*(turn?-1:1),sy=(h??bh)/bh;
+  // Lot variants can stretch their roof silhouette, not people-sized openings.
+  const heightOf=name==='cottage'?(v=>v+Math.max(0,v-2300)*(sy-1)):(v=>v*sy);
   const roof=tiles?.map(t=>new Color(t)), wallColor=wall?new Color(wall):null;
   const colors=names.map((slot,i)=>{
     if(roof&&/^roof[A-D]$/.test(slot))return base[i].clone().lerp(roof[(slot.charCodeAt(4)-65)%roof.length],.81);
@@ -31,14 +33,14 @@ export function stampSanctuaryBuilding(parts,name,{x,z,y=0,w,d,h,turn=false,tile
   const {xyz,ids,paint}=model(name),glass=names.indexOf('glass');
   for(let t=0;t<paint.length;t++){
     const a=ids[t*3]*3,b=ids[t*3+1]*3,c=ids[t*3+2]*3;
-    const ux=(xyz[b]-xyz[a])*sx,uy=(xyz[b+1]-xyz[a+1])*sy,uz=(xyz[b+2]-xyz[a+2])*sz;
-    const vx=(xyz[c]-xyz[a])*sx,vy=(xyz[c+1]-xyz[a+1])*sy,vz=(xyz[c+2]-xyz[a+2])*sz;
+    const ux=(xyz[b]-xyz[a])*sx,uy=heightOf(xyz[b+1])-heightOf(xyz[a+1]),uz=(xyz[b+2]-xyz[a+2])*sz;
+    const vx=(xyz[c]-xyz[a])*sx,vy=heightOf(xyz[c+1])-heightOf(xyz[a+1]),vz=(xyz[c+2]-xyz[a+2])*sz;
     let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     const n=Math.hypot(nx,ny,nz);if(!n)continue;nx/=n;ny/=n;nz/=n;
     const [positions,normals,colorsOut]=paint[t]===glass?parts.glow:parts.structure, col=colors[paint[t]];
     for(let k=0;k<3;k++){
       const j=ids[t*3+k]*3;
-      positions.push(x+xyz[j]*sx*.001,y+xyz[j+1]*sy*.001,z+xyz[j+2]*sz*.001);
+      positions.push(x+xyz[j]*sx*.001,y+heightOf(xyz[j+1])*.001,z+xyz[j+2]*sz*.001);
       normals.push(nx,ny,nz);colorsOut.push(col.r,col.g,col.b);
     }
   }

@@ -161,18 +161,18 @@ export function createHouseInterior(){
 
   // Table + stool; interior navigation remains open around the rug.
   const tx=3.63,tz=-.55;
-  props.box(beam,tx,.86,tz,1.89,.16,1.72);
-  for(let i=0;i<6;i++)props.box(pine[(i*3)%5],tx-.78+i*.312,.961,tz,.299,.05,1.78);
+  props.box(beam,tx,.64,tz,1.89,.16,1.72);
+  for(let i=0;i<6;i++)props.box(pine[(i*3)%5],tx-.78+i*.312,.741,tz,.299,.05,1.78);
   for(const sx of [-1,1])for(const sz of [-1,1])
-    props.box(oak,tx+sx*.74,.429,tz+sz*.64,.16,.86,.16);
-  props.box(teal,tx,.993,tz,.54,.015,1.44);
-  props.pot('#b7744e',tx+.19,1.135,tz-.34,.117,.15,.272);
-  props.pot('#85545d',tx+.19,1.284,tz-.34,.076,.088,.09);
-  props.pot('#ac956a',tx-.36,1.018,tz+.22,.24,.17,.037,14);
-  for(const [dx,dz] of [[-.41,.19],[-.33,.24],[-.38,.29]])props.faceted('#b97455',tx+dx,1.074,tz+dz,.057,.051,.059);
-  props.pot(oak,2.48,.421,tz,.29,.26,.10,10);
-  props.pot(pine[2],2.48,.495,tz,.31,.3,.05,10);
-  for(const a of [0,2.09,4.19])props.pot(beam,2.48+Math.sin(a)*.16,.19,tz+Math.cos(a)*.16,.045,.066,.38,6);
+    props.box(oak,tx+sx*.74,.319,tz+sz*.64,.16,.64,.16);
+  props.box(teal,tx,.773,tz,.54,.015,1.44);
+  props.pot('#b7744e',tx+.19,.915,tz-.34,.117,.15,.272);
+  props.pot('#85545d',tx+.19,1.064,tz-.34,.076,.088,.09);
+  props.pot('#ac956a',tx-.36,.798,tz+.22,.24,.17,.037,14);
+  for(const [dx,dz] of [[-.41,.19],[-.33,.24],[-.38,.29]])props.faceted('#b97455',tx+dx,.854,tz+dz,.057,.051,.059);
+  props.pot(oak,2.48,.361,tz,.29,.26,.10,10);
+  props.pot(pine[2],2.48,.435,tz,.31,.3,.05,10);
+  for(const a of [0,2.09,4.19])props.pot(beam,2.48+Math.sin(a)*.16,.16,tz+Math.cos(a)*.16,.045,.066,.32,6);
 
   // Open shelves, assorted crockery and a low storage chest.
   for(const x of [2.45,4.23])props.box(oak,x,1.03,-3.47,.16,2.06,.55);
