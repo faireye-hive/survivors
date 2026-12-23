@@ -1,3 +1,4 @@
+import {KITCHEN} from './CommunityKitchen.js';
 import {NORTH_FACADES,NORTH_WELL_BOUNDS} from './NorthDistrict.js';
 import {WEST_FACADES,WEST_FOUNTAIN_BOUNDS} from './VillageDistrict.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_START,moveInCave} from './Cave.js';
@@ -56,5 +57,8 @@ export const VILLAGE_FACADES=Object.freeze([
   {left:-413.75,right:-216.25,top:-321,bottom:-191},
   ...WEST_FACADES,...NORTH_FACADES
 ].map(Object.freeze));
-const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS];
-export const moveAtFacades=(p,next,radius=14)=>slide(p,next.x,next.y,VILLAGE_OBSTACLES,radius);
+const stove={left:KITCHEN.x-22,right:KITCHEN.x+22,top:KITCHEN.y-22,bottom:KITCHEN.y+22};
+const table={left:KITCHEN.x+43,right:KITCHEN.x+126,top:KITCHEN.y-21,bottom:KITCHEN.y+8};
+const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS,stove];
+const WITH_TABLE=[...VILLAGE_OBSTACLES,table];
+export const moveAtFacades=(p,next,radius=14,hasTable=false)=>slide(p,next.x,next.y,hasTable?WITH_TABLE:VILLAGE_OBSTACLES,radius);
