@@ -1,3 +1,4 @@
+import {bondedHome} from '../world/RangerBond.js';
 import {TEMPERAMENTS,TERRITORIES,LAIRS,isAdventure} from '../data/territories.js';
 import {miniBossType,milestoneForLevel} from '../data/levelMilestones.js';
 import {distanceSquared,normalize} from '../core/math.js';
@@ -16,9 +17,10 @@ const inOrcVillage=({x,y},pad=0)=>x>orcBounds.left*ORC_UNIT-pad&&x<orcBounds.rig
 export function populateTerritories(g,spawn){
   g.defeatedTerritories??=new Set();
   g.territoryRespawns??=new Map();
+  const companionHome=bondedHome(g);
   const populated=new Set(g.enemies.map(e=>e.territory?.id));
   function visit(home,type,options={}){
-    if(populated.has(home.id)||g.defeatedTerritories.has(home.id)||
+    if(home.id===companionHome||populated.has(home.id)||g.defeatedTerritories.has(home.id)||
       distanceSquared(g.player,home)>SIGHT_LOAD**2||home.faction!=='orc'&&inOrcVillage(home))return;
     const respawn=g.territoryRespawns.get(home.id);
     if(respawn!==undefined&&((g.worldTime??0)<respawn||distanceSquared(g.player,home)<1100**2))return;

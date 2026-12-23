@@ -314,6 +314,15 @@ export class Renderer3D{
       }
       this.townActors.update(people,t,{x:px,z:pz},reducedMotion);
     }
+    // A companion is a presentation actor, never an enemy/drop/hitbox.
+    const friend=game.familiarPosition;
+    this.familiarActor??={type:'bat',id:9,vx:0,vy:0};
+    if(friend&&nearby(friend)){
+      if(!this.familiar){this.familiar=creature('bat');this.familiar.scale.setScalar(.50);this.scene.add(this.familiar);}
+      this.familiar.visible=true;this.familiarActor.facing=friend.facing;
+      this.familiar.position.set(friend.x/UNIT,ground(friend.x/UNIT,friend.y/UNIT)+.68,friend.y/UNIT);
+      animateActor(this.familiar,this.familiarActor,t,{reducedMotion});
+    }else if(this.familiar)this.familiar.visible=false;
     this.sync('enemies',game.enemies.filter(nearby),e=>{
       const root=e.territory?.faction==='orc'?group():creature(e.type);root.userData.baseScale=root.scale.x;
       root.scale.multiplyScalar(e.miniBoss?1.85:e.boss?1.23:e.elite?1.2:1);

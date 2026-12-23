@@ -1,3 +1,4 @@
+import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
 import {getAdventureStatus,learnAdventureSkill} from '../storage/AdventureRpg.js';
@@ -69,7 +70,7 @@ export class Game {
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
     this.valley=loadValley();this.expeditions=readExpeditions();
-    this.town=createTownLife();this.orcLife=createOrcLife();
+    this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife();this.orcLife=createOrcLife();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
@@ -509,6 +510,7 @@ export class Game {
       this.interactionMessage=lost?'O selo da teia disparou: −'+lost+' de vida.':'O selo da teia disparou.';
       this.interactionMessageTime=4;
     }
+    giveBatSpace(this);stepFamiliar(this,dt);
     this.updateInteractionTarget();
     if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
@@ -664,7 +666,9 @@ export class Game {
     for(const monster of this.enemies){
       if(monster.hp<=0||monster.territory?.aggressive||monster.territory?.state==='chase')continue;
       const dist=Math.hypot(p.x-monster.x,p.y-monster.y),label=wildlifeActivityLabel(monster);
-      if(dist<106&&label)options.push({kind:'wildlife-observe',entity:monster,x:monster.x,y:monster.y,dist,label:'E · Observar · '+label});
+      const bond=dist<=90?bondAction(this,monster):null;
+      if(bond)options.push({kind:'wildlife-bond',entity:monster,action:bond.id,x:monster.x,y:monster.y,dist,label:'E · '+bond.label});
+      else if(dist<106&&label)options.push({kind:'wildlife-observe',entity:monster,x:monster.x,y:monster.y,dist,label:'E · Observar · '+label});
     }
     const storyPrompt=storyWellPrompt(storyState(this.town?.wallet));
     if(this.villageActive&&storyPrompt&&nearStoryWell(p))options.push({
@@ -685,6 +689,7 @@ export class Game {
     }
     this.interactionHint=this.nearbyInteraction?.label??null;
   }
+  releaseFamiliar(){return releaseBond(this,saveTownWallet);}
   cycleFarmSeed(){
     const crops=this.farm.crops;
     this.farmSeed=crops[(crops.findIndex(c=>c.id===this.farmSeed)+1)%crops.length].id;
@@ -717,6 +722,9 @@ export class Game {
       const label=wildlifeActivityLabel(target.entity);
       if(!label||target.entity.hp<=0)return false;
       this.explorationNotice(label+'.',4);return true;
+    }
+    if(target.kind==='wildlife-bond'){
+      const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
     }
     if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='dao-reading'){
