@@ -1,5 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {TOWN_ANCHORS,TOWN_DUTY_YAW} from '../../world/TownLife.js';
+import {createWorkRig} from './TownWorkRig.js';
+import {occupationPose} from './TownChoreography.js';
+import {riverWaterLevel} from '../../world/ValleyRiver.js';
 import {surfaceElevation} from '../../world/Volcano.js';
 
 const LIMIT=16, DETAIL_RADIUS=24, VISIBLE_RADIUS=39;
@@ -63,7 +67,7 @@ function bake(source,build){
   merged.computeBoundingSphere();
   return merged;
 }
-function upper(source,key){
+function upper(source,key,articulated=false){
   const orc=key.startsWith('orc-'),goblin=key.startsWith('goblin-');
   const role=orc?key.slice(4):goblin?key.slice(7):key;
   const [cloth,accent,dark,prop]=styles[role];
@@ -81,8 +85,10 @@ function upper(source,key){
     for(const side of [-1,1]){
       b('box','#44352d',side*.064,1.634,.138,.034,.026,.018);
       b('ball',cloth,side*.284,1.27,0,orc?.151:.113,.155,orc?.158:.12);
-      b('box',cloth,side*.305,1.13,.021,.15,.29,.158,side*.13,0,side*.10);
-      b('ball',skin,side*.326,.944,.077,.083,.093,.084);
+      if(!articulated){
+        b('box',cloth,side*.305,1.13,.021,.15,.29,.158,side*.13,0,side*.10);
+        b('ball',skin,side*.326,.944,.077,.083,.093,.084);
+      }
     }
     if(orc||goblin){
       b('ball',skin,0,1.544,.048,orc?.168:.140,.107,.121);
@@ -100,33 +106,33 @@ function upper(source,key){
       b('round',accent,0,1.765,.011,.284,.052,.251);
       b('taper','#ae965e',0,1.835,0,.16,.136,.139);
       b('round',dark,0,1.798,0,.166,.033,.148);
-    }else if(prop==='bucket'){
+    }else if(prop==='bucket'&&!articulated){
       b('taper',dark,.346,.725,.114,.129,.230,.13);
       b('round','#72aab0',.346,.843,.114,.112,.018,.111);
       b('box','#685957',.346,.91,.114,.173,.031,.027);
     }else if(prop==='hood'){
       b('ball',cloth,0,1.72,-.064,.193,.19,.177);
       b('ball',dark,0,1.39,-.086,.27,.15,.14);
-    }else if(prop==='basket'){
+    }else if(prop==='basket'&&!articulated){
       b('taper',accent,.35,.77,.155,.154,.185,.141);
       b('round','#85634a',.35,.862,.155,.163,.052,.152);
       b('ball','#78974b',.357,.898,.159,.12,.072,.108);
     }else if(prop==='bundle'){
       b('box',accent,0,1.07,.17,.26,.48,.045);
-      for(const i of [-1,1])b('round','#9c7250',.294,.86+i*.12,.16,.079,.48,.079,Math.PI/2);
+      if(!articulated)for(const i of [-1,1])b('round','#9c7250',.294,.86+i*.12,.16,.079,.48,.079,Math.PI/2);
     }else if(prop==='helmet'){
       b('round',dark,0,1.751,.008,.196,.054,.176);
       b('ball',cloth,0,1.791,-.004,.168,.121,.147);
       b('box',accent,0,1.758,.177,.080,.068,.054);
     }else if(prop==='apron'){
       b('box',dark,0,1.077,.175,.276,.54,.038);
-      b('box',accent,.304,.705,.063,.065,.38,.062);
-      b('box','#6d7373',.304,.57,.063,.24,.12,.112);
+      if(!articulated)b('box',accent,.304,.705,.063,.065,.38,.062);
+      if(!articulated)b('box','#6d7373',.304,.57,.063,.24,.12,.112);
     }else if(prop==='quiver'){
       b('taper',dark,.181,1.154,-.22,.087,.63,.105,0,0,-.38);
       b('box',accent,-.015,1.199,.178,.056,.51,.03,0,0,-.46);
       for(const x of [.24,.30,.33])b('box','#bca37e',x,1.492,-.22,.024,.26,.023,0,0,-.36);
-    }else if(prop==='book'){
+    }else if(prop==='book'&&!articulated){
       b('box','#483852',.314,1.017,.162,.105,.306,.25,-.16,0,.1);
       b('box','#d7c8a1',.33,1.029,.17,.097,.255,.218,-.16,0,.1);
     }else if(prop==='cap'){
@@ -165,10 +171,18 @@ export function createTownActors(scene){
   const legs=batch(lower(source),LIMIT*2,'Moradores · passos');
   const transform=new T.Object3D(),local=new T.Object3D(),world=new T.Matrix4();
   const cache=new Map(),selected=[];let disposed=false;
+  const rig=createWorkRig(batch),stance=new T.Object3D(),base=new T.Matrix4(),fixture=new T.Object3D();
+  // TownLife uses the forge contact on the north façade; the workpiece is
+  // 55 cm ahead of Hugo. This matrix stays fixed as he walks to market.
+  const grove=new T.Object3D(),quarry=new T.Object3D();
+  for(const [obj,anchor] of [[fixture,'forge'],[grove,'copse']]){
+    const [x,z]=TOWN_ANCHORS[anchor];obj.position.set(x,surfaceElevation(x,z),z);
+    obj.rotation.y=TOWN_DUTY_YAW[anchor];obj.updateMatrix();
+  }
   function update(people,time,player,reducedMotion=false){
     if(disposed)return 0;
     for(const mesh of body.values())mesh.count=0;
-    legs.count=0;
+    legs.count=0;rig.begin();
     if(!coordinate(player)||!people?.length)return 0;
     selected.length=0;
     for(const person of people){
@@ -178,12 +192,18 @@ export function createTownActors(scene){
       selected.push({d2,person});
     }
     selected.sort((a,b)=>a.d2-b.d2);
+    if(people.some(p=>p?.id==='hugo'&&typeof p.duty==='string')&&Math.hypot(player.x-fixture.position.x,player.z-fixture.position.z)<VISIBLE_RADIUS)
+      rig.station(fixture.matrix);
+    if(people.some(p=>p?.id==='elsa'&&typeof p.duty==='string')&&Math.hypot(player.x-grove.position.x,player.z-grove.position.z)<VISIBLE_RADIUS)
+      rig.woodlot(grove.matrix);
     for(const {person:p,d2} of selected.slice(0,LIMIT)){
       const key=styleFor(p.role);
-      let upperMesh=body.get(key);
+      const articulated=typeof p.duty==='string'&&!p.faction&&!key.startsWith('orc-')&&!key.startsWith('goblin-');
+      const modelKey=articulated?'ofício:'+key:key;
+      let upperMesh=body.get(modelKey);
       if(!upperMesh){
-        upperMesh=batch(upper(source,key),LIMIT,'Moradores · '+key);
-        body.set(key,upperMesh);
+        upperMesh=batch(upper(source,key,articulated),LIMIT,'Moradores · '+modelKey);
+        body.set(modelKey,upperMesh);
       }
       let ground=cache.get(p.id);
       if(ground?.x!==p.x||ground?.z!==p.z){
@@ -197,21 +217,37 @@ export function createTownActors(scene){
       const stride=animated?Math.sin(phase)*.47:0;
       const bob=animated?Math.abs(Math.sin(phase))*.024:0;
       transform.position.set(p.x,ground.y+bob,p.z);
-      transform.rotation.y=Math.PI-(Number.isFinite(p.yaw)?p.yaw:0);
-      const size=.92+(id%9)*.019;
+      const direction=Number.isFinite(p.yaw)?p.yaw:0;
+      transform.rotation.y=articulated?(Number.isFinite(p.dutyYaw)?p.dutyYaw:direction):Math.PI-direction;
+      const size=(p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019;
       if(key.startsWith('orc-'))transform.scale.set(size*1.18,size*1.12,size*1.16);
       else transform.scale.setScalar(key.startsWith('goblin-')?size*.82:size);
       transform.updateMatrix();
-      upperMesh.setMatrixAt(upperMesh.count++,transform.matrix);
+      let crouch=0;
+      if(articulated){
+        const detail=d2<DETAIL_RADIUS**2,pose=occupationPose(p,Number.isFinite(time)?time:0,id,reducedMotion||!detail);
+        if(pose.action==='drawWater')pose.waterLevel=(riverWaterLevel(p.z)-ground.y)/size;
+        crouch=pose.crouch;
+        if(p.preyVisible&&p.duty==='hunt'&&coordinate(p.preyPoint)&&detail){
+          const q=p.preyPoint;quarry.position.set(q.x,surfaceElevation(q.x,q.z),q.z);
+          quarry.rotation.y=-1.15;quarry.updateMatrix();rig.quarryHare(quarry.matrix,reducedMotion?0:time);
+        }
+        // Torso rotates around the pelvis instead of tipping the whole person,
+        // tool or workbench. The arm rig uses the same shoulder contact.
+        stance.position.set(0,.78*(1-Math.cos(pose.lean))-crouch,-.78*Math.sin(pose.lean));
+        stance.rotation.x=pose.lean;stance.updateMatrix();base.multiplyMatrices(transform.matrix,stance.matrix);
+        upperMesh.setMatrixAt(upperMesh.count++,base);
+        rig.actor(transform.matrix,pose,styles[key][0],SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail);
+      }else upperMesh.setMatrixAt(upperMesh.count++,transform.matrix);
       for(const side of [-1,1]){
-        local.position.set(side*.108,.644,0);local.rotation.x=stride*side;local.updateMatrix();
+        local.position.set(side*.108,.644-crouch*.45,0);local.rotation.x=stride*side-crouch*2;local.updateMatrix();
         world.multiplyMatrices(transform.matrix,local.matrix);
         legs.setMatrixAt(legs.count++,world);
       }
     }
     for(const mesh of body.values())if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
     if(legs.count)legs.instanceMatrix.needsUpdate=true;
-    selected.length=0;
+    rig.finish();selected.length=0;
     return legs.count/2;
   }
   function dispose(){
@@ -221,7 +257,7 @@ export function createTownActors(scene){
     for(const mesh of root.children){mesh.geometry.dispose();mesh.dispose();}
     root.clear();
     for(const geo of Object.values(source))geo.dispose();
-    body.clear();cache.clear();mat.dispose();
+    body.clear();cache.clear();rig.dispose();mat.dispose();
   }
   return {root,update,dispose};
 }
