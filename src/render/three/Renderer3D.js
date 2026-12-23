@@ -30,6 +30,8 @@ import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFro
 import {insideFortress} from '../../world/FortressBounds.js';
 import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {createFerryMarker} from './assets/ArchipelagoScenery.js';
+import {FERRY,groundAt,ISLES} from '../../world/Archipelago.js';
 import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
 import {createSurfaceHatches} from './assets/SewerScenery.js';
@@ -147,6 +149,8 @@ export class Renderer3D{
       setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
     }
     if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
+    if(setting.sea)setting.update(game.interior,reduced);
+    const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
     let camera=this.camera;
     if(first){
       const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
@@ -154,9 +158,13 @@ export class Renderer3D{
       const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+eyeHeight(game.player.classId)+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
+      if(setting.sea)this.camera.position.y+=walkingLevel-ground;
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      if(setting.celestial){
+      if(setting.sea){
+        const h=Math.max(13,12/Math.max(.6,this.camera.aspect));this.camera.position.set(x+3.2,h,z+h*.81);
+        this.camera.lookAt(x,0,z-2.5);
+      }else if(setting.celestial){
         // Follow the player and show the next steps, rather than shrinking
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
@@ -192,7 +200,7 @@ export class Renderer3D{
         this.roomHeroForm=game.player.classId;
       }
       if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
-      this.roomHero.position.set(x,ground,z);
+      this.roomHero.position.set(x,walkingLevel,z);
       animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
     }
     if(this.roomHero)this.roomHero.visible=!first;
@@ -218,6 +226,9 @@ export class Renderer3D{
     const localOrcs=game.villageActive&&Math.hypot(px-ORC_VILLAGE.center.x,pz-ORC_VILLAGE.center.z)<46;
     if(localOrcs&&!this.orcVillage){this.orcVillage=createOrcVillageScenery();this.scene.add(this.orcVillage);}
     if(this.orcVillage)this.orcVillage.visible=localOrcs;
+    const nearFerry=game.villageActive&&Math.hypot(px-FERRY.x/50,pz-FERRY.y/50)<45;
+    if(nearFerry&&!this.ferrySign){this.ferrySign=createFerryMarker();this.ferrySign.position.y=ground(FERRY.x/50,FERRY.y/50);this.scene.add(this.ferrySign);}
+    if(this.ferrySign)this.ferrySign.visible=nearFerry;
     const localTown=game.villageActive&&px> -50&&px<38&&pz> -49&&pz<39;
     if((localTown||localOrcs)&&!this.townActors)this.townActors=createTownActors(this.scene);
     if(this.townActors)this.townActors.root.visible=localTown||localOrcs;
@@ -453,6 +464,7 @@ export class Renderer3D{
       this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       this.release(this.valleySurface);
     }
+    if(this.ferrySign){this.ferrySign.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.release(this.ferrySign);}
     if(this.northDistrict)this.release(this.northDistrict);
     if(this.orcVillage)this.release(this.orcVillage);
     this.communityKitchen?.dispose();this.trailCompass?.dispose();this.townActors?.dispose();

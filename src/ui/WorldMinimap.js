@@ -19,6 +19,7 @@ import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
 import {VALLEY_SITES,VALLEY_NAMES,RUIN_EXIT,isValleyRoom,ruinWalkable} from '../world/Valley.js';
 import {VOLCANO,VOLCANO_ENTRANCE,volcanoTrail,volcanicDistance} from '../world/Volcano.js';
 import {SEWER_ID,SEWER_TILES,SEWER_CELL,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_HATCHES} from '../world/Sewer.js';
+import {ISLES,FERRY,SEA_ID,SEA_NAME,SEA_LIMIT,berth} from '../world/Archipelago.js';
 import {CAVE_ID,CAVE_NAMES,caveBoundary,waterBoundary,BRIDGE,CAVE_LINKS,approachWidth,approachX} from '../world/Cave.js';
 import {ROOM_BOUNDS,ROOM_EXIT,DOORS,VILLAGE_FACADES} from '../world/Interiors.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../world/Celestial.js';
@@ -143,6 +144,7 @@ function surface(ctx,map,game,view){
       m.dot(DOORS.workshop.x,DOORS.workshop.y,'#754d37',2,scale>.10?'Oficina':null);
     }
     for(const o of [...TRAIL_WATERS,...TRAIL_PITS])m.oval(o.x*U,o.z*U,o.rx*U,o.rz*U,o.angle,o.kind==='pool'?'#77a9a3':'#44423b','#745942');
+    m.dot(FERRY.x,FERRY.y,'#2b7081',3,view.mode==='valley'?'Barca do mar':null);
     for(const s of Object.values(VALLEY_SITES))m.dot(s.x,s.y,'#875425',3,view.mode==='valley'&&map.scale>.024?s.name:null);
     m.path(Array.from({length:55},(_,i)=>{const p=volcanoTrail(i/54);return [p.x*U,p.z*U];}),'#92613d',1.6);
     m.dot(VOLCANO_ENTRANCE.x*U,VOLCANO_ENTRANCE.z*U,'#974b25',2.3);
@@ -164,6 +166,7 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(id===SEA_ID)return {name:SEA_NAME.toUpperCase(),bounds:metric(-SEA_LIMIT,-SEA_LIMIT,SEA_LIMIT,SEA_LIMIT)};
   if(id===CINDER_ID){
     const b=CINDER_MAP;return {name:CINDER_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
   }
@@ -177,8 +180,15 @@ function interiorView(room){
   if(isPlanet(id))return {name:PLANETS[id].name.toUpperCase(),bounds:metric(-24,-24,24,24)};
   return {name:(DOORS[id]?.name??CAVE_NAMES[id]??'Interior').toUpperCase(),bounds:metric(ROOM_BOUNDS.left,ROOM_BOUNDS.top,ROOM_BOUNDS.right,ROOM_BOUNDS.bottom)};
 }
-function interior(ctx,map,game){
+function interior(ctx,map,game,expanded){
   const room=game.interior,id=room.id,m=shapes(ctx,map);
+  if(id===SEA_ID){
+    m.box(interiorView(room).bounds,'#78a9ae');
+    for(const i of ISLES){m.oval(i.x*U,i.z*U,i.r*U,i.r*U,0,i.colour,'#726f53');
+      const q=berth(i);m.dot(q.x*U,q.z*U,'#80573a',2.2,expanded?i.name:null);}
+    if(room.ashore)m.dot(room.boat.x*U,room.boat.z*U,'#f9e8bb',2.7);
+    return;
+  }
   if(id===CINDER_ID){
     m.box(interiorView(room).bounds,'#a9583f');
     for(const p of CINDER_LAND){
@@ -233,7 +243,7 @@ export function paintMinimap(ctx,w,h,game,expanded,{showNorth=true,round=false}=
   const pad=round&&game.interior?Math.max(view.pad,Math.min(w,h)*.16+7):view.pad;
   const map=mapProjection(w,h,view.bounds,pad);
   ctx.clearRect(0,0,w,h);ctx.fillStyle='#d1c096';ctx.fillRect(0,0,w,h);
-  if(game.interior)interior(ctx,map,game);else surface(ctx,map,game,view);
+  if(game.interior)interior(ctx,map,game,expanded);else surface(ctx,map,game,view);
   const a=mapActor(game),q=map.point(a.x,a.y),yaw=mapYaw(game,a);
   if(showNorth){
     ctx.fillStyle='#f5dfb7e8';ctx.fillRect(w-23,5,18,19);

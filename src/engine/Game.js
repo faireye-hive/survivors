@@ -31,6 +31,7 @@ import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanc
 
 import {nearbyOrchardTargets} from '../world/Orchard.js';
 import {getFarm,farmAction} from '../storage/Farm.js';
+import {FERRY,SEA_ID,newSeaRoom,seaTarget,seaAction,tickSea} from '../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
@@ -270,6 +271,7 @@ export class Game {
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     const room=this.interior;
+    if(room.id===SEA_ID)return false; // Only the return sign takes the ferry home.
     if(isPlanet(room.id)){
       if(!nearPlanetReturn(room.actor))return false;
       this.interactionMessageTime=0;
@@ -377,6 +379,7 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
+    if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
       const at=room.fall<=0?cinderPointNear(p):null;
@@ -416,6 +419,15 @@ export class Game {
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    if(room.id===SEA_ID){
+      const {turn,miss}=tickSea(room,dt,movement,v);
+      if(this.viewMode===FIRST){this.gaze.yaw+=turn;p.facing=this.gaze.yaw-Math.PI/2;}
+      else if(!room.ashore)p.facing=room.boat.yaw-Math.PI/2;
+      else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+      if(miss){this.interactionMessage='O peixe soltou a linha. Lance outra vez quando quiser.';this.interactionMessageTime=4;}
+      this.updateRoomTarget();if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);
+      return;
+    }
     if(room.id===CINDER_ID){
       if(room.fall>0)room.fall=Math.max(0,room.fall-dt);
       else{
@@ -632,6 +644,7 @@ export class Game {
       if(!this.explorationTrap&&dist<=TRAP.range)
         options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
     }
+    if(this.villageActive){const dist=Math.hypot(p.x-FERRY.x,p.y-FERRY.y);if(dist<=FERRY.range)options.push({kind:'sea-gateway',...FERRY,dist,label:'E · Pegar a barca para o mar'});}
     if(this.villageActive&&nearKitchen(p))options.push({kind:'community-kitchen',...KITCHEN,dist:Math.hypot(p.x-KITCHEN.x,p.y-KITCHEN.y),label:'E · Cozinha do João'});
     for(const door of Object.values(DOORS)){
       if(door.id===SEWER_ID&&!this.villageActive)continue;
@@ -762,6 +775,20 @@ export class Game {
     }
     if(target.kind==='valley-door')return this.enterValley(target.key);
     if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
+    if(target.kind==='sea-gateway'){
+      if(this.state!=='playing'||this.interior||!this.villageActive||Math.hypot(this.player.x-FERRY.x,this.player.y-FERRY.y)>FERRY.range)return false;
+      const r=newSeaRoom();r.outsideGaze={...this.gaze};this.interior=r;this.afterValleyTransition();
+      this.interactionMessage='Porto da Vigia. Há um barco no fim do cais. Abra a carta náutica para ver as rotas.';this.interactionMessageTime=8;
+      return true;
+    }
+    if(target.kind==='sea'){
+      const r=this.interior;if(this.state!=='playing'||r?.id!==SEA_ID)return false;
+      const outcome=seaAction(r,target.key);if(!outcome)return false;
+      if(outcome.leave){this.interior=null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.updateInteractionTarget();}
+      else if(Number.isFinite(outcome.yaw)){this.gaze={yaw:outcome.yaw,pitch:-.09};this.input.reset();}
+      this.interactionMessage=outcome.text??'De volta à margem do rio.';this.interactionMessageTime=6;
+      this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='planet-gate')return this.enterPlanet(target.key);
     if(target.kind==='planet-site'){

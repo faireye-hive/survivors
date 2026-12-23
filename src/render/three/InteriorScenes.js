@@ -10,6 +10,8 @@ import {PLANETS,PLANET_RETURN} from '../../world/CelestialRoutes.js';
 import {createPlanetScenery} from './assets/CelestialPlanets.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../../world/Celestial.js';
 import {createCelestialScenery} from './assets/CelestialScenery.js';
+import {buildArchipelago} from './assets/ArchipelagoScenery.js';
+import {SEA_ID} from '../../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID} from '../../world/Cave.js';
 import {createLakeCave} from './assets/LakeCave.js';
 import {createAbandonedHouse,ABANDONED_HOUSE_OBSTACLES} from './assets/AbandonedHouse.js';
@@ -58,6 +60,7 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===SEA_ID)return buildArchipelago();
   if(id===CINDER_ID){
     const scene=new T.Scene();scene.name=CINDER_NAME;
     scene.background=new T.Color('#231822');scene.fog=new T.Fog('#231822',43,151);

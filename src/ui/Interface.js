@@ -1,3 +1,5 @@
+import {paintNauticalGuide} from './MaritimeGuide.js';
+import {SEA_NAME,SEA_ID} from '../world/Archipelago.js';
 import {savedHeroClass,saveHeroClass} from '../storage/HeroClass.js';
 import {renderQuestJournal} from './QuestJournal.js';
 import {ORC_VILLAGE} from '../world/OrcVillage.js';
@@ -44,7 +46,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','atlas-action-label','atlas-farm','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
+      'world-interact','atlas-action-label','atlas-farm','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','sea-guide','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -176,6 +178,7 @@ export class Interface {
       this.el[id].hidden=true;
   }
   showMenu(){
+    paintNauticalGuide(this.el['sea-guide'],null);
     const returning=this.el.menu.hidden;
     this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
     this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
@@ -464,17 +467,18 @@ export class Interface {
     camera.title=camera.getAttribute('aria-label');
     this.el['camera-controls'].hidden=!first||game.paused||game.safeZoneOpen||(game.interior?game.interior.time>game.interior.hintUntil:game.worldTime>game.cameraHintUntil);
     const room=game.interior;
+    paintNauticalGuide(this.el['sea-guide'],game.paused||game.safeZoneOpen?null:room);
     const celestial=room?.id===CELESTIAL_ID,planet=isPlanet(room?.id);
     const jump=this.el['celestial-jump'];
     jump.hidden=!celestial||game.state!=='playing'||game.paused||game.safeZoneOpen;
     this.el.hud.dataset.celestial=String(celestial||planet);
     this.el.hud.dataset.interior=room?'true':'false';
-    this.el['interior-exit'].hidden=!room||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||room.id===CINDER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
+    this.el['interior-exit'].hidden=!room||room.id===SEA_ID||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||room.id===CINDER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
     const p=game.player;
     const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
       game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
     this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
-      (room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
+      (room.id===SEA_ID?SEA_NAME:room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     const atFarm=!room&&surfaceName==='Fazenda';
