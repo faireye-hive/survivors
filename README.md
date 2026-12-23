@@ -4,6 +4,8 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 
 ## Jogar
 
+[Como evoluir o nível de aventura e investir pontos nas habilidades](docs/RPG_AVENTURA.md).
+
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — magia guiada.
 - **Andarilho** — adagas rápidas.

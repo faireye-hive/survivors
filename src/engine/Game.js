@@ -1,3 +1,5 @@
+import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
+import {getAdventureStatus,learnAdventureSkill} from '../storage/AdventureRpg.js';
 import {createOrcLife,stepOrcLife} from '../world/OrcLife.js';
 import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../world/TownLife.js';
 import {noteQuestEvent} from '../world/Quests.js';
@@ -70,6 +72,7 @@ export class Game {
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
       experienceGain:bonuses.experience,
       xp:0,nextXp:xpForLevel(1),level:1,classId:hero.id,facing:0,inv:0,attackPose:0};
+    applyAdventureSkills(this.player,getAdventureStatus());
     this.frameDt=0;this.elapsed=0;this.kills=0;this.spawnTimer=.7;this.lastPickupSound=-10;
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
@@ -80,6 +83,12 @@ export class Game {
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
     applyEquipment(this.player,null,this.town.wallet.equipment);
     this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
+  }
+  getRpgStatus(){return getAdventureStatus();}
+  learnRpgSkill(id){
+    if(!learnAdventureSkill(id))return false;
+    if(this.player)applyAdventureSkills(this.player,this.getRpgStatus());
+    return true;
   }
   resizeCanvas(){
     const rect=this.canvas.getBoundingClientRect();
@@ -330,7 +339,7 @@ export class Game {
       this.afterValleyTransition();
       this.gaze={yaw:spawn.yaw,pitch:-.03};this.syncLook();
     }
-    this.explorationNotice((found?'Descoberta: '+site.name+'. ':'')+site.note+this.missionEvent('site:'+id));
+    this.explorationNotice((found?`Descoberta: ${site.name}. +${ADVENTURE_REWARDS.discovery} XP de aventura. `:'')+site.note+this.missionEvent('site:'+id));
     if(found)this.audio.play('level');
     return true;
   }

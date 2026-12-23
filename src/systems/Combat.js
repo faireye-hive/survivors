@@ -14,7 +14,7 @@ export function defeatEnemy(g,e){
   recordTerritoryDefeat(g,e);
   g.kills++;g.drops.push({x:e.x,y:e.y,kind:'xp',value:e.xp,life:80});
   const reward=e.boss?35:e.miniBoss?18:e.elite?7:3;
-  creditGold(reward);g.addText('🪙 +'+reward,e.x,e.y-e.radius*2-12,'#ffe3a1');
+  creditGold(reward,{enemyDefeated:true});g.addText('🪙 +'+reward,e.x,e.y-e.radius*2-12,'#ffe3a1');
   if(Math.random()<((e.elite||e.boss||e.miniBoss)?0.55:0.22))
     g.drops.push({x:e.x+10,y:e.y+8,kind:Math.random()<.58?'wood':'stone',value:e.elite||e.boss?3:1,life:72});
   if(e.elite||e.miniBoss||e.boss)g.drops.push({x:e.x+12,y:e.y-8,kind:'relic',value:1,life:90});
