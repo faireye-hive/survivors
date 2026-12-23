@@ -12,7 +12,7 @@ export const TOWN_ANCHORS=Object.freeze({
   forest:[-18.9,-21.4], quarry:[-14.5,-22.07], woodshop:[2.65,-12.06],
   loom:[-17.55,-16.86], forge:[7.92,-15.04], kitchen:[-2.85,-9.82],
   clinic:[-3.08,-17.44], school:[2.75,-18.54], bendWest:[-14.75,-12.43], backWest:[-14.75,-14.65], westPorch:[-14.75,-10.3], plaza:[-10.48,-15.05],
-  spine:[-10.43,-10.22], lower:[-10.20,-.03], square:[-3.0,-.32],
+  spine:[-10.43,-10.22], lower:[-10.20,-.03], square:[-3.0,-.32], wellWalk:[-1.98,1.49],
   south:[1.53,2.48], gate:[1.50,6.95], pad:[1.50,8.78],
   west:[-15.87,-15.10], orchard:[-14.05,-16.45], boreal:[-12.2,-22.0],
   hall:[-6.2,-17.1], studio:[-.55,-16.15], porch:[.05,-11.96], corridor:[-.48,-17.17],
@@ -23,7 +23,7 @@ const links=[
   ['home-west','westPorch'],['westPorch','bendWest'],['bendWest','backWest'],['backWest','west'],['home-east','hall'],['home-north','orchard'],['well','hall'],['market','hall'],
   ['forest','backlot'],['backlot','boreal'],['quarry','boreal'],['loom','orchard'],['west','orchard'],['west','plaza'],
   ['orchard','boreal'],['boreal','plaza'],['plaza','market'],['plaza','spine'],['hall','clinic'],
-  ['spine','lower'],['lower','square'],['square','south'],['south','gate'],['gate','pad'],['pad','fields'],
+  ['spine','lower'],['lower','square'],['square','wellWalk'],['wellWalk','south'],['south','gate'],['gate','pad'],['pad','fields'],
   ['spine','kitchenLane'],['kitchenLane','kitchen'],['studio','porch'],['porch','woodshop'],
   ['hall','corridor'],['corridor','studio'],['corridor','school'],['school','schoolway'],['schoolway','east'],['east','kilnLane'],['kilnLane','forge']
 ];

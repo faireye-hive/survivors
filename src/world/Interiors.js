@@ -1,4 +1,5 @@
 import {KITCHEN} from './CommunityKitchen.js';
+import {slide} from './SlideBounds.js';
 import {NORTH_FACADES,NORTH_WELL_BOUNDS} from './NorthDistrict.js';
 import {WEST_FACADES,WEST_FOUNTAIN_BOUNDS} from './VillageDistrict.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_START,moveInCave} from './Cave.js';
@@ -25,25 +26,6 @@ export function roomSession(id,outsideGaze,obstacles=[]){
 export function nearRoomExit(actor){
   return Math.abs(actor.x-ROOM_EXIT.x)<58&&Math.hypot(actor.x-ROOM_EXIT.x,actor.y-ROOM_EXIT.y)<=ROOM_EXIT.range;
 }
-function slide(p,nx,ny,obstacles,radius){
-  const epsilon=.001;
-  for(const o of obstacles){
-    const l=o.left-radius,r=o.right+radius,t=o.top-radius,z=o.bottom+radius;
-    if(p.y>t&&p.y<z){
-      if(p.x<=l&&nx>=l)nx=Math.min(nx,l-epsilon);
-      if(p.x>=r&&nx<=r)nx=Math.max(nx,r+epsilon);
-    }
-  }
-  for(const o of obstacles){
-    const l=o.left-radius,r=o.right+radius,t=o.top-radius,z=o.bottom+radius;
-    if(nx>l&&nx<r){
-      if(p.y<=t&&ny>=t)ny=Math.min(ny,t-epsilon);
-      if(p.y>=z&&ny<=z)ny=Math.max(ny,z+epsilon);
-    }
-  }
-  return {x:nx,y:ny};
-}
-
 export function moveInRoom(room,dx,dy,radius=14){
   if(room.id===SEWER_ID)return moveInSewer(room.actor,dx,dy,radius);
   if(room.id===CAVE_ID)return moveInCave(room.actor,dx,dy,radius);

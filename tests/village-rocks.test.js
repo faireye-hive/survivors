@@ -12,7 +12,7 @@ test('rock clusters keep planted beds, ramp, walls and gates clear',()=>{
   assert.ok(sites.every(rockFootprintClear));
   assert.equal(rockFootprintClear({x:11,z:0,sx:.25,sz:.3,angle:0}),false);
   assert.equal(rockFootprintClear({x:7,z:-9.36,sx:.24,sz:.2,angle:0}),false);
-  assert.equal(rockFootprintClear({x:12.65,z:-2.8,sx:.28,sz:.29,angle:0}),false);
+  assert.equal(rockFootprintClear({x:7.82,z:-2.28,sx:.28,sz:.29,angle:0}),false);
 });
 test('stone surfaces have finite geometry, numerous colors and contact the uneven terrain in three batches',()=>{
   const model=createVillageRocks();

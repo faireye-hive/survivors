@@ -1,3 +1,4 @@
+import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
 import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
@@ -136,6 +137,8 @@ function surface(ctx,map,game,view){
     for(const h of SEWER_HATCHES)m.dot(h.x,h.y,'#2e6867',2);
     m.dot(villageGateX(game),0,'#2b665b',2.4);
     if(view.mode==='village'){
+      m.oval(SQUARE_WELL.x*U,SQUARE_WELL.z*U,SQUARE_WELL.r*U,SQUARE_WELL.r*U,0,'#578783','#775547');
+      for(const s of MARKET_STALLS)m.box(box(s.x*U,s.z*U,s.width*U,s.depth*U),'#ae785a','#76543b',.6);
       m.dot(DOORS.house.x,DOORS.house.y,'#754d37',2,scale>.10?'Casa':null);
       m.dot(DOORS.workshop.x,DOORS.workshop.y,'#754d37',2,scale>.10?'Oficina':null);
     }

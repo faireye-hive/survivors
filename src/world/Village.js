@@ -1,3 +1,5 @@
+import {SQUARE_BOUNDS,MARKET_COUNTER} from './MarketSquare.js';
+import {slide} from './SlideBounds.js';
 import {FARM_FIELDS,FARM_ENTRY,FARM_PADDOCK,inFarmland} from './Farmland.js';
 // Gameplay coordinates, not render units. Used by scenery, player and enemies.
 export const VILLAGE_BASE=Object.freeze({left:-1075,right:550,top:-1200,bottom:350});
@@ -10,7 +12,7 @@ export const VILLAGE_SITES=Object.freeze({
   house:{x:367,y:241},tower:{x:466,y:-237},lumber:{x:435,y:137},
   quarry:{x:-420,y:-48},wall:{x:472,y:270}
 });
-export const VILLAGE_MARKET=Object.freeze({x:150,y:-52});
+export const VILLAGE_MARKET=MARKET_COUNTER;
 export const VILLAGE_WORKSHOP=Object.freeze({x:-305,y:-205});
 export const SOUTH_GATE=Object.freeze({at:75,half:56});
 export const NORTH_GATE=Object.freeze({at:-500,half:73});
@@ -70,5 +72,5 @@ export function moveAtVillageWall(game,p,x,y){
   const f=FARM_PADDOCK;
   if(p.y>VILLAGE_BASE.bottom&&p.y<f.bottom&&(hit(p.x,x,f.left)||hit(p.x,x,f.right)))x=p.x;
   if(x>f.left&&x<f.right&&hit(p.y,y,f.bottom)&&Math.abs(x-FARM_ENTRY.x)>FARM_ENTRY.half)y=p.y;
-  return {x,y};
+  return slide(p,x,y,SQUARE_BOUNDS,p.radius??0);
 }
