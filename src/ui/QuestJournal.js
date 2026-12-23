@@ -1,3 +1,4 @@
+import {SPECIES} from '../world/FieldFauna.js';
 import {mainStoryJournal} from './MainStoryJournal.js';
 import {ADVENTURE_REWARDS} from '../data/adventureSkills.js';
 import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
@@ -39,5 +40,11 @@ export function renderQuestJournal(game,refresh){
     }
     list.append(card);
   }
-  return list;
+  const notes=node('details','');notes.className='popover-entry';
+  notes.append(node('summary','Caderno de fauna · '+(game.fieldNotes?.size??0)+' / '+Object.keys(SPECIES).length));
+  for(const [id,s] of Object.entries(SPECIES)){
+    const known=game.fieldNotes?.has(id);
+    notes.append(node('strong',known?s.name+' · '+s.habitat:s.habitat+' · rastro não identificado'),node('p',known?s.notes:s.hint));
+  }
+  list.append(notes);return list;
 }

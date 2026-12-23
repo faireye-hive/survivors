@@ -1,5 +1,6 @@
 import {inValleyWater,riverAllowsFoot,riverNear} from './ValleyRiver.js';
 export {riverX,inValleyWater} from './ValleyRiver.js';
+import {VOLCANO,VOLCANO_NAME,volcanicDistance} from './Volcano.js';
 import {trailBlocked,trailNear,trailName} from './ValleyTrails.js';
 import {ABANDONED_ID,CAVE_ID} from './Cave.js';
 
@@ -125,5 +126,6 @@ export const occupiesValleyScenery=(x,z)=>(riverNear(x,z)&&inValleyWater(x,z,1.6
   Object.values(VALLEY_SITES).some(s=>Math.hypot(x-s.x/50,z-s.y/50)<10.5);
 export function valleyArea(p){
   const site=Object.values(VALLEY_SITES).find(s=>Math.hypot(p.x-s.x,p.y-s.y)<420);
+  if(volcanicDistance(p.x/50,p.y/50)<=VOLCANO.mantle)return VOLCANO_NAME;
   return site?.name??trailName(p.x/50,p.y/50);
 }
