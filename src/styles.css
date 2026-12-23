@@ -357,3 +357,5 @@ h1 span{color:#e5bf74}
 .community-kitchen button{min-height:2.6rem;border:1px solid #9a845d;background:#ede1be;color:#213329;border-radius:6px;padding:.34rem .75rem;margin:.34rem .4rem 0 0}
 .community-kitchen button:disabled{background:#344338;color:#d2cfbc;border-color:#606c5c;cursor:not-allowed}
 .community-kitchen .k-notice{color:#ffe8a7}.k-notice:empty{display:none}
+
+.class-save-row{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.4rem 0}.class-save-row .ghost-button{width:auto;min-height:40px;padding:.3rem .8rem}.class-save-row small{color:#c8c5aa;font-size:.78rem}

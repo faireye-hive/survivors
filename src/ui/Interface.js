@@ -1,3 +1,4 @@
+import {savedHeroClass,saveHeroClass} from '../storage/HeroClass.js';
 import {renderQuestJournal} from './QuestJournal.js';
 import {ORC_VILLAGE} from '../world/OrcVillage.js';
 import {createAtlasCompass} from './AtlasCompass.js';
@@ -49,7 +50,7 @@ export class Interface {
       'boss-health','boss-health-name','boss-health-level',
       'boss-health-fill','boss-health-numbers'];
     for(const id of ids)this.el[id]=document.getElementById(id);
-    this.classId='guardian';this.game=null;this.lastHud=0;this.lastWeapons='';
+    this.classId=savedHeroClass()??'guardian';this.game=null;this.lastHud=0;this.lastWeapons='';
     const preview=document.getElementById('hero-preview');
     if(preview)this.heroPreview=new HeroPreview(preview);
     this.currentPanel=null;this.miniExpanded=false;this.shopTrigger=null;
@@ -61,19 +62,18 @@ export class Interface {
     this.updateCompass(0);
     document.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{
       this.classId=btn.dataset.class;
-      document.querySelectorAll('[data-class]').forEach(el=>{
-        const selected=el.dataset.class===this.classId;
-        el.classList.toggle('active',selected);
-        el.setAttribute('aria-pressed',String(selected));
-      });
+      const status=document.querySelector('#class-save-status');if(status)status.textContent='Escolha em prévia. Salve ou entre para confirmar.';
       this.renderClassReadout();
     }));
+    document.querySelector('#save-class')?.addEventListener('click',()=>this.persistClass());
+    const status=document.querySelector('#class-save-status');
+    if(status&&savedHeroClass())status.textContent='Classe salva neste navegador.';
     this.renderClassReadout();
   }
   connect(game){
     this.game=game;
     const action=(id,fn)=>document.getElementById(id).addEventListener('click',fn);
-    action('start-button',()=>game.start(this.classId));
+    action('start-button',()=>{this.persistClass();game.start(this.classId);});
     action('pause-button',()=>game.togglePause());
     action('camera-toggle',()=>{if(game.toggleView())this.focus(this.el.game);});
     action('resume-button',()=>game.togglePause());
@@ -195,7 +195,15 @@ export class Interface {
       this.focus(this.el.menu.querySelector('h1'));
     }
   }
+  persistClass(){
+    const ok=saveHeroClass(this.classId),status=document.querySelector('#class-save-status');
+    if(status)status.textContent=ok?'Classe salva neste navegador.':'Não foi possível salvar. Você ainda pode jogar nesta sessão.';
+    return ok;
+  }
   renderClassReadout(){
+    document.querySelectorAll('[data-class]').forEach(el=>{
+      const active=el.dataset.class===this.classId;el.classList.toggle('active',active);el.setAttribute('aria-pressed',String(active));
+    });
     const hero=CLASSES[this.classId]||CLASSES.guardian;
     this.heroPreview?.setForm(this.classId);
     const weapon=WEAPONS[hero.weapon];

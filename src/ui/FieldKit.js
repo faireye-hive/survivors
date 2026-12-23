@@ -1,3 +1,4 @@
+import {bondDescription} from '../world/RangerBond.js';
 import {EQUIPMENT,gearChange,gearQuantity} from '../data/equipment.js';
 import {TOWN_GOODS} from '../world/TownEconomy.js';
 import {saveTownWallet} from '../world/TownLife.js';
@@ -101,6 +102,22 @@ export function createFieldKit(game,trigger){
        const ok=game.learnRpgSkill(s.id);feedback.textContent=ok?s.name+' aprimorada.':'Não foi possível aprender esta técnica.';
        render();const next=content.querySelector('[data-skill="'+s.id+'"]');(next&&!next.disabled?next:buttons.get('skills')).focus({preventScroll:true});
      });action.disabled=!s.canUpgrade;action.dataset.skill=s.id;action.setAttribute('aria-label','Aprender '+s.name);row.append(details,action);grid.append(row);
+   }
+   if(typeof game.releaseFamiliar==='function'){
+     const ranger=game.player?.classId==='ranger',b=game.town?.wallet?.rangerBond;
+     const row=element('section','kit-skill'),detail=element('div');
+     detail.append(element('span','kit-kicker',ranger?'CLASSE · ANDARILHO':'EXCLUSIVA DO ANDARILHO'),
+       element('h4','','Vínculo da mata'),element('p','',ranger?bondDescription(b):'Escolha o Andarilho no menu para fazer amizade com um morcego territorial.'));
+     if(b?.home)detail.append(element('small','','Habitat: '+b.home.replace('morcego-','').replaceAll('-',' ')));
+     row.append(detail);
+     if(ranger&&b?.version===1){
+       const release=makeButton('kit-action',b.stage===3?'Desfazer vínculo':'Encerrar aproximação',()=>{
+         if(release.dataset.confirm!=='1'){release.dataset.confirm='1';release.textContent='Confirmar';feedback.textContent='O animal fica livre. Para recomeçar você terá de conquistá-lo de novo.';return;}
+         const ok=game.releaseFamiliar();feedback.textContent=ok?'O morcego está livre na toca.':'Não foi possível salvar.';
+         render();buttons.get('skills').focus({preventScroll:true});
+       });release.dataset.releaseBond='1';row.append(release);
+     }
+     grid.append(row);
    }content.append(grid);
  }
  function render(){
