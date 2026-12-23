@@ -1,3 +1,4 @@
+import {mountActionDock} from './ui/ActionDock.js';
 import {createKitchenPanel} from './ui/KitchenPanel.js';
 import {createFieldKit} from './ui/FieldKit.js';
 import {createTownMarket} from './ui/TownMarket.js';
@@ -49,6 +50,7 @@ document.getElementById('open-safe-zone').addEventListener('click',event=>{
   try{safeZone.open(event.currentTarget);}catch(error){resumeFromSafeZone();throw error;}
 });
 if(ready){
+  ui.updateCombatDock=mountActionDock(game,document.getElementById('combat-dock'));
   ui.disposeFieldKit=createFieldKit(game,document.getElementById('field-kit-button'));
   ui.openTownMarket=createTownMarket(game).open;
   ui.openKitchen=createKitchenPanel(game).open;

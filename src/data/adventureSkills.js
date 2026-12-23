@@ -1,8 +1,9 @@
-// Permanent adventure progression, separate from the expedition's temporary upgrade choices.
+// Permanent adventure progression, independent of each expedition's combat XP.
 export const ADVENTURE_SKILLS = Object.freeze([
   Object.freeze({id:'trail', name:'Passo de trilha', description:'+4% de velocidade ao caminhar por grau.', maxRank:3}),
   Object.freeze({id:'harvest', name:'Mãos da horta', description:'+1 unidade em cada colheita manual por grau. Não afeta o ajudante.', maxRank:3}),
   Object.freeze({id:'guard', name:'Guarda firme', description:'−8% do dano de criaturas após a armadura por grau. Dano mínimo: 1.', maxRank:3}),
+  Object.freeze({id:'technique', name:'Domínio da técnica', description:'+10% de dano da técnica ativa da sua classe por grau.', maxRank:3}),
 ]);
 export const MAX_ADVENTURE_LEVEL = 1 + ADVENTURE_SKILLS.reduce((n,s)=>n+s.maxRank,0);
 export const ADVENTURE_REWARDS = Object.freeze({discovery:24, quest:36, harvest:12, defeat:4});
@@ -32,6 +33,7 @@ export function applyAdventureSkills(player,status){
   player.speed=player.speed/(player.adventurePace||1)*next;
   player.adventurePace=next;
   player.adventureGuard=skillRank(status,'guard');
+  player.techniqueRank=skillRank(status,'technique');
 }
 export function incomingCreatureDamage(player,damage){
   const net=Math.max(1,damage-player.armor);

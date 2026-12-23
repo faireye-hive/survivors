@@ -22,7 +22,8 @@ import { World } from '../world/World.js';
 import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
 import { updateEnemies } from '../systems/Enemies.js';
-import { updateCombat } from '../systems/Combat.js';
+import { readAttackMode } from '../data/combatArts.js';
+import { updateCombat,useCombatAction } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
@@ -79,6 +80,7 @@ export class Game {
       xp:0,nextXp:xpForLevel(1),level:1,classId:hero.id,facing:0,inv:0,attackPose:0};
     applyAdventureSkills(this.player,getAdventureStatus());
     this.frameDt=0;this.elapsed=0;this.kills=0;this.spawnTimer=.7;this.lastPickupSound=-10;
+    this.attackMode=readAttackMode();this.artCooldown=0;
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
     this.resourceNodes=[];this.resourceSpawnTimer=3;
@@ -471,6 +473,9 @@ export class Game {
       this.turnView(dx*440*dt,dy*385*dt);
     }
     if(this.town)updateTownLife(this.town,dt);
+    // Consume even indoors or in safe areas; never queue a key through a doorway.
+    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
+    this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.interior){this.stepRoom(dt);return;}
     this.worldTime+=dt;
     if(this.orcLife)stepOrcLife(this.orcLife,dt,this.worldTime,this.player);
@@ -518,7 +523,12 @@ export class Game {
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
     this.updateCampaign(dt,protectedPlayer||quiet);
-    if(!protectedPlayer){updateCombat(this,dt);updateProgression(this,dt);}
+    if(!protectedPlayer){
+      updateCombat(this,dt);
+      if(strike)useCombatAction(this,'attack');
+      if(technique)useCombatAction(this,'art');
+      updateProgression(this,dt);
+    }
     for(const fx of this.effects)fx.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     for(const t of this.floatTexts){t.y-=28*dt;t.life-=dt;}
