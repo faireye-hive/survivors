@@ -1,5 +1,3 @@
-import {loadDragonArt} from './assets/aerie/Delivery.js';
-import {AERIE_ROUTE} from '../../world/DragonAerie.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -37,6 +35,8 @@ import {buildInteriorScene} from './InteriorScenes.js';
 import {createKitchenScenery} from './KitchenScenery.js';
 import {kitchenTier} from '../../world/CommunityKitchen.js';
 import {buildPickup} from './Opponents.js';
+import {loadDragonArt} from './assets/aerie/Delivery.js';
+import {AERIE_ROUTE} from '../../world/DragonAerie.js';
 
 const [aerieX,aerieZ]=AERIE_ROUTE.at(-1);
 const flat=()=>0;
