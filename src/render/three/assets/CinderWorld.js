@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {CINDER_LAND,CINDER_POINTS,cinderRamp} from '../../../world/Cinder.js';
+import {createBellYard} from './CinderBell.js';
 import {createCinderCity} from './CinderCity.js';
 import {createCinderSea} from './CinderSea.js';
 import {compileModel,part,group} from '../Models.js';
@@ -125,7 +126,7 @@ function routes(){
 export function createCinderWorld(){
   const root=group(),sea=createCinderSea();
   root.name='Câmara da Cidade de Cinza';
-  root.add(sea,platformSurface(),routes(),createCinderCity());
-  root.userData.update=(time,reduced)=>sea.userData.update?.(time,reduced);
+  const bell=createBellYard();root.add(sea,platformSurface(),routes(),createCinderCity(),bell);
+  root.userData.update=(time,reduced,story,landing)=>{sea.userData.update?.(time,reduced);bell.userData.sync(story,landing);};
   return root;
 }
