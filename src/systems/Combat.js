@@ -1,13 +1,27 @@
 import {isAdventure} from '../data/territories.js';
 import {canAutoTarget,recordTerritoryDefeat} from './TerritorialEnemies.js';
 import { WEAPONS } from '../data/weapons.js';
-import { distanceSquared, normalize } from '../core/math.js';
+import { normalize } from '../core/math.js';
 import {creditGold} from '../storage/Profile.js';
-function nearest(g,radius=720){
-  let result=null,best=radius*radius;
-  for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)){
-    const d=distanceSquared(e,g.player);if(d<best){best=d;result=e;}
-  }return result;
+import {FIRST} from '../core/CameraView.js';
+import {impactFraction,blockedShot,atFraction} from './CombatTrace.js';
+
+function nearest(g,range,area=false,includeRadius=false){
+  let found=null,best=Infinity;
+  const directional=!area&&isAdventure(g)&&g.viewMode===FIRST&&Number.isFinite(g.gaze?.yaw);
+  const lookX=directional?Math.sin(g.gaze.yaw):0,lookY=directional?-Math.cos(g.gaze.yaw):0;
+  for(const e of g.enemies){
+    if(e.hp<=0||!canAutoTarget(g,e))continue;
+    const dx=e.x-g.player.x,dy=e.y-g.player.y,d=Math.hypot(dx,dy);
+    if(d>range+(includeRadius?e.radius:0))continue;
+    const alignment=directional&&d>0?(lookX*dx+lookY*dy)/d:1;
+    // In first person directional attacks favour the view, not a pursuer at
+    // the player's back. An aura and the overhead mode still cover all sides.
+    if(alignment<.34)continue;
+    const score=d*(1+.8*(1-alignment));
+    if(score<best&&!blockedShot(g,g.player,e)){best=score;found=e;}
+  }
+  return found;
 }
 export function defeatEnemy(g,e){
   if(e.rewarded)return;e.rewarded=true;
@@ -40,32 +54,32 @@ function shoot(g,kind,level,target){
   for(let i=0;i<count;i++){
     const angle=Math.atan2(aim.y,aim.x)+(count===2?(i===0?-.12:.12):0);
     const speed=kind==='dagger'?610:430;
-    g.projectiles.push({kind,x:p.x,y:p.y-23,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+    g.projectiles.push({kind,x:p.x,y:p.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
       radius:kind==='dagger'?10:12,damage:WEAPONS[kind].damage*(1+(level-1)*.5),
       pierce:kind==='dagger'?1+Math.floor(level/2):0,life:1.6,hitIds:new Set()});
   }
   g.audio.play(kind==='dagger'?'slash':'bolt');
 }
-function fire(g,w){
+function fire(g,w,target){
   const p=g.player,lv=w.level;
   p.attackPose=.27;
   if(w.id==='blade'){
-    const target=nearest(g,240),angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.facing;
+    const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.facing;
     p.facing=angle;
     const r=96+lv*10;
     g.effects.push({kind:'slash',x:p.x,y:p.y-22,angle,radius:r,life:.23,duration:.23});
     g.audio.play('slash');
-    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius){
+    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius&&!blockedShot(g,p,e)){
       const a=Math.atan2(e.y-p.y,e.x-p.x),diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
       if(Math.abs(diff)<1.03)hurt(g,e,WEAPONS.blade.damage*(1+(lv-1)*.5));
     }
   }else if(w.id==='aura'){
     const r=92+lv*11;
     g.effects.push({kind:'aura',x:p.x,y:p.y,radius:r,life:.38,duration:.38});
-    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius)hurt(g,e,WEAPONS.aura.damage*(1+(lv-1)*.55));
+    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius&&!blockedShot(g,p,e))hurt(g,e,WEAPONS.aura.damage*(1+(lv-1)*.55));
     g.audio.play('bolt');
   }else{
-    const target=nearest(g);if(target)shoot(g,w.id,lv,target);
+    if(target)shoot(g,w.id,lv,target);
   }
   // Game.step updates facing to travel direction on the next frame. Keep
   // the actual fire direction for the renderer without altering either.
@@ -75,23 +89,31 @@ export function updateCombat(g,dt){
   for(const w of g.weapons){
     w.cooldown-=dt;
     if(w.cooldown<=0){
-      const range=w.id==='blade'?96+w.level*10:w.id==='aura'?92+w.level*11:720;
-      if((isAdventure(g)&&!g.enemies.some(e=>e.hp>0&&canAutoTarget(g,e)&&
-        distanceSquared(e,g.player)<(range+(range===720?0:e.radius))**2))||
-        ((w.id==='bolt'||w.id==='dagger')&&!nearest(g))){w.cooldown=.14;continue;}
-      fire(g,w);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);
+      const ranged=w.id==='bolt'||w.id==='dagger',range=w.id==='blade'?96+w.level*10:w.id==='aura'?92+w.level*11:w.id==='bolt'?688:720;
+      const target=nearest(g,range,w.id==='aura',!ranged);
+      if(!target&&(isAdventure(g)||ranged)){w.cooldown=.14;continue;}
+      fire(g,w,target);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);
     }
   }
   for(const pr of g.projectiles){
-    pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.life-=dt;
+    if(pr.life<=0)continue;
+    const from={x:pr.x,y:pr.y},move=Math.min(dt,pr.life);
+    pr.x+=pr.vx*move;pr.y+=pr.vy*move;
+    const wall=blockedShot(g,from,pr,pr.radius);
+    const hits=[];
     for(const e of g.enemies){
-      if(pr.life<=0)break;
       if(e.hp<=0||!canAutoTarget(g,e)||pr.hitIds.has(e.id))continue;
-      if((e.x-pr.x)**2+(e.y-pr.y)**2<(e.radius+pr.radius)**2){
-        pr.hitIds.add(e.id);hurt(g,e,pr.damage);
-        if(pr.pierce<=0)pr.life=0;else pr.pierce--;
-      }
+      const t=impactFraction(from,pr,e,pr.radius+e.radius);
+      if(Number.isFinite(t))hits.push({e,t});
     }
+    hits.sort((a,b)=>a.t-b.t||a.e.id-b.e.id);
+    for(const {e,t} of hits){
+      if(wall&&blockedShot(g,from,atFraction(from,pr,t),pr.radius))break;
+      pr.hitIds.add(e.id);hurt(g,e,pr.damage);
+      if(pr.pierce<=0){pr.life=0;break;}
+      pr.pierce--;
+    }
+    pr.life=wall?0:Math.max(0,pr.life-dt);
   }
   g.projectiles=g.projectiles.filter(p=>p.life>0);
 }

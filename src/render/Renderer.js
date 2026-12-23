@@ -248,10 +248,10 @@ export class Renderer {
       }
     }
     for(const shot of game.enemyShots||[]){
-      const x=shot.x-camX,y=shot.y-camY;
+      const x=shot.x-camX,y=shot.y-camY-18;
       if(x>-25&&x<w+25&&y>-25&&y<h+25)drawEnemyShot(c,shot,x,y,game.elapsed);
     }
-    for(const pr of game.projectiles)drawProjectile(c,pr,pr.x-camX,pr.y-camY);
+    for(const pr of game.projectiles)drawProjectile(c,pr,pr.x-camX,pr.y-camY-23);
     for(const fx of game.effects)drawEffect(c,fx,fx.x-camX,fx.y-camY);
     for(const pt of game.particles){
       c.globalAlpha=Math.max(0,pt.life/pt.duration);c.fillStyle=pt.color;

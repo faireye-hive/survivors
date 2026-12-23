@@ -13,7 +13,7 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — magia guiada.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**.
+- WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**. Na primeira pessoa, vire a câmera para quem você quer enfrentar: espada, magia e adagas priorizam o arco à frente. No celular, arraste o lado direito para mirar; o lado esquerdo continua reservado ao movimento. A aura ainda protege todos os lados.
 - **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
 - Colete XP e escolha melhorias ao subir de nível. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
