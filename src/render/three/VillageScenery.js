@@ -1,8 +1,8 @@
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
+import { appendMarketProp } from './assets/feira/MarketProps.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
-import { appendMarketProp } from './assets/feira/MarketProps.js';
 import { villageElevation } from '../../world/VillageElevation.js';
 
 const BROWN='#533226', FRAME='#70452d', WOOD='#9d6741', OAK='#b68151';
@@ -68,7 +68,8 @@ function painter(){
     }
     for(const g of Object.values(source))g.dispose();
   }
-  return {stamp,surface,compile,structure:parts.structure};
+  stamp.marketProp=(model,x,z)=>appendMarketProp(parts.structure,model,x,0,z);
+  return {stamp,surface,compile};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -263,6 +264,11 @@ function villageWorkshop(stamp,x,z){
   crate(stamp,x+1.21,front+.88,.34);
 }
 
+// The layout owns placement; only the visual model is selected here.
+function booth(stamp,x,z,_cloth,_trim,kind){
+  stamp.marketProp(kind==='carrot'?'Hortalicas':'Herbolaria',x,z);
+}
+function well(stamp,x,z){stamp.marketProp('Poco',x,z);}
 export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
   {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
@@ -358,7 +364,7 @@ function districtFountain(stamp){
 // Layout uses renderer world units: 1 = 50 game units, +Z faces the camera.
 export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
-  const {stamp,surface,compile,structure}=painter();
+  const {stamp,surface,compile}=painter();
   plaza(surface);
   for(const z of [-.55,1.61]){
     const x=-13.95,front=z<0?-1:1;
@@ -390,9 +396,9 @@ export function createVillageScenery(){
     }
   }
   districtFountain(stamp);
-  appendMarketProp(structure,'Hortalicas',2.32,0,-1.63);
-  appendMarketProp(structure,'Herbolaria',4.72,0,-1.49);
-  appendMarketProp(structure,'Poco',-.82,0,.12);
+  booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
+  booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
+  well(stamp,-.82,.12);
   barrel(stamp,3.84,-3.8);barrel(stamp,-8.53,-3.70);
   crate(stamp,-8.59,-3.12,.53);
   crate(stamp,5.97,-2.15,.47,0,'carrot');
