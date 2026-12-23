@@ -1,3 +1,4 @@
+import {impactFraction,blockedShot,atFraction} from './CombatTrace.js';
 import {incomingCreatureDamage} from '../data/adventureSkills.js';
 import {isAdventure} from '../data/territories.js';
 import {populateTerritories,updateTerritoryIntent,moveTerritorialEnemy,isEngaged} from './TerritorialEnemies.js';
@@ -146,7 +147,7 @@ export function fireBossNova(g,e){
   for(let i=0;i<count;i++){
     const a=offset+i*Math.PI*2/count;
     g.enemyShots.push({
-      x:e.x,y:e.y-18,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
       radius:7,life:3.8,damage:Math.ceil(e.damage*.62),
       kind:'nova',owner:e.id
     });
@@ -160,11 +161,14 @@ export function updateEnemyShots(g,dt){
   g.enemyShots??=[];
   const p=g.player;
   for(const shot of g.enemyShots){
-    const from={x:shot.x,y:shot.y};
-    shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
-    if(crossesFortress(g,from,shot,shot.radius||0)||crossesVolcano(g,from,shot)){shot.life=0;continue;}
-    if(shot.life<=0||p.inv>0)continue;
-    if(distanceSquared(shot,p)>(shot.radius+p.radius*.65)**2)continue;
+    if(shot.life<=0)continue;
+    const from={x:shot.x,y:shot.y},move=Math.min(dt,shot.life),radius=shot.radius||0;
+    shot.x+=shot.vx*move;shot.y+=shot.vy*move;shot.life-=dt;
+    const t=p.inv>0?Infinity:impactFraction(from,shot,p,radius+p.radius*.65);
+    // Check cover up to the contact, not beyond it to the end of this frame.
+    const end=Number.isFinite(t)?atFraction(from,shot,t):shot;
+    if(blockedShot(g,from,end,radius)){shot.life=0;continue;}
+    if(!Number.isFinite(t))continue;
     shot.life=0;
     const damage=incomingCreatureDamage(p,shot.damage);
     p.hp=Math.max(0,p.hp-damage);p.inv=.7;
