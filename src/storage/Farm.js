@@ -1,5 +1,6 @@
 import {getAdventureStatus} from './AdventureRpg.js';
 import {ADVENTURE_REWARDS,skillRank} from '../data/adventureSkills.js';
+import { normalizeOrchard, orchardView, applyOrchard } from './Orchard.js';
 import { FARM_FIELDS, FIELD_OBSTACLES } from '../world/Farmland.js';
 import { readFarmState, writeFarmState } from './Campaign.js';
 
@@ -32,7 +33,7 @@ function normalize(raw){
   // A crop already in an old save keeps its timer and opens its relocated field.
   const cleared=FARM_FIELDS.filter(p=>p.obstacle&&(includes(raw?.cleared,p.id)
     ||(find(CROPS,raw?.planted?.[p.id]?.cropId)&&timestamp(raw.planted[p.id].readyAt)))).map(p=>p.id);
-  return {version:1,coins:integer(raw?.coins),manualHarvests:integer(raw?.manualHarvests),unlocked,cleared,
+  return {version:1,coins:integer(raw?.coins),manualHarvests:integer(raw?.manualHarvests),unlocked,cleared,orchard:normalizeOrchard(raw?.orchard),
     inventory:Object.fromEntries(CROPS.map(({id})=>[id,integer(raw?.inventory?.[id])])),
     upgrades:UPGRADES.filter(u=>includes(raw?.upgrades,u.id)).map(u=>u.id),
     planted:Object.fromEntries(PLOTS.flatMap(p=>{
@@ -70,7 +71,7 @@ function defenseFor(s){
       :'Teste opcional. Se a defesa não for suficiente, você não perde recursos nem construções.'};
 }
 function view(s,now){
-  return {now,coins:s.coins,inventory:{...s.inventory},
+  return {now,coins:s.coins,inventory:{...s.inventory},orchard:orchardView(s,now),
     crops:CROPS.map(c=>({...c,durationMs:s.upgrades.includes('irrigation')?Math.round(c.durationMs*.65):c.durationMs})),
     plots:PLOTS.map(p=>{
       const row=s.planted[p.id];
@@ -144,6 +145,17 @@ export function farmAction(action,id,now=Date.now()){
       if(d.power<d.target)return reject('A defesa não foi suficiente. Nenhum recurso ou construção foi perdido.');
       if(!addCoins(s,d.reward))return reject('A carteira está cheia.');
       s.wins++;message='Defesa vencida: +'+d.reward+' moedas.';break;
+    }
+    case 'orchard:graft':case 'orchard:pick':case 'orchard:basket': {
+      const rank=action==='orchard:pick'?skillRank(getAdventureStatus(),'harvest'):0;
+      const result=applyOrchard(s,action,id,at,rank);
+      if(result.error)return reject(result.error);
+      message=result.message;
+      if(action==='orchard:pick'){
+        s.manualHarvests=Math.min(MAX,s.manualHarvests+1);
+        message+=' +'+ADVENTURE_REWARDS.harvest+' XP de aventura.';
+      }
+      break;
     }
     default:return reject('Ação indisponível.');
   }

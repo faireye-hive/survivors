@@ -25,6 +25,7 @@ import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
 import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
+import {nearbyOrchardTargets} from '../world/Orchard.js';
 import {getFarm,farmAction} from '../storage/Farm.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
@@ -570,6 +571,7 @@ export class Game {
   updateInteractionTarget(){
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
       if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
@@ -705,6 +707,8 @@ export class Game {
     if(target.kind==='room-workshop'){this.ui.openVillagePanel?.(this.ui.el?.['world-interact']);return true;}
     if(target.kind==='farm-panel'){this.ui.openVillagePanel?.();return true;}
     if(target.kind==='farm'){
+      if(target.farmAction?.startsWith('orchard:')&&(!this.villageActive||this.interior||
+        !nearbyOrchardTargets(this.farm,this.player).some(o=>o.key===target.key&&o.farmAction===target.farmAction)))return false;
       const id=target.farmAction==='plant'?{plotId:target.key,cropId:this.farmSeed}:target.key;
       const result=farmAction(target.farmAction,id);
       this.farm=result.farm;

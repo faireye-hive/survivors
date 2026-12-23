@@ -472,7 +472,7 @@ export class Interface {
     this.el['atlas-farm'].hidden=!atFarm||!game.farm;
     if(atFarm&&game.farm){
       this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');
-      this.el['village-hud-fields'].textContent=String(game.farm.plots.filter(p=>p.ready).length);
+      this.el['village-hud-fields'].textContent=String(game.farm.plots.filter(p=>p.ready).length+(game.farm.orchard?.trees.filter(t=>t.stage==='ripe').length??0));
     }
     const supplies=campaignSummary(game.campaign||getCampaign()),wallet=getProfile();
     this.el['world-gold'].textContent=wallet.gold.toLocaleString('pt-BR');

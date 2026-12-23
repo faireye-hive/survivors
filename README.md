@@ -49,6 +49,8 @@ cobrar salário recorrente. Não existe ataque offline. Nas defesas voluntárias
 perder não apaga recursos ou construções. Os três desafios desta versão são
 resolvidos pelo painel, sem ondas jogáveis no cenário 3D.
 
+Ao fundo dos talhões, o [Pomar da cooperativa](docs/POMAR.md) tem três árvores perenes e uma banca de cestas: suas entregas liberam novos enxertos.
+
 Consulte [Zona Segura: regras e roteiro](docs/SAFE_ZONE.md) para próximos passos.
 
 ## Criaturas e territórios
