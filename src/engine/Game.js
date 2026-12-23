@@ -7,6 +7,7 @@ import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../
 import {storyState,storyEvent,storyWellPrompt,STORY_WELL,nearStoryWell,endings,storyHint} from '../world/MainStory.js';
 import {noteQuestEvent} from '../world/Quests.js';
 import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
+import {SPECIES,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/FieldFauna.js';
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
@@ -69,6 +70,7 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
+    this.fieldNotes=loadFieldNotes();
     this.valley=loadValley();this.expeditions=readExpeditions();
     this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife();this.orcLife=createOrcLife();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
@@ -598,6 +600,10 @@ export class Game {
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
+    for(const id of Object.keys(SPECIES)){
+      if(!this.renderer?.fieldResidents?.visible(id))continue;
+      const target=fieldTarget(this,id);if(target)options.push(target);
+    }
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
       if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
@@ -698,6 +704,10 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='field-fauna'){
+      if(!this.renderer?.fieldResidents?.visible(target.key))return false;
+      const note=observeFieldFauna(this,target.key);if(!note)return false;this.explorationNotice(note,11);return true;
+    }
     if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);

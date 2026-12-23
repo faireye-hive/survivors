@@ -1,3 +1,4 @@
+import {FieldResidents} from './assets/fauna/FieldResidents.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -296,6 +297,7 @@ export class Renderer3D{
       this.canvas.dataset.heroModel=this.hero.userData.asset||'procedural';
     }
     const reducedMotion=this.motionPreference?.matches||false;
+    (this.fieldResidents??=new FieldResidents(this.scene)).update(game,ground,reducedMotion);
     this.terrain.grass.setWind(t,reducedMotion);
     this.hero.position.set(px,py,pz);
     const motion=animateActor(this.hero,p,t,{reducedMotion});
@@ -455,6 +457,7 @@ export class Renderer3D{
     this.communityKitchen?.dispose();this.trailCompass?.dispose();this.townActors?.dispose();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
+    this.fieldResidents?.dispose();
     if(this.villageRocks)this.release(this.villageRocks);
     if(this.sewerHatches)this.release(this.sewerHatches);
     this.orchard?.dispose();
