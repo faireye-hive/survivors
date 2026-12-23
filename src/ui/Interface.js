@@ -27,6 +27,7 @@ import {hudStats} from './HudData.js';
 import {paintMinimap} from './WorldMinimap.js';
 import {mapActor,mapYaw} from './MapProjection.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
+import {potteryReserved} from '../world/PotteryQuarter.js';
 import {WEST_DISTRICT_EDGE} from '../world/VillageDistrict.js';
 import {inVillage,nearVillageFrontier} from '../world/Village.js';
 import {insideFortress} from '../world/FortressBounds.js';
@@ -475,7 +476,7 @@ export class Interface {
     this.el.hud.dataset.interior=room?'true':'false';
     this.el['interior-exit'].hidden=!room||room.id===SEA_ID||room.id===SEWER_ID||celestial||planet||isValleyRoom(room.id)||hasExplorationRoom(room.id)||room.id===CINDER_ID||Boolean(room.parentRoom)||game.paused||game.safeZoneOpen;
     const p=game.player;
-    const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
+    const surfaceName=inVillage(game,p)?(potteryReserved(p.x/50,p.y/50)?'Bairro da Olaria':p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
       game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
     this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
       (room.id===SEA_ID?SEA_NAME:room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;

@@ -9,8 +9,10 @@ const NEAR=20,NEAR_CAP=640,FAR_CAP=3100;
 const ZERO=()=>0;
 const f=Math.PI*2;
 const tones=['#ffffff','#f6f0db','#ecf2dc','#eff6e8','#f2ead9'];
+import {POTTERY_TREES} from '../../world/PotteryQuarter.js';
 // Fixed trees frame courtyard, gates and forest edge without occupying paths.
 export const VILLAGE_TREES=Object.freeze([
+  ...POTTERY_TREES.map((p,i)=>({...p,species:i?3:2,width:.72,height:.77,angle:1.3+i})),
   {species:2,x:-10.3,z:1.96,width:.99,height:.91,angle:1.1},
   {species:3,x:-2.6,z:-5.73,width:.94,height:1.03,angle:4.4},
   {species:2,x:7.55,z:-5.95,width:.87,height:.92,angle:2.5},

@@ -53,6 +53,7 @@ function seal(dst){
 export function gatewalkDecorationTriangles(){
   return 80 + decode('galeria').length + GATEWALK_FURNITURE.reduce((n,p)=>n+decode(p.kind).length,0);
 }
+export const stampGatewalkGarden=(layer,x,z,yaw=0)=>stamp(layer,'jardim',x,z,yaw);
 export function addGatewalkDetails(parts){
   for(const p of GATEWALK_FURNITURE)stamp(parts.structure,p.kind,p.x,p.z,p.turn);
   stamp(parts.structure,'galeria',NORTH_GALLERY.x,NORTH_GALLERY.z,NORTH_GALLERY.turn);
