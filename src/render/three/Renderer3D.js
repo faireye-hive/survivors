@@ -314,7 +314,7 @@ export class Renderer3D{
       return root;
     },(root,e)=>{
       root.position.set(e.x/UNIT,ground(e.x/UNIT,e.y/UNIT),e.y/UNIT);
-      if(e.territory?.faction!=='orc')animateActor(root,e,t);
+      if(e.territory?.faction!=='orc')animateActor(root,e,t,{reducedMotion});
       const hp=root.userData.health;hp.visible=e.hp<e.maxHp||e.boss||e.miniBoss;
       hp.quaternion.copy(this.camera.quaternion);const fraction=Math.max(0,e.hp/e.maxHp);
       hp.userData.fill.scale.x=.96*fraction;hp.userData.fill.position.x=-(1-fraction)*.48;

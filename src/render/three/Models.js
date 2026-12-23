@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildSurvivorHero} from './assets/SurvivorHero.js';
+import {animateFauna} from './assets/fauna/AtlasFauna.js';
 import {animateHero} from './HeroMotion.js';
 import {buildOpponent,disposeOpponentResources} from './Opponents.js';
 
@@ -110,7 +111,7 @@ export function animateActor(root,actor,time,options){
   }else if(root.userData.type==='slime'){
     model.scale.set(1+Math.sin(phase)*.06,1-Math.sin(phase)*.08,1+Math.sin(phase)*.04);
   }else if(['bat','wraith'].includes(root.userData.type))model.position.y+=.16+Math.sin(time*5+(actor.id||0))*.12;
-  if(root.userData.wings)root.userData.wings.forEach((w,i)=>w.rotation.z=Math.sin(time*17)*(i?1:-1)*.65);
+  if(root.userData.wings||root.userData.gait)animateFauna(root,actor,time,moving,options?.reducedMotion);
   root.visible=!(actor.inv>0&&Math.floor(time*18)%2===0);
 }
 export function disposeModelResources(){disposeOpponentResources();for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose();geometries.clear();materials.clear();}
