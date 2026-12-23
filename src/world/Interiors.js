@@ -1,3 +1,4 @@
+import {GATEWALK_OBSTACLES} from './Gatewalk.js';
 import {KITCHEN} from './CommunityKitchen.js';
 import {slide} from './SlideBounds.js';
 import {NORTH_FACADES,NORTH_WELL_BOUNDS} from './NorthDistrict.js';
@@ -41,6 +42,6 @@ export const VILLAGE_FACADES=Object.freeze([
 ].map(Object.freeze));
 const stove={left:KITCHEN.x-22,right:KITCHEN.x+22,top:KITCHEN.y-22,bottom:KITCHEN.y+22};
 const table={left:KITCHEN.x+43,right:KITCHEN.x+126,top:KITCHEN.y-21,bottom:KITCHEN.y+8};
-const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS,stove];
+const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,...GATEWALK_OBSTACLES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS,stove];
 const WITH_TABLE=[...VILLAGE_OBSTACLES,table];
 export const moveAtFacades=(p,next,radius=14,hasTable=false)=>slide(p,next.x,next.y,hasTable?WITH_TABLE:VILLAGE_OBSTACLES,radius);
