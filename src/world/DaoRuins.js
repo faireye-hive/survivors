@@ -22,7 +22,13 @@ export const DAO_WALLS=freeze([
   {x:0,z:-6.62,w:4.4,d:.82,h:3.65},{x:-4.55,z:-4.35,w:3.4,d:.86,h:3.09},
   {x:4.55,z:-4.35,w:3.4,d:.86,h:3.2}
 ]);
-const SOLIDS=[...DAO_WALLS,...DAO_COLUMNS,...DAO_STATUES];
+export const RAIN_DEVICES=Object.freeze([
+  {id:'source',name:'Nascente',x:-3.48,z:.80,sigil:0},
+  {id:'basin',name:'Cisterna',x:-3.03,z:-3.30,sigil:1},
+  {id:'vent',name:'Respiradouro',x:3.53,z:.72,sigil:2},
+  {id:'archive',name:'Arquivo da Chuva',x:0,z:-2.63}
+].map(Object.freeze));
+const SOLIDS=[...DAO_WALLS,...DAO_COLUMNS,...DAO_STATUES,...RAIN_DEVICES.map(q=>({...q,w:q.id==='archive'?1.64:.72,d:q.id==='archive'?1.20:.72}))];
 export function daoReserve(x,z,pad=0){
   return Math.abs(x-DAO_RUINS.x)<7+pad&&z-DAO_RUINS.z>-7.3-pad&&z-DAO_RUINS.z<4.1+pad;
 }

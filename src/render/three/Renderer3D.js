@@ -270,7 +270,7 @@ export class Renderer3D{
       }
       if(this.valleySurface){
         this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap);
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,game.town?.wallet?.rainArchive);
       }
       if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);

@@ -1,3 +1,4 @@
+import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
 import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
 import {flightMemory,roostTarget,eagleAction,tickFlight,flightHint,walkPastRoost} from '../world/SunsetFlight.js';
@@ -681,6 +682,9 @@ export class Game {
         if(dist<=s.range)options.push({kind:'exploration-site',key:s.id,x:s.x,y:s.y,dist,
           label:'E · '+(s.room?'Entrar: ':'Examinar: ')+s.name});
       }
+      if(this.town?.wallet)for(const station of RAIN_DEVICES){
+        const t=rainTarget(p,station,this.town.wallet);if(t)options.push(t);
+      }
       for(const panel of DAO_PANELS){
         const point=daoReadTarget(p,panel);
         if(point)options.push({kind:'dao-reading',key:panel.id,...point,label:'E · Ler: '+panel.title});
@@ -805,6 +809,12 @@ export class Game {
       const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
     }
     if(target.kind==='cinder-point')return this.cinderInteraction();
+    if(target.kind==='rain-archive'){
+      const w=this.town?.wallet,station=RAIN_DEVICES.find(s=>s.id===target.key);
+      if(this.state!=='playing'||this.interior||!this.villageActive||!w||!rainTarget(this.player,station,w))return false;
+      const result=commitRain(w,target.key,saveTownWallet);if(!result)return false;
+      this.explorationNotice(result.text,18);this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='dao-reading'){
       const panel=DAO_PANELS.find(q=>q.id===target.key);
       if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
