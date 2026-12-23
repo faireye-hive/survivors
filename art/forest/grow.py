@@ -7,6 +7,8 @@ import argparse, math, os, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from leaf_spray import paint,level
 
 args = argparse.ArgumentParser()
 args.add_argument('--runtime', required=True)
@@ -28,14 +30,23 @@ swatches=sum(pal,[])
 def srgb(n):
     c=n/255
     return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+atlas_n,atlas_values=paint()
+atlas=bpy.data.images.new('Pincel de folhas · alpha',width=atlas_n,height=atlas_n,alpha=True)
+atlas.colorspace_settings.name='Non-Color'
+atlas.pixels.foreach_set([c for k in atlas_values for c in (level(k),level(k),level(k),float(k>0))])
+atlas.pack()
 materials=[]
 for value in swatches:
     rgb=[srgb(int(value[i:i+2],16)) for i in (0,2,4)]
     m=bpy.data.materials.new('Pigment · '+value)
     m.diffuse_color=(*rgb,1)
     m.use_nodes=True
-    bs=m.node_tree.nodes.get('Principled BSDF')
-    bs.inputs['Base Color'].default_value=(*rgb,1)
+    ns=m.node_tree.nodes; links=m.node_tree.links;bs=ns.get('Principled BSDF')
+    base=ns.new('ShaderNodeRGB');base.name='Pigment';base.outputs[0].default_value=(*rgb,1)
+    image=ns.new('ShaderNodeTexImage');image.image=atlas; image.interpolation='Linear'
+    mix=ns.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1
+    links.new(base.outputs[0],mix.inputs[1]);links.new(image.outputs['Color'],mix.inputs[2])
+    links.new(mix.outputs[0],bs.inputs['Base Color']);links.new(image.outputs['Alpha'],bs.inputs['Alpha'])
     bs.inputs['Roughness'].default_value=.96
     materials.append(m)
 def radial(a):
@@ -45,7 +56,7 @@ class Sculpture:
     def __init__(self,name,far):
         self.name=name
         self.far=far
-        self.v=[]; self.faces=[]; self.c=[]; self.soft=set()
+        self.v=[]; self.faces=[]; self.c=[]; self.soft=set();self.uv={}
     def vert(self,p):
         self.v.append(V(p))
         return len(self.v)-1
@@ -95,6 +106,8 @@ class Sculpture:
         if self.far:
             points=[c+V((sx*math.cos(TAU*i/5+phase),sy*math.sin(TAU*i/5+phase),sz*.08*math.sin(i+phase))) for i in range(5)]
             self.poly(c,points,c+up*(sz*.91),c-up*(sz*.8),ink,phase);return
+        full=(sx,sy,sz)
+        sx*=.84;sy*=.84;sz*=.80
         rings=[]
         for h,w,shift in [(-.35,.86,0),(.40,.89,.34)]:
             ring=[]
@@ -115,30 +128,25 @@ class Sculpture:
             self.tri(lo[i],hi[j],hi[i],p+int((i+phase)%5==2),c)
             self.tri(hi[i],hi[j],a,ink+3+int((i+phase)%4==1),c)
             self.soft.update(range(first,len(self.faces)))
-            if (i+phase)%3!=0:
-                # Two/three overlapping leaf-shaped brushstrokes on the crown,
-                # laid into the facet itself, not freestanding camera-facing cards.
-                a0,a1,ap=(self.v[vv] for vv in (hi[i],hi[j],a))
-                normal=(a1-a0).cross(ap-a0).normalized()
-                if normal.dot((a1+a0+ap)/3-c)<0:normal=-normal
-                # Folded sprays interrupt the outline at the lower edge.
-                # All quads face outwards: no two-sided transparency/overdraw.
-                for k in range(1 if ink==23 else 2):
-                    l0,l1,h0=self.v[lo[i]],self.v[lo[j]],self.v[hi[i]]
-                    t=.18+k*.43
-                    attach=l0.lerp(l1,t)*.80+h0*.20
-                    side=(l1-l0).normalized()
-                    outward=V((attach.x-c.x,attach.y-c.y,0)).normalized()
-                    length=(.16 if ink==23 else .13)*(1+.29*math.sin(i+phase))
-                    back=attach-outward*(length*.14)+up*(length*.14)
-                    # Leaf tips in bunches: staggered ochre/green flakes that
-                    # are still readable against sky without a texture.
-                    tip=attach+outward*(length*.87)-up*(length*.94)+side*(length*.34)
-                    l=attach-side*(length*.40)+outward*(length*.39)-up*(length*.26)
-                    r=attach+side*(length*.45)+outward*(length*.49)-up*(length*.32)
-                    A,B,C,D=[self.vert(pt) for pt in [back,l,tip,r]]
-                    self.tri(A,B,C,ink+2+(i+phase+k)%2,c)
-                    self.tri(A,C,D,ink+3+(i+phase)%2,c)
+        # Fan outward over and beyond the rounded core. Individual leaves are
+        # painted into a 96px atlas; only a pair of triangles per spray.
+        sx,sy,sz=full
+        for j in range(11 if ink==18 else 10):
+            high=j>=7
+            a=phase*.72+(j if not high else j-7)*TAU/(7 if not high else (4 if ink==18 else 3))+(1.12 if high else 0)
+            out=radial(a);side=radial(a+math.pi*.5)
+            ext=math.hypot(out.x*sx,out.y*sy)
+            # UV0 is attached inside the crown; the silhouette ends in
+            # separate leaves rather than a polygon edge.
+            base=c+out*ext*(.35 if high else .63)+up*sz*(.37 if high else .5)
+            tip=c+out*ext*(.80 if high else 1.09)+up*sz*((1.02+.12*math.sin(a)) if high else (-.81-.11*math.cos(a)))
+            spread=(.52 if high else .67)*(sx+sy)*.5
+            offset=side*spread
+            indices=[self.vert(pt) for pt in (base-offset,base+offset,tip+offset,tip-offset)]
+            mapping=dict(zip(indices,[(.154,.00),(.975,.00),(.975,1),(.154,1)]))
+            for tr in ((0,1,2),(0,2,3)):
+                self.tri(*(indices[t] for t in tr),ink+(3 if high else 2)+int((j+phase)%3==1),c)
+                self.uv[len(self.faces)-1]=mapping
     def leaf(self,c,a,r,ink):
         # Opaque folded leaf: eight triangles enclose the silhouette both sides.
         d=radial(a); s=radial(a+TAU/4); c=V(c)
@@ -148,8 +156,11 @@ class Sculpture:
         mesh.from_pydata(self.v,[],self.faces)
         mesh.update()
         for m in materials:mesh.materials.append(m)
+        uv=mesh.uv_layers.new(name='Pincel')
         for f,c in zip(mesh.polygons,self.c):
             f.material_index=c;f.use_smooth=f.index in self.soft
+            for loop in f.loop_indices:
+                uv.data[loop].uv=self.uv.get(f.index,{}).get(mesh.loops[loop].vertex_index,(.05,.05))
         obj=bpy.data.objects.new(self.name,mesh); coll.objects.link(obj)
         obj.location.x=offset
         obj['survivors_species']=species;obj['survivors_lod']='far' if self.far else 'near'
@@ -242,7 +253,7 @@ def hardwood(birch,far):
         m.crown(p,(rx,ry,rz),ink,i)
         if not far:
             # Edge sprays break the rounded crown at the face and silhouette.
-            for k in range(2 if birch else 1):
+            for k in range(1):
                 angle=i*2.24+k*2.18
                 d=radial(angle)
                 tip=p+V((d.x*rx*.85,d.y*ry*.85,-rz*.27))

@@ -2,7 +2,7 @@ import {districtReserved} from '../../world/VillageDistrict.js';
 import * as T from 'three';
 import {hash2} from '../../core/math.js';
 import {villagePathCoverage} from './VillageScenery.js';
-import {createWoodlandAssets} from './assets/forest/BlenderWoodland.js';
+import {createWoodlandAssets,createForestBrush} from './assets/forest/BlenderWoodland.js';
 
 // Concentrate detailed foliage around the player rather than raising the forest triangle budget.
 const NEAR=20,NEAR_CAP=640,FAR_CAP=3100;
@@ -49,7 +49,7 @@ export function treeAtTile(tx,tz,x,z,edge=false){
 const color=new T.Color();
 export class Forest {
   constructor(root){
-    this.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,flatShading:false});
+    this.material=new T.MeshStandardMaterial({map:createForestBrush(),alphaTest:.42,vertexColors:true,roughness:.96,metalness:0,flatShading:false});
     this.detailed=createWoodlandAssets();
     this.batches=this.detailed.map(({id,geometry,coarse})=>{
       const level=(asset,n,shadow)=>{
@@ -96,6 +96,6 @@ export class Forest {
     for(const {near,far} of this.batches)for(const {mesh} of [near,far]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();
     }
-    this.material.dispose();
+    this.material.map.dispose();this.material.dispose();
   }
 }

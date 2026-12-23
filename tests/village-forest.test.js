@@ -80,3 +80,22 @@ test('painted crowns keep Blender smooth normals while trunks and firs retain ha
     for(const {geometry} of world.forest.detailed.slice(2))assert.ok(smoothCount(geometry)>100);
   }finally{world.destroy();}
 });
+
+test('a single small alpha-tested brush supplies the silhouette; no blended per-tree draw batches',()=>{
+  const world=new Terrain(new Scene());
+  try{
+    const forest=world.forest,{material}=forest,{data,width,height}=material.map.image;
+    assert.equal(material.transparent,false);assert.ok(material.alphaTest>0);
+    assert.equal(width,96);assert.equal(height,96);
+    const alpha=Array.from(data.filter((_,i)=>i%4===3));
+    assert.ok(alpha.includes(0)&&alpha.includes(255));
+    assert.equal(data[(4+4*width)*4+3],255,'wood samples the reserved opaque texel');
+    for(const [i,{near,far}] of forest.batches.entries()){
+      assert.equal(near.mesh.material,material);assert.equal(far.mesh.material,material);
+      const uv=near.mesh.geometry.attributes.uv;
+      assert.equal(uv.count,near.mesh.geometry.attributes.position.count);
+      assert.equal(uv.array.some(n=>n>.20),i>1,'only near broadleaf crowns use textured sprays');
+      assert.equal(far.mesh.geometry.attributes.uv.array.some(n=>n>.20),false);
+    }
+  }finally{world.destroy();}
+});
