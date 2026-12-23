@@ -1,3 +1,4 @@
+import {artFor,setAttackMode} from '../data/combatArts.js';
 import {bondDescription} from '../world/RangerBond.js';
 import {EQUIPMENT,gearChange,gearQuantity} from '../data/equipment.js';
 import {TOWN_GOODS} from '../world/TownEconomy.js';
@@ -86,7 +87,7 @@ export function createFieldKit(game,trigger){
    const s=hudStats(game);content.append(title('FICHA / EXPEDIÇÃO',s.name));
    const list=element('dl','kit-stats');list.append(stat('Vida',s.hp+' / '+s.maxHp),stat('Poder',s.mightPct+'%'),stat('Armadura',s.armor),
      stat('Velocidade',s.speed),stat('Nível da expedição',s.level),stat('XP da expedição',s.xp+' / '+s.nextXp));
-   content.append(list,title('EM COMBATE','Habilidades automáticas'));
+   content.append(list,title('EM COMBATE','Armas da expedição'));
    const abilities=element('ul','kit-stock');for(const w of s.weapons){const li=element('li');li.append(element('span','',w.name),element('b','','Nv. '+w.level));abilities.append(li);}
    content.append(abilities);
  }
@@ -95,6 +96,15 @@ export function createFieldKit(game,trigger){
    content.append(title('TRILHA / AVENTURA','Técnicas do explorador'));
    const info=element('dl','kit-stats');info.append(stat('Nível de aventura',r.level),stat('XP de aventura',r.nextLevelXp?r.xp+' / '+r.nextLevelXp:'Nível máximo'),stat('Pontos livres',r.skillPoints));content.append(info);
    content.append(element('p','kit-hint','Descubra lugares, conclua missões, colha ou vença criaturas para ganhar XP.'));
+   const a=artFor(game.player),mode=game.attackMode==='auto'?'auto':'manual';
+   const card=element('section','kit-skill'),detail=element('div');
+   detail.append(element('span','kit-kicker','TÉCNICA DE CLASSE · R'),element('h4','',a.name),
+     element('p','',a.detail+' Recarga: '+a.cooldown+' s. O domínio aumenta seu dano.'),
+     element('p','',mode==='auto'?'Ataques básicos automáticos. Use R para a técnica.':'Use F para atacar na direção da mira e R para a técnica, ou toque nos botões.'));
+   const modeButton=makeButton('kit-action',mode==='auto'?'Usar ataque manual':'Usar ataque automático',()=>{
+     setAttackMode(game,mode==='auto'?'manual':'auto');render();content.querySelector('[data-mode]').focus();
+   });
+   modeButton.dataset.mode=mode;card.append(detail,modeButton);content.append(card);
    const grid=element('div','kit-skill-list');for(const s of r.skills){
      const row=element('section','kit-skill'),details=element('div');
      details.append(element('span','kit-kicker','GRAU '+s.rank+' / '+s.maxRank),element('h4','',s.name),element('p','',s.description));

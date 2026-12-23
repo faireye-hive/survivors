@@ -1,3 +1,4 @@
+import {AERIE_ID,AERIE_NAME,AERIE_GRID,aerieBodyBlocks} from './DragonAerie.js';
 // Tile centers, map bounds and exits are in metres; actors move at 50 units/m.
 export const EXPLORATION_ROOM_UNIT=50;
 const CELL=2.65;
@@ -17,6 +18,7 @@ const make=(name,grid,entrance,far=null)=>{
   });
 };
 export const EXPLORATION_ROOMS=Object.freeze({
+  [AERIE_ID]:make(AERIE_NAME,AERIE_GRID,[7,12]),
   eco:make('Gruta do Eco',[
     '.........','...###...','..##l##..','..#ll##..','..###k#..','....##...','....#....','....#....'
   ],[4,7]),
@@ -35,7 +37,7 @@ export function explorationRoomSpawn(id,from='entry'){
 }
 export function explorationRoomWalkable(id,x,y,radius=0){
   const room=EXPLORATION_ROOMS[id];
-  if(!room)return false;
+  if(!room||id===AERIE_ID&&aerieBodyBlocks(x/EXPLORATION_ROOM_UNIT,y/EXPLORATION_ROOM_UNIT,radius/EXPLORATION_ROOM_UNIT))return false;
   for(const ox of [-radius,radius])for(const oy of [-radius,radius]){
     const col=Math.floor(((x+ox)/EXPLORATION_ROOM_UNIT-room.bounds.left)/room.cell);
     const row=Math.floor(((y+oy)/EXPLORATION_ROOM_UNIT-room.bounds.top)/room.cell);

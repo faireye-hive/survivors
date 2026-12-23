@@ -21,10 +21,10 @@ const resident=(id,name,role,title,home,work,start,end,meal)=>freeze({
 });
 export const TOWN_RESIDENTS=freeze([
   resident('ana','Ana','farmer','Agricultora','home-west','fields',6,16,12),
-  resident('bento','Bento','water','Aguadeiro','home-east','well',5,15,11.5),
-  resident('cira','Cira','hunter','Caçadora','home-north','forest',6,17,13),
+  resident('bento','Bento','water','Aguadeiro','home-east','river',5,15,11.5),
+  resident('cira','Cira','hunter','Caçadora','home-north','hunt',6,17,13),
   resident('davi','Davi','forager','Coletor','home-west','forest',7,16,12.5),
-  resident('elsa','Elsa','woodworker','Madeireira','home-north','woodshop',7,17,12),
+  resident('elsa','Elsa','woodworker','Madeireira','home-north','copse',7,17,12),
   resident('felix','Félix','miner','Mineiro','home-west','quarry',6,16,11.75),
   resident('gia','Gia','tailor','Costureira','home-east','loom',8,17,13.25),
   resident('hugo','Hugo','smith','Ferreiro','home-north','forge',8,18,12.75),
@@ -51,6 +51,8 @@ export function createTownEconomy(){
       id:r.id,coins:120,stock:{water:2,meals:2},cargo:{},workedAt:-1,lastCraft:-1,
       hunger:8+(i*13)%26,thirst:7+(i*11)%32,health:100,activity:null
     }])),
+    // Resources belong to this active town session; no wall-clock/offline regeneration.
+    woodland:{game:4,timber:5},
     field:{seededAt:0,readyAt:40,harvests:0}, stats:{produced:{},npcSales:0,npcBuys:0,playerTrades:0,lessons:0,heals:0}
   };
 }
@@ -89,7 +91,7 @@ export function marketOpen(state){
   return h>=BY_ID.lia.schedule.start&&h<BY_ID.lia.schedule.end;
 }
 export function tradeTownGood(state,player,{side,good,quantity=1}={}){
-  if(!marketOpen(state))return {ok:false,reason:'closed'};
+  if(!marketOpen(state)||!present(state,'lia','market'))return {ok:false,reason:'closed'};
   if(side!=='buy'&&side!=='sell')return {ok:false,reason:'invalid'};
   if(side==='sell'&&player?.stock&&Number.isInteger(quantity)&&quantity>0&&player.equipment&&
     Object.values(player.equipment).includes(good)&&availableForSale(player,good)<quantity)return {ok:false,reason:'equipped'};
@@ -156,15 +158,29 @@ function prepare(state,n,r){
     buy(state,n,id,Math.max(0,qty*2-available(n.stock,id)));
   }
 }
-const activity=(r,kind,location,label)=>({id:r.id,kind,location,label});
+// A headless economy has no traversal cost. The live simulation supplies the actual
+// occupied node (null in transit); goods cannot be produced or sold on the road.
+const present=(s,id,place)=>!s.onsite||s.onsite[id]===place;
+const activity=(r,kind,location,label,duty='rest')=>({id:r.id,kind,location,label,duty});
+const DUTY=freeze({water:'drawWater',hunter:'hunt',forager:'gather',woodworker:'chop',miner:'mine',
+  tailor:'sew',smith:'hammer',bowyer:'fletch',cook:'cook',merchant:'sell',teacher:'teach',healer:'heal',farmer:'farm'});
+const delivers=freeze({water:'water',woodworker:'wood',hunter:'meat'});
+function marketBusiness(state,n,r,day,shift){
+  cargoSale(state,n);buyReserves(state,n,r);prepare(state,n,r);
+  if(shift===2&&day%4===0&&n.replacedOn!==day){
+    const demand={hunter:day%8===0?'bows':'arrows',smith:'clothes',tailor:'medicine',bowyer:'swords'};
+    const id=demand[r.role];
+    if(id){if(available(n.stock,id))debit(n.stock,id,1);buy(state,n,id,1);n.replacedOn=day;}
+  }
+}
 export function townActivity(state,id){
   const r=Object.hasOwn(BY_ID,id)?BY_ID[id]:null;
   if(!r)return null;
   return state.residents[id].activity??activity(r,'rest',r.home,'Em casa');
 }
 const WORK_LABEL=freeze({
-  water:'Busca água no poço',hunter:'Caça nos arredores',forager:'Recolhe ervas e fibras',
-  woodworker:'Separa madeira',miner:'Extrai minério',tailor:'Faz roupas',smith:'Trabalha na forja',
+  farmer:'Cuida da plantação',water:'Enche os baldes na margem do rio',hunter:'Caça na clareira da mata',forager:'Recolhe ervas e fibras',
+  woodworker:'Corta lenha no bosque',miner:'Extrai minério',tailor:'Faz roupas',smith:'Trabalha na forja',
   bowyer:'Faz arcos e flechas',cook:'Prepara refeições',merchant:'Atende na banca',
   teacher:'Ensina',healer:'Atende na enfermaria'
 });
@@ -192,12 +208,20 @@ function work(state,n,r){
   const afternoon=townHour(state)>r.schedule.meal;
   const batch=2*day+Number(afternoon);
   if(n.lastCraft!==batch){
-    n.lastCraft=batch;
+    n.lastCraft=batch;n.lastCraftOK=false;
+    const source=r.role==='hunter'?'game':r.role==='woodworker'?'timber':null;
+    if(source&&state.woodland[source]<=0)return r.role==='hunter'?'Procura rastros na mata':'Inspeciona o bosque';
     for(let i=0;i<choices.length;i++){
       const [ins,outs]=choices[(day+Number(afternoon)+i)%choices.length];
-      if(craft(state,n,ins,outs)){n.workedAt=day;break;}
+      if(craft(state,n,ins,outs)){
+        if(source)state.woodland[source]--;
+        n.workedAt=day;n.craftedAt=state.tick;n.lastCraftOK=true;
+        if(delivers[r.role])n.deliverAt=state.tick+2;
+        break;
+      }
     }
   }
+  if(n.lastCraftOK===false)return r.role==='hunter'?'Procura rastros na mata':r.role==='woodworker'?'Inspeciona o bosque':'Confere as provisões da oficina';
   return WORK_LABEL[r.role];
 }
 function needs(state,n){
@@ -228,6 +252,10 @@ const buyReserves=(state,n,r)=>{
 function tick(state){
   state.tick++;state.clock=state.tick*TOWN_TICK_SECONDS;
   const h=townHour(state),open=marketOpen(state),day=townDay(state);
+  if(h===6){
+    state.woodland.game=Math.min(4,state.woodland.game+2);
+    state.woodland.timber=Math.min(5,state.woodland.timber+2);
+  }
   if(h===7){
     // A small town stipend keeps care, public teaching and poorer artisans
     // in the cash economy. It circulates existing market coins, not new ones.
@@ -242,24 +270,40 @@ function tick(state){
   }
   for(const r of TOWN_RESIDENTS){
     const n=state.residents[r.id],result=needs(state,n),{start,end,meal}=r.schedule;
+    const shift=h>=start-.5&&h<start?0:h>=meal&&h<meal+.75?1:h>=end&&h<end+.75?2:null;
+    // A scheduled market visit lasts until arrival, not just until the shopping
+    // window expires halfway across town. A closed stall cancels the trip.
+    if(!open)n.visit=null;
+    if(open&&shift!==null&&n.lastVisit!==3*day+shift&&n.visit==null)n.visit=shift;
+    if(open&&n.deliverAt!=null&&state.tick>=n.deliverAt&&n.visit==null)n.visit=3;
     let a;
-    if(result==='water')a=activity(r,'water',h>=start&&h<end?'well':r.home,'Bebe água');
-    else if(result==='meal')a=activity(r,'meal',h>=start&&h<end?'kitchen':r.home,'Faz uma refeição');
-    else if(result==='heal')a=activity(r,'heal','clinic','Recebe cuidados');
-    // A half-hour before work and another after work permit actual transfers.
-    // Breakfast jobs preceding market hours do the first restock at the break.
-    else if(open&&(h>=start-.5&&h<start||h>=meal&&h<meal+.75||h>=end&&h<end+.75)){
-      cargoSale(state,n);buyReserves(state,n,r);prepare(state,n,r);
-      if(h===end&&day%4===0&&['hunter','smith','tailor','bowyer'].includes(r.role)){
-        const demand={hunter:day%8===0?'bows':'arrows',smith:'clothes',tailor:'medicine',bowyer:'swords'};
-        const id=demand[r.role];
-        // Wearing out a tool or spending ammunition creates recurring demand.
-        if(available(n.stock,id))debit(n.stock,id,1);
-        buy(state,n,id,1);
+    if(result==='water')a=activity(r,'water',n.activity?.location??r.home,'Bebe da reserva','drink');
+    else if(result==='meal')a=activity(r,'meal',n.activity?.location??r.home,'Faz uma refeição','eat');
+    else if(result==='heal')a=activity(r,'heal',n.activity?.location??r.home,'Usa seus remédios','heal');
+    else if(n.visit!=null){
+      const waiting=present(state,r.id,'market')&&!present(state,'lia','market');
+      a=activity(r,'market','market',waiting?'Espera a comerciante na banca':'Compra e vende na feira',waiting?'inspect':'market');
+      if(present(state,r.id,'market')&&present(state,'lia','market')){
+        marketBusiness(state,n,r,day,n.visit);
+        if(n.visit<3)n.lastVisit=3*day+n.visit;
+        n.visit=null;n.deliverAt=null;
       }
-      a=activity(r,'market','market','Compra e vende na feira');
+    }else if(r.id==='davi'&&h>=6&&h<7){
+      a=activity(r,'chore','spine','Varre a rua antes de ir à mata','sweep');
+      if(present(state,r.id,'spine'))n.sweptDay=day;
+    }else if(r.id==='gia'&&h>=18&&h<20){
+      a=activity(r,'chore',r.home,'Arruma a casa depois da oficina','housekeep');
+      if(present(state,r.id,r.home))n.homeKeptDay=day;
     }else if(h>=start&&h<end){
-      a=activity(r,'work',r.work,work(state,n,r));
+      const here=present(state,r.id,r.work);
+      let label=here?work(state,n,r):WORK_LABEL[r.role]??'Seguem os trabalhos';
+      let duty=here&&n.lastCraftOK===false?'inspect':DUTY[r.role];
+      if(r.role==='farmer'&&label==='Colhe grãos')duty='harvest';
+      // Sharpen only real blades in the smith's batch, never mint a second sword.
+      if(r.role==='smith'&&here&&n.cargo.swords>0&&state.tick>n.craftedAt+1&&state.tick%8>=4){
+        duty='sharpen';label='Afia a lâmina da encomenda';
+      }
+      a=activity(r,'work',r.work,label,duty);
     }else{
       a=activity(r,'rest',r.home,h>=21||h<5?'Dorme em casa':'Descansa em casa');
     }
@@ -279,7 +323,7 @@ export function stepTownEconomy(state,seconds){
 }
 export function townService(state,player,id){
   if(id!=='mara'&&id!=='nara')return {ok:false,reason:'invalid'};
-  if(townActivity(state,id).kind!=='work')return {ok:false,reason:'closed'};
+  if(townActivity(state,id).kind!=='work'||!present(state,id,BY_ID[id].work))return {ok:false,reason:'closed'};
   const resident=state.residents[id],price=id==='nara'?10:14;
   if(!countOk(player?.coins)||player.coins<price)return {ok:false,reason:'gold'};
   if(id==='mara'){

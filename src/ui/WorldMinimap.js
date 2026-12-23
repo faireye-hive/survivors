@@ -1,8 +1,10 @@
+import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {frontierPortal} from '../world/FrontierPortal.js';
 import {REGIONS} from '../storage/Campaign.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
-import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
+import {POTTERY_ROAD,POTTERY_HOUSE,POTTERY_KILN,POTTERY_STALL} from '../world/PotteryQuarter.js';
+import {NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
 import {METEOR,meteorDistance} from '../world/Meteor.js';
 import {EXPLORATION_SITES} from '../world/Exploration.js';
@@ -21,13 +23,19 @@ import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
 import {VALLEY_SITES,VALLEY_NAMES,RUIN_EXIT,isValleyRoom,ruinWalkable} from '../world/Valley.js';
 import {VOLCANO,VOLCANO_ENTRANCE,volcanoTrail,volcanicDistance} from '../world/Volcano.js';
 import {SEWER_ID,SEWER_TILES,SEWER_CELL,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_HATCHES} from '../world/Sewer.js';
+import {ISLES,FERRY,SEA_ID,SEA_NAME,SEA_LIMIT,berth} from '../world/Archipelago.js';
 import {CAVE_ID,CAVE_NAMES,caveBoundary,waterBoundary,BRIDGE,CAVE_LINKS,approachWidth,approachX} from '../world/Cave.js';
 import {ROOM_BOUNDS,ROOM_EXIT,DOORS,VILLAGE_FACADES} from '../world/Interiors.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../world/Celestial.js';
 import {EXPEDITIONS} from '../world/PlanetExpeditions.js';
 import {PLANET_RETURN,PLANETS} from '../world/CelestialRoutes.js';
 
+import {GATEWALK_ROWS,NORTH_GALLERY} from '../world/Gatewalk.js';
+
 const U=50,TAU=2*Math.PI;
+const gatewalkMap=[...GATEWALK_ROWS.map(([z,l])=>[l*U,z*U]),
+  ...GATEWALK_ROWS.slice().reverse().map(([z,,r])=>[r*U,z*U])];
+const clayMap=[...POTTERY_ROAD.map(([x,n])=>[x*U,n*U]),...POTTERY_ROAD.slice().reverse().map(([x,,s])=>[x*U,s*U])];
 const rect=(left,top,right,bottom)=>({left,top,right,bottom});
 const metric=(l,t,r,b)=>rect(l*U,t*U,r*U,b*U);
 const box=(x,y,width,depth)=>rect(x-width*.5,y-depth*.5,x+width*.5,y+depth*.5);
@@ -133,7 +141,13 @@ function surface(ctx,map,game,view){
       for(const t of ORCHARD_TREES)m.dot(t.x,t.y,'#547443',1.4);
       m.dot(ORCHARD_STALL.x,ORCHARD_STALL.y,'#805739',1.7,scale>.05?'Pomar':null);
     }
-    m.oval(NORTH_SQUARE.x*U,NORTH_SQUARE.z*U,NORTH_SQUARE.rx*U,NORTH_SQUARE.rz*U,0,'#d4b582');
+    m.path(gatewalkMap,null,0,'#d4b582');
+    if(view.mode==='village'||view.mode==='local'){
+      m.path(clayMap,null,0,'#be916a');
+      for(const p of [POTTERY_HOUSE,POTTERY_STALL])m.box(box(p.x*U,p.z*U,p.w*U,p.d*U),'#b98c6d','#775547',.65);
+      m.dot(POTTERY_KILN.x*U,POTTERY_KILN.z*U,'#925a40',2.15,view.mode==='village'?'Olaria':null);
+    }
+    if(view.mode==='village')m.box(box(NORTH_GALLERY.x*U,NORTH_GALLERY.z*U,NORTH_GALLERY.width*U,NORTH_GALLERY.depth*U),'#8a735b','#76543b',.6);
     m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);
     for(const h of SEWER_HATCHES)m.dot(h.x,h.y,'#2e6867',2);
@@ -147,6 +161,7 @@ function surface(ctx,map,game,view){
       m.dot(DOORS.workshop.x,DOORS.workshop.y,'#754d37',2,scale>.10?'Oficina':null);
     }
     for(const o of [...TRAIL_WATERS,...TRAIL_PITS])m.oval(o.x*U,o.z*U,o.rx*U,o.rz*U,o.angle,o.kind==='pool'?'#77a9a3':'#44423b','#745942');
+    m.dot(FERRY.x,FERRY.y,'#2b7081',3,view.mode==='valley'?'Barca do mar':null);
     for(const s of Object.values(VALLEY_SITES))m.dot(s.x,s.y,'#875425',3,view.mode==='valley'&&map.scale>.024?s.name:null);
     m.path(Array.from({length:55},(_,i)=>{const p=volcanoTrail(i/54);return [p.x*U,p.z*U];}),'#92613d',1.6);
     m.dot(VOLCANO_ENTRANCE.x*U,VOLCANO_ENTRANCE.z*U,'#974b25',2.3);
@@ -168,6 +183,7 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(id===SEA_ID)return {name:SEA_NAME.toUpperCase(),bounds:metric(-SEA_LIMIT,-SEA_LIMIT,SEA_LIMIT,SEA_LIMIT)};
   if(id===CINDER_ID){
     const b=CINDER_MAP;return {name:CINDER_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
   }
@@ -181,8 +197,15 @@ function interiorView(room){
   if(isPlanet(id))return {name:PLANETS[id].name.toUpperCase(),bounds:metric(-24,-24,24,24)};
   return {name:(DOORS[id]?.name??CAVE_NAMES[id]??'Interior').toUpperCase(),bounds:metric(ROOM_BOUNDS.left,ROOM_BOUNDS.top,ROOM_BOUNDS.right,ROOM_BOUNDS.bottom)};
 }
-function interior(ctx,map,game){
+function interior(ctx,map,game,expanded){
   const room=game.interior,id=room.id,m=shapes(ctx,map);
+  if(id===SEA_ID){
+    m.box(interiorView(room).bounds,'#78a9ae');
+    for(const i of ISLES){m.oval(i.x*U,i.z*U,i.r*U,i.r*U,0,i.colour,'#726f53');
+      const q=berth(i);m.dot(q.x*U,q.z*U,'#80573a',2.2,expanded?i.name:null);}
+    if(room.ashore)m.dot(room.boat.x*U,room.boat.z*U,'#f9e8bb',2.7);
+    return;
+  }
   if(id===CINDER_ID){
     m.box(interiorView(room).bounds,'#a9583f');
     for(const p of CINDER_LAND){
@@ -195,6 +218,10 @@ function interior(ctx,map,game){
     const r=EXPLORATION_ROOMS[id];
     for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#b4bb98');
     for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#83a6a4');
+    if(id===AERIE_ID){
+      m.oval(NEST.x*U,NEST.z*U,NEST.radius*U,NEST.radius*U,0,'#ad8e64','#835d42');
+      for(const q of OBSERVATIONS)m.dot(q.x*U,q.z*U,'#36786c',2.65);
+    }
     for(const q of r.exits)m.dot(q.x*U,q.z*U,'#8b4e2c',3);
   }else if(id===SEWER_ID){
     for(const q of SEWER_TILES)m.box(box(q.x,q.y,SEWER_CELL+.1,SEWER_CELL+.1),'#acb99b');
@@ -237,7 +264,7 @@ export function paintMinimap(ctx,w,h,game,expanded,{showNorth=true,round=false}=
   const pad=round&&game.interior?Math.max(view.pad,Math.min(w,h)*.16+7):view.pad;
   const map=mapProjection(w,h,view.bounds,pad);
   ctx.clearRect(0,0,w,h);ctx.fillStyle='#d1c096';ctx.fillRect(0,0,w,h);
-  if(game.interior)interior(ctx,map,game);else surface(ctx,map,game,view);
+  if(game.interior)interior(ctx,map,game,expanded);else surface(ctx,map,game,view);
   const a=mapActor(game),q=map.point(a.x,a.y),yaw=mapYaw(game,a);
   if(showNorth){
     ctx.fillStyle='#f5dfb7e8';ctx.fillRect(w-23,5,18,19);

@@ -1,3 +1,5 @@
+import {AERIE_ID} from '../../world/DragonAerie.js';
+import {inhabitDragonVault} from './assets/aerie/Vault.js';
 import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
 import {createCinderWorld} from './assets/CinderWorld.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
@@ -10,6 +12,8 @@ import {PLANETS,PLANET_RETURN} from '../../world/CelestialRoutes.js';
 import {createPlanetScenery} from './assets/CelestialPlanets.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../../world/Celestial.js';
 import {createCelestialScenery} from './assets/CelestialScenery.js';
+import {buildArchipelago} from './assets/ArchipelagoScenery.js';
+import {SEA_ID} from '../../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID} from '../../world/Cave.js';
 import {createLakeCave} from './assets/LakeCave.js';
 import {createAbandonedHouse,ABANDONED_HOUSE_OBSTACLES} from './assets/AbandonedHouse.js';
@@ -17,6 +21,8 @@ import {SEWER_ID} from '../../world/Sewer.js';
 import {createSewerScene} from './assets/SewerScenery.js';
 import * as T from 'three';
 import { createHouseInterior,HOUSE_OBSTACLES } from './assets/HouseInterior.js';
+import {POTTER_HOME_ID,POTTER_STUDIO_SOLIDS} from '../../world/PotteryQuarter.js';
+import {addPotterStudio} from './assets/olaria/PotteryDistrict.js';
 import { createWorkshopInterior,WORKSHOP_OBSTACLES } from './assets/WorkshopInterior.js';
 
 function addSkyPortal(room,{x,y=0,z},color){
@@ -52,12 +58,14 @@ function valleyBeacon(room,point,ground=0){
 }
 
 const layouts={
+  [POTTER_HOME_ID]:{builder:()=>addPotterStudio(createHouseInterior()),obstacles:[...HOUSE_OBSTACLES,...POTTER_STUDIO_SOLIDS],glow:'#f9ba78',where:[-2.8,2,-2.55]},
   [ABANDONED_ID]:{builder:createAbandonedHouse,obstacles:ABANDONED_HOUSE_OBSTACLES,glow:'#7297c7',where:[1,2,-2.2],abandoned:true},
   house:{builder:createHouseInterior,obstacles:HOUSE_OBSTACLES,glow:'#ffab61',where:[-2.8,2,-2.55]},
   workshop:{builder:createWorkshopInterior,obstacles:WORKSHOP_OBSTACLES,glow:'#ff934b',where:[1.95,1.75,-2.55]},
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===SEA_ID)return buildArchipelago();
   if(id===CINDER_ID){
     const scene=new T.Scene();scene.name=CINDER_NAME;
     scene.background=new T.Color('#231822');scene.fog=new T.Fog('#231822',43,151);
@@ -72,6 +80,12 @@ export function buildInteriorScene(id){
     const scene=new T.Scene();scene.name=EXPLORATION_ROOMS[id].name;
     scene.background=new T.Color('#141b1c');scene.fog=new T.Fog('#141b1c',10,32);
     const room=createExplorationRoom(id),cutaway=[];
+    if(id===AERIE_ID){
+      inhabitDragonVault(room);
+      scene.background=new T.Color('#546773');scene.fog.color.set('#53565e');
+      const shaft=new T.DirectionalLight('#d7edff',1.55);shaft.position.set(1,13,-6);scene.add(shaft);
+      const embers=new T.PointLight('#ffac69',44,21,1.6);embers.position.set(-.1,4.1,-6.8);scene.add(embers);
+    }
     room.traverse(n=>{if(n.userData.explorationRoof)cutaway.push(n);});
     const sky=new T.HemisphereLight('#d9ddd1','#67606e',1.16);
     const light=new T.DirectionalLight(id==='eco'?'#badfff':'#ffdfb2',1.52);

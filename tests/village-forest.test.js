@@ -49,9 +49,9 @@ test('forest choices are deterministic and keep village doors and paths free of 
     }
   }
   assert.equal(s.size,4);
-  // Same 154 rooted trees as the pre-Blender scene at seed 173, with
-  // the detailed canopy closer to the camera and a capped triangle budget.
-  assert.equal(near+far,154);assert.ok(near>0&&far>0);
+  // Seed 173: building the protected western block replaces 16 wilderness roots
+  // with two courtyard trees, without increasing the 33,050-triangle budget.
+  assert.equal(near+far,140);assert.ok(near>0&&far>0);
   const tris=terrain.forest.batches.flatMap(b=>[b.near.mesh,b.far.mesh])
     .reduce((n,m)=>n+m.count*(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);
   assert.ok(tris<=33050); // previous forest: 33,050 triangles at this pose

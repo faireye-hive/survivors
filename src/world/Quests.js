@@ -1,3 +1,4 @@
+import {cleanBell} from './CinderBell.js';
 import {cleanStory} from './MainStory.js';
 
 // Progress, payout and wallet balance live in the same local save record.
@@ -12,6 +13,10 @@ export const QUESTS=Object.freeze([
   {id:'orcs',title:'Além da paliçada',source:'Conselho · Santuário',coins:24,
     goals:[['site:orcs','Examine o Posto dos Orcs no caminho a leste.'],
       ['orc:commons','Alcance a praça da Vila dos Orcs, além do portão. Não é preciso derrotar ninguém.']]},
+  {id:'dragoes',title:'A terceira asa',source:'Cartógrafos · Diário',coins:30,
+    goals:[['site:tres-brasas','Na estrada do vulcão, siga o desvio para o norte antes da subida e entre na Furna das Três Brasas.'],
+      ['aerie:shell','Registre a casca azul junto à entrada da câmara; a família não deve ser perturbada.'],
+      ['aerie:wall','Na parede oeste, compare a asa de pedra com as marcas na casca.']]},
   {id:'sopa',title:'A primeira mesa do Santuário',source:'João · Cozinha do Bairro Norte',coins:8,
     goals:[['sopa:panela','Prepare a sopa de boas-vindas na cozinha do Bairro Norte, aberta à noite.'],
       ['sopa:mesa','Sirva a primeira panela para inaugurar a mesa.']]}
@@ -27,6 +32,9 @@ export function normalizeQuestLog(raw){
     if(!s||!Number.isInteger(s.mask)||s.mask<0||s.mask>all(q))continue;
     log[q.id]={mask:s.mask,claimed:s.claimed===true&&s.mask===all(q)};
   }
+  const bell=raw?.cinderBell;
+  if(bell?.version>1)log.cinderBell=bell;
+  else {const s=cleanBell(bell);if(s)log.cinderBell=s;}
   const story=cleanStory(raw?.mainStory);if(story)log.mainStory=story;
   return log;
 }

@@ -1,3 +1,6 @@
+import {potteryRoadDistance} from '../../world/PotteryQuarter.js';
+import {gatewalkDistance} from '../../world/Gatewalk.js';
+import {createGatewalkSurface,addGatewalkDetails} from './assets/alameda/GatewalkArt.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../../world/MarketSquare.js';
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {stampSanctuaryBuilding} from './assets/SanctuaryBuildings.js';
@@ -72,7 +75,7 @@ function painter(){
     for(const g of Object.values(source))g.dispose();
   }
   stamp.marketProp=(model,x,z)=>appendMarketProp(parts.structure,model,x,0,z);
-  return {stamp,surface,compile};
+  return {stamp,surface,compile,parts};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -137,20 +140,20 @@ function villageWorkshop(stamp,x,z){
   const timber=['#65351f','#89502d','#a36a3d','#b27a49'];
   const slate=['#494551','#53505e','#5b5865','#615d69','#4f4a59'];
   const warmStone=['#a18b75','#b49b81','#9b826c','#c2a185'];
-  const front=z+1.28,w=3.95,eave=1.98,rise=1.23;
+  const front=z+1.28,w=3.95,lift=.53,eave=1.98+lift,rise=1.23;
   // Stone plinth, timber-framed sides and a deep, partially open frontage.
   stamp('box',x,.12,z,w+.22,.24,2.64,MORTAR);
-  stamp('box',x,1.05,z-.29,w,1.85,1.95,'#77513a');
+  stamp('box',x,1.05+lift/2,z-.29,w,1.85+lift,1.95,'#77513a');
   for(const side of [-1,1]){
-    for(let i=0;i<9;i++)stamp('box',x+side*1.99,.97,z-1.20+i*.244,.07,1.62,.238,pick(timber,i,side));
-    for(const zz of [-1.28,1.28])stamp('box',x+side*2,1.1,z+zz,.16,2.09,.20,BROWN);
-    beam(stamp,[x+side*2.02,.47,z-.84],[x+side*2.02,1.58,z+.96],.14,FRAME,.11);
+    for(let i=0;i<9;i++)stamp('box',x+side*1.99,.97+lift/2,z-1.20+i*.244,.07,1.62+lift,.238,pick(timber,i,side));
+    for(const zz of [-1.28,1.28])stamp('box',x+side*2,1.1+lift/2,z+zz,.16,2.09+lift,.20,BROWN);
+    beam(stamp,[x+side*2.02,.47,z-.84],[x+side*2.02,1.58+lift,z+.96],.14,FRAME,.11);
     for(let r=0;r<2;r++)for(let i=0;i<3;i++)stamp('box',x+side*2.014,.13+r*.123,z-.85+i*.79,.13,.116,.765,pick(warmStone,i,r));
     const edge=x+side*1.74;
-    stamp('box',edge,1.04,front-.03,.48,1.83,.14,WOOD);
-    stamp('box',x+side*1.44,1.1,front+.03,.143,2.04,.19,BROWN);
+    stamp('box',edge,1.04+lift/2,front-.03,.48,1.83+lift,.14,WOOD);
+    stamp('box',x+side*1.44,1.1+lift/2,front+.03,.143,2.04+lift,.19,BROWN);
   }
-  stamp('box',x,1.915,front+.034,4.08,.185,.21,BROWN);
+  stamp('box',x,1.915+lift,front+.034,4.08,.185,.21,BROWN);
   stamp('box',x,.115,front+.43,3.90,.22,.91,'#a28b73');
   // The triangular plank gable faces the path rather than presenting the roof's side.
   for(let i=0;i<12;i++){
@@ -159,11 +162,11 @@ function villageWorkshop(stamp,x,z){
   }
   for(const s of [-1,1]){
     beam(stamp,[x+s*2.11,eave-.05,front+.12],[x,eave+rise+.05,front+.12],.146,FRAME,.157);
-    beam(stamp,[x+s*1.54,1.10,front+.14],[x+s*.91,1.84,front+.14],.11,FRAME,.137);
-    stamp('box',x+s*.75,1.75,front+.10,.114,.36,.16,FRAME,0,0,s*.56);
+    beam(stamp,[x+s*1.54,1.10+lift,front+.14],[x+s*.91,1.84+lift,front+.14],.11,FRAME,.137);
+    stamp('box',x+s*.75,1.75+lift,front+.10,.114,.36,.16,FRAME,0,0,s*.56);
   }
   // Gold smith's cog: polygonal ring, individually modelled teeth and spokes.
-  const sy=2.58,sz=front+.151,r=.235;
+  const sy=2.58+lift,sz=front+.151,r=.235;
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6;
     const xx=x+Math.sin(a)*r,yy=sy+Math.cos(a)*r;
@@ -182,7 +185,7 @@ function villageWorkshop(stamp,x,z){
     stamp('box',x+sign*2.18,eave-.023,z,.12,.15,depth+.11,FRAME);
   }
   stamp('prism',x,eave+rise+.092,z,.17,depth+.07,.17,'#51494c',Math.PI/2);
-  const cx=x-1.33,cz=z-.76,base=2.49;
+  const cx=x-1.33,cz=z-.76,base=2.49+lift;
   stamp('box',cx,base+.34,cz,.485,.75,.50,'#716361');
   for(let r=0;r<5;r++)for(const face of [1])for(let i=0;i<2;i++){
     stamp('box',cx+(i-.5)*.239+(r%2-.5)*.035,base+r*.153,cz+face*.255,.221,.137,.036,pick(warmStone,r*3+i,face));
@@ -247,6 +250,7 @@ function measurePaving(x,z,urbanOnly=false,includeNorth=true){
     (Math.hypot((x-westSquare.x)/westSquare.rx,(z-westSquare.z)/westSquare.rz)-1)*westSquare.rz);
   if(includeNorth&&z< -11&&z> -21&&x> -15&&x< -4)
     d=Math.min(d,(Math.hypot((x-NORTH_SQUARE.x)/NORTH_SQUARE.rx,(z-NORTH_SQUARE.z)/NORTH_SQUARE.rz)-1)*NORTH_SQUARE.rz);
+  if(includeNorth)d=Math.min(d,gatewalkDistance(x,z),potteryRoadDistance(x,z));
   let outer=false;
   for(const {width,points,outer:routeOuter,north} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
     if(north&&(!includeNorth||x< -19||x>10||z>2||z< -31))continue;
@@ -276,6 +280,7 @@ function plaza(surface){
   for(let row=0;row<44;row++)for(let col=-30;col<73;col++){
     const i=col>=-20?row*79+col:-5000+row*10+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
+    if(gatewalkDistance(x,z)<.20)continue;
     const [d,outer]=paving(x,z,false);
     if(d>.31||d>-.06&&rnd(i,9)<(d>.10?.65:.23))continue;
     const gravel=d>.09||outer&&rnd(i,8)<.64;
@@ -370,14 +375,14 @@ export function createVillageScenery(){
 export function createNorthDistrict(){
   const root=new T.Group();root.name='Santuário · Bairro Norte';
   for(const [min,max] of [[-21.5,-12],[-12,-5.6],[-5.6,11]]){
-    const block=new T.Group(),{stamp,surface,compile}=painter();
+    const block=new T.Group(),{stamp,surface,compile,parts}=painter();
     const buildings=[];
     block.name='Quadra norte';
     for(let z=-29.2;z<=-.9;z+=.59)for(let x=min+.3;x<max;x+=.61){
       const j=Math.round(x*29+z*97);
       const px=x+(rnd(j,9)-.5)*.14,pz=z+(rnd(j,13)-.5)*.14;
       if(pz> -8&&(Math.abs(px+10.35)>.84||pz> -1.7))continue;
-      if(villagePathCoverage(px,pz)<.51)continue;
+      if(potteryRoadDistance(px,pz)<.15||gatewalkDistance(px,pz)<.23||villagePathCoverage(px,pz)<.51)continue;
       const w=.20+.10*rnd(j,4),d=.20+.07*rnd(j,19);
       surface(px,pz,[[-w,-d*.54],[-w*.68,-d],[w*.73,-d],[w,d*.61],[w*.37,d],[-w*.85,d*.81]],
         pick(COBBLES,j,7),.028,.014);
@@ -388,28 +393,29 @@ export function createNorthDistrict(){
         buildings.push(['academy',{...h,y:base,tiles:['#53697b','#677d88','#4d6578','#748493']}]);
         continue;
       }
+      const wallHeight=Math.max(2.47,h.h);
       const place=(kind,dx,dy,dz,ww,hh,dd,color,rx=0,layer)=>stamp(kind,x+dx,base+dy,z+dz,ww,hh,dd,color,rx,0,0,layer);
       place('box',0,-.018,0,w+.15,.22,d+.14,MORTAR);
-      place('box',0,h.h*.5,0,w,h.h,d,h.wall);
+      place('box',0,wallHeight*.5,0,w,wallHeight,d,h.wall);
       for(const side of [-1,1]){
-        for(let tier=0;tier<4;tier++)place('box',side*w*.49,h.h+(tier+.52)*roofH/4,0,.105,roofH*.28,d*(1-tier/4),h.wall);
+        for(let tier=0;tier<4;tier++)place('box',side*w*.49,wallHeight+(tier+.52)*roofH/4,0,.105,roofH*.28,d*(1-tier/4),h.wall);
         const pitch=Math.atan2(roofH,d/2+.21);
         for(let stripe=0;stripe<4;stripe++){
           const k=(stripe+.5)/4;
-          place('box',0,h.h+roofH*(1-k)+.08,side*(d/2+.22)*k,w+.42,.10,Math.hypot(d/2+.22,roofH)*.272,
+          place('box',0,wallHeight+roofH*(1-k)+.08,side*(d/2+.22)*k,w+.42,.10,Math.hypot(d/2+.22,roofH)*.272,
             stripe%2?h.roof:new T.Color(h.roof).multiplyScalar(.90),side*pitch);
         }
-        place('box',side*w*.47,h.h*.49,d/2+.025,.124,h.h,.17,FRAME);
-        place('box',side*w*.47,h.h*.49,-d/2,.124,h.h,.17,FRAME);
-        windowFront(stamp,x+side*w*.29,base+h.h*.57,z+d/2,.56,.53);
+        place('box',side*w*.47,wallHeight*.49,d/2+.025,.124,wallHeight,.17,FRAME);
+        place('box',side*w*.47,wallHeight*.49,-d/2,.124,wallHeight,.17,FRAME);
+        windowFront(stamp,x+side*w*.29,base+wallHeight*.57,z+d/2,.56,.53);
       }
-      place('box',0,h.h-.17,d/2+.02,w,.14,.123,FRAME);
-      door(stamp,x,base+.05,z+d/2,.83,1.42);
-      if(h.id==='forja'||h.id==='cozinha')place('box',-w*.29,h.h+.42,-.35,.34,1.32,.36,'#817467');
+      place('box',0,wallHeight-.17,d/2+.02,w,.14,.123,FRAME);
+      door(stamp,x,base+.05,z+d/2,1.14,2.20);
+      if(h.id==='forja'||h.id==='cozinha')place('box',-w*.29,wallHeight+.42,-.35,.34,1.32,.36,'#817467');
       if(h.id!=='silva'){
         const color={tear:'#806597',botica:'#729563',escola:'#5c8098',forja:'#a96143',cozinha:'#b47a4e',carpintaria:'#677d53'}[h.id];
-        place('box',w*.31,h.h*.84,d/2+.205,.64,.23,.095,FRAME);
-        place('box',w*.31,h.h*.84,d/2+.27,.53,.16,.035,color);
+        place('box',w*.31,wallHeight*.84,d/2+.205,.64,.23,.095,FRAME);
+        place('box',w*.31,wallHeight*.84,d/2+.27,.53,.16,.035,color);
       }
     }
     if(min===-12){
@@ -429,6 +435,7 @@ export function createNorthDistrict(){
         stamp('box',xx-.42,alt+.73,zz+.27,.09,1.46,.09,FRAME);
       }
     }
+    if(min===-12){addGatewalkDetails(parts);block.add(createGatewalkSurface());}
     compile(block,buildings);root.add(block);
   }
   return root;

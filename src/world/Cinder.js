@@ -7,6 +7,15 @@ export const CINDER_FALL_SECONDS=1.62;
 export const CINDER_START=Object.freeze({x:0,z:62});
 export const CINDER_CHECKPOINT=Object.freeze({x:0,z:19});
 export const CINDER_MAP=Object.freeze({left:-74,right:74,top:-73,bottom:78});
+export const BELL_SITES=Object.freeze({
+  tower:Object.freeze({x:-3.4,z:60.6,level:4.55,name:'Torre do Silêncio'}),
+  dock:Object.freeze({x:-47.1,z:12.1,level:0,name:'Estaleiro das Macas'}),
+  garden:Object.freeze({x:46.2,z:-13.5,level:0,name:'Posto do Jardim'})
+});
+const bellSolids=[
+  ...[-1,1].map(k=>[BELL_SITES.tower.x+k*.93,BELL_SITES.tower.z-1.05,.32,.44]),
+  [BELL_SITES.dock.x,BELL_SITES.dock.z-.91,.94,1.92],
+  [BELL_SITES.garden.x,BELL_SITES.garden.z-.90,1.60,.83]];
 export const CINDER_LAND=Object.freeze([
   {id:'arrival',kind:'ellipse',x:0,z:59,rx:12,rz:14,height:4.55},
   {id:'arrival-bridge',kind:'rect',left:-2.85,right:2.85,top:22,bottom:51,ramp:true},
@@ -53,7 +62,7 @@ export function moveInCinder(actor,dx,dy,radius=16){
 }
 export function cinderSolid(x,y,radius){
   const r=radius/50,a=x/50,b=y/50;
-  return CINDER_BUILDINGS.some(p=>a>p.left-r&&a<p.right+r&&b>p.top-r&&b<p.bottom+r);
+  return bellSolids.some(([xx,zz,w,d])=>Math.abs(a-xx)<w/2+r&&Math.abs(b-zz)<d/2+r)||CINDER_BUILDINGS.some(p=>a>p.left-r&&a<p.right+r&&b>p.top-r&&b<p.bottom+r);
 }
 export const CINDER_BUILDINGS=Object.freeze([
   ['gate',-8.8,17.5,3.2,3.7,7.7],['gate',8.8,17.5,3.2,3.7,7.7],

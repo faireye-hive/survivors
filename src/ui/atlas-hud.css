@@ -263,3 +263,7 @@
 #app .story-entry details{margin-top:.38rem}
 #app .story-entry summary{cursor:pointer;color:inherit}
 #app .story-entry b{font-size:.9em}
+
+/* Cartographer's folded log, reusing the Atlas action shelf and mobile safe area. */
+#sea-guide{box-sizing:border-box;width:max-content;max-width:min(27rem,87vw);padding:.43rem .72rem;border:1px solid #9a8457;border-radius:.5rem;background:#193d40f2;color:#f5e6c1;font:600 .79rem/1.4 system-ui;pointer-events:auto}
+#sea-guide[hidden]{display:none}#sea-guide summary{cursor:pointer}#sea-guide div{white-space:pre-line;margin:.4rem 0 .2rem;font-weight:400}

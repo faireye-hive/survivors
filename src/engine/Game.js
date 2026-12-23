@@ -1,3 +1,7 @@
+import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
+import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
+import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
+import {flightMemory,roostTarget,eagleAction,tickFlight,flightHint,walkPastRoost} from '../world/SunsetFlight.js';
 import {frontierPortal} from '../world/FrontierPortal.js';
 import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
@@ -8,13 +12,17 @@ import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../
 import {storyState,storyEvent,storyWellPrompt,STORY_WELL,nearStoryWell,endings,storyHint} from '../world/MainStory.js';
 import {noteQuestEvent} from '../world/Quests.js';
 import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
+import {SPECIES,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/FieldFauna.js';
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
+import {bellTarget,useBell} from '../world/CinderBell.js';
 import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
 import {ADVENTURE} from '../data/territories.js';
+import {POTTER_HOME_ID} from '../world/PotteryQuarter.js';
+import {potteryTargets,usePottery} from '../world/PotteryService.js';
 import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
@@ -23,7 +31,8 @@ import { World } from '../world/World.js';
 import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
 import { updateEnemies } from '../systems/Enemies.js';
-import { updateCombat } from '../systems/Combat.js';
+import { readAttackMode } from '../data/combatArts.js';
+import { updateCombat,useCombatAction } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
@@ -31,6 +40,7 @@ import {REGIONS,getCampaign,gatherMaterials,startConstruction,depositConstructio
 
 import {nearbyOrchardTargets} from '../world/Orchard.js';
 import {getFarm,farmAction} from '../storage/Farm.js';
+import {FERRY,SEA_ID,newSeaRoom,seaTarget,seaAction,tickSea} from '../world/Archipelago.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
@@ -62,6 +72,7 @@ export class Game {
     this.reset('guardian');this.render();
   }
   reset(classId){
+    this.eagleFlight=null;this.eagleJournal=flightMemory();
     const hero=CLASSES[classId]||CLASSES.guardian;
     this.lastClass=hero.id;this.world=new World(173);
     this.mode=ADVENTURE;this.defeatedTerritories=new Set();this.territoryRespawns=new Map();
@@ -70,6 +81,7 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
+    this.fieldNotes=loadFieldNotes();
     this.valley=loadValley();this.expeditions=readExpeditions();
     this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife();this.orcLife=createOrcLife();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
@@ -80,6 +92,7 @@ export class Game {
       xp:0,nextXp:xpForLevel(1),level:1,classId:hero.id,facing:0,inv:0,attackPose:0};
     applyAdventureSkills(this.player,getAdventureStatus());
     this.frameDt=0;this.elapsed=0;this.kills=0;this.spawnTimer=.7;this.lastPickupSound=-10;
+    this.attackMode=readAttackMode();this.artCooldown=0;
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
     this.resourceNodes=[];this.resourceSpawnTimer=3;
@@ -108,7 +121,7 @@ export class Game {
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
-    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;this.interior=null;
+    cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
     this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
@@ -242,7 +255,7 @@ export class Game {
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
-    if(id===SEWER_ID&&!this.villageActive)return false;
+    if((id===POTTER_HOME_ID||id===SEWER_ID)&&!this.villageActive)return false;
     if(Math.hypot(this.player.x-door.x,this.player.y-door.y)>door.range)return false;
     this.interior=roomSession(id,this.gaze,roomObstacles(id));
     this.interior.hintUntil=8;
@@ -269,6 +282,7 @@ export class Game {
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     const room=this.interior;
+    if(room.id===SEA_ID)return false; // Only the return sign takes the ferry home.
     if(isPlanet(room.id)){
       if(!nearPlanetReturn(room.actor))return false;
       this.interactionMessageTime=0;
@@ -347,6 +361,22 @@ export class Game {
   inspectDiscovery(id){
     const site=EXPLORATION_BY_ID[id];
     if(!site||this.state!=='playing'||this.interior||!this.villageActive||!explorationNear(this.player,site))return false;
+    if(id===AERIE_ID&&!loadedDragonArt()){
+      const traveler=this.player;
+      if(this.loadingAerieFor===traveler)return true;
+      this.loadingAerieFor=traveler;
+      this.explorationNotice('Você ouve asas na rocha. Carregando a furna…');
+      const atGate=()=>this.player===traveler&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen&&
+        !this.interior&&explorationNear(this.player,site);
+      loadDragonArt().then(()=>{
+        if(this.loadingAerieFor===traveler)this.loadingAerieFor=null;
+        if(atGate())this.inspectDiscovery(id);
+      },()=>{
+        if(this.loadingAerieFor===traveler)this.loadingAerieFor=null;
+        if(atGate())this.explorationNotice('Não foi possível carregar a furna. Use Entrar para tentar de novo.');
+      });
+      return true;
+    }
     const found=recordDiscovery(this.discoveries,id);
     if(site.room){
       const spawn=explorationRoomSpawn(site.room,site.face);
@@ -376,15 +406,20 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
+    if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
       const at=room.fall<=0?cinderPointNear(p):null;
-      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:null;
+      const bell=bellTarget(room,this.town?.wallet);
+      if(room.bellChoice&&bell?.key!==room.bellChoice)room.bellChoice=null;
+      this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:bell;
     }else if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
     else if(hasExplorationRoom(room.id)){
       const exit=explorationExitNear(room.id,p);
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
+      const observation=room.id===AERIE_ID&&observationNear(p);
       this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+tunnelExitSite(room.id,exit.id).name}:
+        observation?{kind:'aerie-study',key:observation.id,label:'E · '+observation.label}:
         lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null;
     }else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
@@ -415,6 +450,15 @@ export class Game {
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    if(room.id===SEA_ID){
+      const {turn,miss}=tickSea(room,dt,movement,v);
+      if(this.viewMode===FIRST){this.gaze.yaw+=turn;p.facing=this.gaze.yaw-Math.PI/2;}
+      else if(!room.ashore)p.facing=room.boat.yaw-Math.PI/2;
+      else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+      if(miss){this.interactionMessage='O peixe soltou a linha. Lance outra vez quando quiser.';this.interactionMessageTime=4;}
+      this.updateRoomTarget();if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);
+      return;
+    }
     if(room.id===CINDER_ID){
       if(room.fall>0)room.fall=Math.max(0,room.fall-dt);
       else{
@@ -458,6 +502,13 @@ export class Game {
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
+    if(room.id===AERIE_ID){
+      const response=updateNestGuard(room,dt);
+      if(response){
+        this.interactionMessage=response==='warning'?'A matriarca ergue as asas. Afaste-se das pedras do ninho!':'O vento das asas afasta você até a casca azul. Ninguém se feriu.';
+        this.interactionMessageTime=response==='warning'?3:5;
+      }
+    }
     if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
     else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
     this.updateRoomTarget();
@@ -471,7 +522,11 @@ export class Game {
       const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
       this.turnView(dx*440*dt,dy*385*dt);
     }
+    if(this.eagleFlight){tickFlight(this,dt);return;}
     if(this.town)updateTownLife(this.town,dt);
+    // Consume even indoors or in safe areas; never queue a key through a doorway.
+    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
+    this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.interior){this.stepRoom(dt);return;}
     this.worldTime+=dt;
     if(this.orcLife)stepOrcLife(this.orcLife,dt,this.worldTime,this.player);
@@ -482,7 +537,8 @@ export class Game {
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
     const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
-    p.x=pos.x;p.y=pos.y;
+    const foot=this.villageActive?walkPastRoost(p,pos,p.radius):pos;
+    p.x=foot.x;p.y=foot.y;
     if(this.villageActive){
       if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
@@ -519,7 +575,12 @@ export class Game {
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
     this.updateCampaign(dt,protectedPlayer||quiet);
-    if(!protectedPlayer){updateCombat(this,dt);updateProgression(this,dt);}
+    if(!protectedPlayer){
+      updateCombat(this,dt);
+      if(strike)useCombatAction(this,'attack');
+      if(technique)useCombatAction(this,'art');
+      updateProgression(this,dt);
+    }
     for(const fx of this.effects)fx.life-=dt;
     this.effects=this.effects.filter(e=>e.life>0);
     for(const t of this.floatTexts){t.y-=28*dt;t.life-=dt;}
@@ -596,9 +657,15 @@ export class Game {
     }
   }
   updateInteractionTarget(){
+    if(this.eagleFlight){this.interactionHint=flightHint(this.eagleFlight);this.nearbyInteraction={kind:"eagle-land",label:this.interactionHint,dist:0};return;}
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    const eagle=roostTarget(this);if(eagle)options.push(eagle);
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
+    for(const id of Object.keys(SPECIES)){
+      if(!this.renderer?.fieldResidents?.visible(id))continue;
+      const target=fieldTarget(this,id);if(target)options.push(target);
+    }
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
       if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
@@ -619,17 +686,22 @@ export class Game {
         if(dist<=s.range)options.push({kind:'exploration-site',key:s.id,x:s.x,y:s.y,dist,
           label:'E · '+(s.room?'Entrar: ':'Examinar: ')+s.name});
       }
+      if(this.town?.wallet)for(const station of RAIN_DEVICES){
+        const t=rainTarget(p,station,this.town.wallet);if(t)options.push(t);
+      }
       for(const panel of DAO_PANELS){
         const point=daoReadTarget(p,panel);
         if(point)options.push({kind:'dao-reading',key:panel.id,...point,label:'E · Ler: '+panel.title});
       }
+      options.push(...potteryTargets(p,this.town));
       const dist=Math.hypot(p.x-TRAP.x,p.y-TRAP.y);
       if(!this.explorationTrap&&dist<=TRAP.range)
         options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
     }
+    if(this.villageActive){const dist=Math.hypot(p.x-FERRY.x,p.y-FERRY.y);if(dist<=FERRY.range)options.push({kind:'sea-gateway',...FERRY,dist,label:'E · Pegar a barca para o mar'});}
     if(this.villageActive&&nearKitchen(p))options.push({kind:'community-kitchen',...KITCHEN,dist:Math.hypot(p.x-KITCHEN.x,p.y-KITCHEN.y),label:'E · Cozinha do João'});
     for(const door of Object.values(DOORS)){
-      if(door.id===SEWER_ID&&!this.villageActive)continue;
+      if((door.id===POTTER_HOME_ID||door.id===SEWER_ID)&&!this.villageActive)continue;
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
       if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:door.id===SEWER_ID?'E · Descer ao esgoto':`E · Entrar: ${door.name}`});
     }
@@ -699,7 +771,20 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='field-fauna'){
+      if(!this.renderer?.fieldResidents?.visible(target.key))return false;
+      const note=observeFieldFauna(this,target.key);if(!note)return false;this.explorationNotice(note,11);return true;
+    }
+    if(target.kind==='eagle-roost'||target.kind==='eagle-land'){
+      if(!this.eagleFlight&&this.renderer?.eagleLoadFailed){this.explorationNotice('A ave não carregou. Reabra o jogo para tentar novamente.');return false;}
+      if(!this.eagleFlight&&this.renderer&&!this.renderer.flightRoost){this.explorationNotice('A águia está se aproximando. Tente novamente em instantes.');return false;}
+      return eagleAction(this);
+    }
     if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
+    if(target.kind==='pottery-water'||target.kind==='pottery-lore'){
+      const line=usePottery(this,target.kind,saveTownWallet);if(!line)return false;
+      this.explorationNotice(line,7);this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);
       if(!r||this.interior)return false;
@@ -727,7 +812,17 @@ export class Game {
     if(target.kind==='wildlife-bond'){
       const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
     }
+    if(target.kind==='cinder-bell'){
+      const note=useBell(this,target.key,saveTownWallet);if(!note)return false;
+      this.explorationNotice(note,17);this.updateRoomTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='cinder-point')return this.cinderInteraction();
+    if(target.kind==='rain-archive'){
+      const w=this.town?.wallet,station=RAIN_DEVICES.find(s=>s.id===target.key);
+      if(this.state!=='playing'||this.interior||!this.villageActive||!w||!rainTarget(this.player,station,w))return false;
+      const result=commitRain(w,target.key,saveTownWallet);if(!result)return false;
+      this.explorationNotice(result.text,18);this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='dao-reading'){
       const panel=DAO_PANELS.find(q=>q.id===target.key);
       if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
@@ -739,6 +834,11 @@ export class Game {
     }
     if(target.kind==='exploration-site')return this.inspectDiscovery(target.key);
     if(target.kind==='exploration-exit')return this.leaveDiscoveryRoom();
+    if(target.kind==='aerie-study'){
+      const s=this.interior?.id===AERIE_ID&&observationNear(this.interior.actor);
+      if(!s||target.key!==s.id)return false;
+      this.explorationNotice(s.text+this.missionEvent('aerie:'+s.id),12);return true;
+    }
     if(target.kind==='exploration-lore'){
       const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
         teia:'Os casulos antigos ainda guardam restos de uma expedição.',
@@ -753,6 +853,20 @@ export class Game {
     }
     if(target.kind==='valley-door')return this.enterValley(target.key);
     if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
+    if(target.kind==='sea-gateway'){
+      if(this.state!=='playing'||this.interior||!this.villageActive||Math.hypot(this.player.x-FERRY.x,this.player.y-FERRY.y)>FERRY.range)return false;
+      const r=newSeaRoom();r.outsideGaze={...this.gaze};this.interior=r;this.afterValleyTransition();
+      this.interactionMessage='Porto da Vigia. Há um barco no fim do cais. Abra a carta náutica para ver as rotas.';this.interactionMessageTime=8;
+      return true;
+    }
+    if(target.kind==='sea'){
+      const r=this.interior;if(this.state!=='playing'||r?.id!==SEA_ID)return false;
+      const outcome=seaAction(r,target.key);if(!outcome)return false;
+      if(outcome.leave){this.interior=null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.updateInteractionTarget();}
+      else if(Number.isFinite(outcome.yaw)){this.gaze={yaw:outcome.yaw,pitch:-.09};this.input.reset();}
+      this.interactionMessage=outcome.text??'De volta à margem do rio.';this.interactionMessageTime=6;
+      this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='planet-gate')return this.enterPlanet(target.key);
     if(target.kind==='planet-site'){

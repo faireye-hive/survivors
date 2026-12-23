@@ -87,7 +87,7 @@ def arch(x,y,w,h):
 
 def archway(m,x,z,school=False):
     m.group='04 Entry • stone voussoirs and patinated oak'
-    w=.80 if not school else .96; h=1.56 if not school else 1.83
+    w=1.04 if not school else 1.14; h=2.18 if not school else 2.25
     m.relief(arch(x,.035,w+.13,h+.085),z,.08,'shadow')
     m.inset(arch(x,.045,w,h),z+.115,'door')
     for i in range(1,6):
@@ -104,8 +104,8 @@ def archway(m,x,z,school=False):
         for i in range(4):
             hh=(center-.04)/4
             m.box(x+side*(r+.053),.04+(i+.5)*hh,z+.105,.114,hh-.016,.13,'stoneWarm' if i%3==0 else 'stoneLight')
-    for y in [.34,.85]: m.box(x-w*.24,y,z+.139,w*.45,.04,.026,'iron')
-    m.box(x+w*.29,.69,z+.146,.065,.086,.046,'gold')
+    for y in [.43,1.21]: m.box(x-w*.24,y,z+.139,w*.45,.04,.026,'iron')
+    m.box(x+w*.29,1.00,z+.146,.065,.086,.046,'gold')
     m.box(x,.045,z+.12,w+.22,.09,.25,'stoneLight')
 
 def lancet(m,x,y,z,w=.43,h=.72,shutters=True):
@@ -192,12 +192,12 @@ def shell(m,w,d,h,rise):
     m.box(x,cy+rise*.4+.562,z,.34,.025,.38,'soot')
 
 def cottage():
-    m=Maker('Sanctuary cottage'); w,d,h,rise=3.16,2.41,1.94,1.35
+    m=Maker('Sanctuary cottage'); w,d,h,rise=3.16,2.41,2.44,1.35
     shell(m,w,d,h,rise);roof(m,w+.49,d+.46,h-.04,rise+.14,11)
     z=d/2
     archway(m,0,z+.02)
     for s in (-1,1):lancet(m,s*.99,.72,z+.023,.40,.67)
-    lancet(m,0,2.22,z+.039,.34,.48,False)
+    lancet(m,0,2.72,z+.039,.34,.48,False)
     # Herb troughs have a dark hollow, sunlit rim and hand-shaped pointed leaves.
     for side in (-1,1):
         x=side*.99
@@ -224,13 +224,13 @@ def cottage():
     # Eight brass inlays outline the front attic compass.
     for k in range(8):
         a=math.pi*k/4;r=.32
-        px=.0+math.cos(a)*r;py=2.47+math.sin(a)*r
-        if py<2.06: continue
+        px=.0+math.cos(a)*r;py=2.97+math.sin(a)*r
+        if py<2.56: continue
         m.bar((px,py,z+.093),(px+.061*math.cos(a),py+.061*math.sin(a),z+.093),.025,.023,'gold')
     return m
 
 def academy():
-    m=Maker('Hall of Maps');w,d,h,rise=5,3.05,2.38,1.03
+    m=Maker('Hall of Maps');w,d,h,rise=5,3.05,2.72,1.03
     shell(m,w,d,h,rise)
     # Broader cross-section and square bell lantern change the skyline of the school.
     roof(m,w+.44,d+.48,h-.035,rise+.17,19)
@@ -252,14 +252,14 @@ def academy():
     m.relief([(0,y+1.45),(.27,y+1.38),(0,y+1.30)],cz,.021,'gold')
     m.group='09 Cartographers guild • gilded open book'
     for s in (-1,1):
-        p=[(0,2.06),(s*.29,2.15),(s*.29,2.34),(0,2.27)]
+        p=[(0,2.54),(s*.29,2.63),(s*.29,2.82),(0,2.75)]
         m.relief(p,z+.10,.045,'darkWood')
-        m.relief([(xx*.81,2.20+(yy-2.20)*.73) for xx,yy in p],z+.147,.025,'gold')
+        m.relief([(xx*.81,2.68+(yy-2.68)*.73) for xx,yy in p],z+.147,.025,'gold')
     return m
 
 def pack(fmt,seq):return base64.b64encode(struct.pack('<'+str(len(seq))+fmt,*seq)).decode()
 def export(objects,kind,display_offset=None):
-    w,d,h=(3.16,2.41,1.94) if kind=="cottage" else (5,3.05,2.38)
+    w,d,h=(3.16,2.41,2.44) if kind=="cottage" else (5,3.05,2.72)
     pmap={};faces=[];indices=[];pal=list(colors)
     for ob in sorted(objects,key=lambda ob:ob.name):
         if ob.type!='MESH': continue

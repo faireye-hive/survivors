@@ -14,11 +14,12 @@ const game={villageActive:true,campaign:{fortresses:[{}],farm:{unlocked:[]}},pla
 
 test('western block belongs to the protected city and the accurate city map',()=>{
   const f=villageFootprint(game),map=surfaceMapView(game,true);
-  assert.equal((f.right-f.left)/50,32.5);
+  assert.equal((VILLAGE_BASE.right-VILLAGE_BASE.left)/50,32.5);
+  assert.equal((f.right-f.left)/50,44.5);
   assert.equal(f.bottom,350);
   assert.equal(map.mode,'village');
   assert.ok(map.bounds.left<f.left&&insideFortress(game,game.player));
-  assert.equal(moveAtVillageWall(game,game.player,f.left-5,28).x,game.player.x);
+  assert.equal(moveAtVillageWall(game,game.player,VILLAGE_BASE.left-5,28).x,game.player.x);
   for(const [j,h] of WEST_HOMES.entries()){
     const b=WEST_FACADES[j],g=VILLAGE_GARDENS.find(g=>g.id===h.id);
     assert.ok(g&&g.x0*50>f.left&&g.z0*50>f.top&&g.z1*50<f.bottom);

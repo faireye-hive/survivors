@@ -1,3 +1,5 @@
+import {FieldResidents} from './assets/fauna/FieldResidents.js';
+import {ROOST} from '../../world/SunsetFlight.js';
 import {frontierPortal,SANCTUARY_PORTAL} from '../../world/FrontierPortal.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
@@ -12,12 +14,14 @@ import {createOrchardScenery} from './OrchardScenery.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
 import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
-import {humanoid,creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
+import {worldHero,eyeHeight} from './assets/HumanScale.js';
+import {creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
 import {Terrain,UNIT,createFortress,createVillagePerimeter,createGate,disposeEnvironment} from './Environment.js';
 import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
+import {createPotteryDistrict} from './assets/olaria/PotteryDistrict.js';
 import {createVillageScenery,createNorthDistrict} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
@@ -29,6 +33,8 @@ import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,nearVillageFrontier} from '
 import {insideFortress} from '../../world/FortressBounds.js';
 import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
+import {createFerryMarker} from './assets/ArchipelagoScenery.js';
+import {FERRY,groundAt,ISLES} from '../../world/Archipelago.js';
 import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
 import {createSurfaceHatches} from './assets/SewerScenery.js';
@@ -36,7 +42,10 @@ import {buildInteriorScene} from './InteriorScenes.js';
 import {createKitchenScenery} from './KitchenScenery.js';
 import {kitchenTier} from '../../world/CommunityKitchen.js';
 import {buildPickup} from './Opponents.js';
+import {loadDragonArt} from './assets/aerie/Delivery.js';
+import {AERIE_ROUTE} from '../../world/DragonAerie.js';
 
+const [aerieX,aerieZ]=AERIE_ROUTE.at(-1);
 const flat=()=>0;
 const elevatedPlots=Object.fromEntries(Object.entries(VILLAGE_PLOTS).map(([id,a])=>[
   id,{...a,elevation:villageElevation(a.x/UNIT,a.y/UNIT)+.008}
@@ -139,23 +148,30 @@ export class Renderer3D{
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
     const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
-    if(setting.cinder)setting.room.userData.update?.(time,reduced);
+    setting.room.userData.updateFamily?.(time,reduced,game.interior.guardTime||0);
+    if(setting.cinder)setting.room.userData.update?.(time,reduced,game.town?.wallet?.quests?.cinderBell,game.interior.bellBoatAt);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
       if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
       setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
     }
     if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
+    if(setting.sea)setting.update(game.interior,reduced);
+    const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
     let camera=this.camera;
     if(first){
       const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
       const look=game.gaze??DEFAULT_GAZE;
-      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+1.87+drop;
+      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+eyeHeight(game.player.classId)+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
+      if(setting.sea)this.camera.position.y+=walkingLevel-ground;
     }else{
       const height=Math.max(12.8,11.05/(.84*Math.max(.32,this.camera.aspect)));
-      if(setting.celestial){
+      if(setting.sea){
+        const h=Math.max(13,12/Math.max(.6,this.camera.aspect));this.camera.position.set(x+3.2,h,z+h*.81);
+        this.camera.lookAt(x,0,z-2.5);
+      }else if(setting.celestial){
         // Follow the player and show the next steps, rather than shrinking
         // the entire 100-metre route into a tiny map.
         this.camera.position.set(x+2,ground+20,z+6.5);
@@ -164,7 +180,10 @@ export class Renderer3D{
         this.camera.position.set(x+10,ground+39,z+22);
         this.camera.lookAt(x,ground,z-9);
       }else if(setting.exploration){
-        const span=Math.max(28,23/Math.max(.2,this.camera.aspect)),width=span*this.camera.aspect;
+        const b=setting.exploration.bounds;
+        const aspect=Math.max(.2,this.camera.aspect);
+        const span=setting.room.userData.updateFamily?Math.max(28,b.bottom-b.top+1.5,(b.right-b.left+1.5)/aspect):Math.max(28,23/aspect);
+        const width=span*this.camera.aspect;
         camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);
         Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
         camera.up.set(0,0,-1);camera.position.set(0,42,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
@@ -187,11 +206,11 @@ export class Renderer3D{
       }
       if(!this.roomHero||this.roomHeroForm!==game.player.classId){
         if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
-        this.roomHero=humanoid(game.player.classId);
+        this.roomHero=worldHero(game.player.classId);
         this.roomHeroForm=game.player.classId;
       }
       if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
-      this.roomHero.position.set(x,ground,z);
+      this.roomHero.position.set(x,walkingLevel,z);
       animateActor(this.roomHero,actor,time,{reducedMotion:Boolean(this.motionPreference?.matches)});
     }
     if(this.roomHero)this.roomHero.visible=!first;
@@ -217,6 +236,9 @@ export class Renderer3D{
     const localOrcs=game.villageActive&&Math.hypot(px-ORC_VILLAGE.center.x,pz-ORC_VILLAGE.center.z)<46;
     if(localOrcs&&!this.orcVillage){this.orcVillage=createOrcVillageScenery();this.scene.add(this.orcVillage);}
     if(this.orcVillage)this.orcVillage.visible=localOrcs;
+    const nearFerry=game.villageActive&&Math.hypot(px-FERRY.x/50,pz-FERRY.y/50)<45;
+    if(nearFerry&&!this.ferrySign){this.ferrySign=createFerryMarker();this.ferrySign.position.y=ground(FERRY.x/50,FERRY.y/50);this.scene.add(this.ferrySign);}
+    if(this.ferrySign)this.ferrySign.visible=nearFerry;
     const localTown=game.villageActive&&px> -50&&px<38&&pz> -49&&pz<39;
     if((localTown||localOrcs)&&!this.townActors)this.townActors=createTownActors(this.scene);
     if(this.townActors)this.townActors.root.visible=localTown||localOrcs;
@@ -231,7 +253,7 @@ export class Renderer3D{
     this.scene.fog.far=(first?52:65)+(first?81:75)*vista;
     if(first){
       const d=lookDirection(game.gaze??DEFAULT_GAZE);
-      const eye=py+1.87; // hero models are ~2.2 m tall including headgear
+      const eye=py+eyeHeight(p.classId);
       this.camera.position.set(px,eye,pz);
       this.camera.lookAt(px+d.x,eye+d.y,pz+d.z);
     }else{
@@ -240,12 +262,16 @@ export class Renderer3D{
       this.camera.lookAt(px,py+.2,pz);
     }
     if(game.villageActive){
+      if(!this.aeriePrefetched&&Math.abs(px-aerieX)<20&&Math.abs(pz-aerieZ)<20){
+        this.aeriePrefetched=true;
+        loadDragonArt().catch(()=>{}); // Entering offers an explicit retry.
+      }
       if(!this.valleySurface&&(Math.abs(px)>11||Math.abs(pz)>18)){
         this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
       }
       if(this.valleySurface){
         this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap);
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,game.town?.wallet?.rainArchive);
       }
       if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
@@ -274,6 +300,7 @@ export class Renderer3D{
       // small static buffers. Frustum culling handles individual block groups.
       if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
         this.northDistrict=createNorthDistrict();
+        this.northDistrict.add(createPotteryDistrict());
         this.storyCloth=createStoryCloth();this.northDistrict.add(this.storyCloth);
         this.scene.add(this.northDistrict);
         this.communityKitchen=createKitchenScenery();this.northDistrict.add(this.communityKitchen.group);
@@ -289,7 +316,7 @@ export class Renderer3D{
     this.terrain.update(game);
     if(this.heroClass!==p.classId){
       if(this.hero)this.release(this.hero);
-      this.hero=humanoid(p.classId);this.scene.add(this.hero);this.heroClass=p.classId;
+      this.hero=worldHero(p.classId);this.scene.add(this.hero);this.heroClass=p.classId;
       const marker=part(this.hero,'ring','#e6d6a1',[0,.035,0],[.49,.49,.49],true);
       marker.material=new T.MeshBasicMaterial({color:'#e6d6a1',transparent:true,opacity:.37,depthWrite:false});
       marker.userData.ownMaterial=true;marker.castShadow=false;marker.receiveShadow=false;marker.rotation.x=-Math.PI/2;
@@ -297,6 +324,7 @@ export class Renderer3D{
       this.canvas.dataset.heroModel=this.hero.userData.asset||'procedural';
     }
     const reducedMotion=this.motionPreference?.matches||false;
+    (this.fieldResidents??=new FieldResidents(this.scene)).update(game,ground,reducedMotion);
     this.terrain.grass.setWind(t,reducedMotion);
     this.hero.position.set(px,py,pz);
     const motion=animateActor(this.hero,p,t,{reducedMotion});
@@ -407,8 +435,14 @@ export class Renderer3D{
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
     this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
     this.hero.visible=!first;
+    if(!this.eagleRequested&&game.villageActive&&Math.hypot(px-ROOST.x,pz-ROOST.z)<28){
+      this.eagleRequested=true;import('./assets/flight/EagleArt.js').then(({createEagleRoost})=>{
+        if(this.eagleClosed)return;this.flightRoost=createEagleRoost();this.scene.add(this.flightRoost.root);
+      }).catch(()=>{this.eagleLoadFailed=true;});
+    }
+    this.flightRoost?.update(game,this,first);
     this.gpu.render(this.scene,this.camera);
-    if(first)this.renderCompass(game,p,t);
+    if(first&&!game.eagleFlight)this.renderCompass(game,p,t);
     this.renderOverlay(game);
   }
   renderOverlay(game){
@@ -437,10 +471,12 @@ export class Renderer3D{
     }
   }
   destroy(){
+    this.eagleClosed=true;this.flightRoost?.dispose();
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
     for(const setting of this.interiors.values()){
+      setting.room.userData.disposeFamily?.();
       setting.room.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       setting.room.removeFromParent();this.release(setting.room);setting.shadow?.dispose();
     }
@@ -455,11 +491,13 @@ export class Renderer3D{
       this.valleySurface.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       this.release(this.valleySurface);
     }
+    if(this.ferrySign){this.ferrySign.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.release(this.ferrySign);}
     if(this.northDistrict)this.release(this.northDistrict);
     if(this.orcVillage)this.release(this.orcVillage);
     this.communityKitchen?.dispose();this.trailCompass?.dispose();this.townActors?.dispose();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
+    this.fieldResidents?.dispose();
     if(this.villageRocks)this.release(this.villageRocks);
     if(this.sewerHatches)this.release(this.sewerHatches);
     this.orchard?.dispose();

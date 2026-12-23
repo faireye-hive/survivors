@@ -1,3 +1,4 @@
+import {POTTERY} from './PotteryQuarter.js';
 import {PORTAL_PIERS} from './FrontierPortal.js';
 import {SQUARE_BOUNDS,MARKET_COUNTER} from './MarketSquare.js';
 import {slide} from './SlideBounds.js';
@@ -28,13 +29,17 @@ export function villageLayout(game){
   const {left,bottom,top}=VILLAGE_BASE,coreRight=VILLAGE_BASE.right,
     annexTop=top-220,right=coreRight+(east?335:0),al=120,ar=380;
   const south=SOUTH_GATE,n=NORTH_GATE,e=EAST_GATE;
+  const clay={left:POTTERY.left*50,top:POTTERY.top*50,bottom:POTTERY.bottom*50,
+    mouth:POTTERY.crossingZ*50,half:POTTERY.crossingHalf*50};
   const outline=[[left,top],...(north?[[al,top],[al,annexTop],[ar,annexTop],[ar,top]]:[]),
     [coreRight,top],...(east?[[coreRight,EAST_DISTRICT_TOP],[right,EAST_DISTRICT_TOP]]:[]),
-    [right,bottom],[left,bottom]];
+    [right,bottom],[left,bottom],[left,clay.bottom],[clay.left,clay.bottom],[clay.left,clay.top],[left,clay.top]];
   const runs=[
     [left,top,n.at-n.half,top],[n.at+n.half,top,north?al:coreRight,top],
     ...(north?[[al,top,al,annexTop],[al,annexTop,ar,annexTop],[ar,annexTop,ar,top],[ar,top,coreRight,top]]:[]),
-    [left,top,left,bottom],[left,bottom,south.at-south.half,bottom],[south.at+south.half,bottom,right,bottom],
+    [left,top,left,clay.mouth-clay.half],[left,clay.mouth+clay.half,left,bottom],
+    [left,clay.top,clay.left,clay.top],[clay.left,clay.top,clay.left,clay.bottom],[clay.left,clay.bottom,left,clay.bottom],
+    [left,bottom,south.at-south.half,bottom],[south.at+south.half,bottom,right,bottom],
     [right,e.at+e.half,right,bottom],
     ...(east?[[coreRight,top,coreRight,EAST_DISTRICT_TOP],[coreRight,EAST_DISTRICT_TOP,right,EAST_DISTRICT_TOP],
       [right,EAST_DISTRICT_TOP,right,e.at-e.half]]:[[right,top,right,e.at-e.half]])
@@ -44,9 +49,10 @@ export function villageLayout(game){
     {x:n.at,y:top,half:n.half,turn:Math.PI}
   ];
   const areas=[{left,right:coreRight,top,bottom},
+    {left:clay.left,right:left+1,top:clay.top,bottom:clay.bottom},
     ...(east?[{left:coreRight-1,right,top:EAST_DISTRICT_TOP,bottom}]:[]),
     ...(north?[{left:al,right:ar,top:annexTop,bottom:top+1}]:[])];
-  const layout=Object.freeze({bounds:Object.freeze({left,right,top:north?annexTop:top,bottom}),areas:Object.freeze(areas.map(Object.freeze)),
+  const layout=Object.freeze({bounds:Object.freeze({left:clay.left,right,top:north?annexTop:top,bottom}),areas:Object.freeze(areas.map(Object.freeze)),
     outline:Object.freeze(outline.map(Object.freeze)),runs:Object.freeze(runs.map(Object.freeze)),gates:Object.freeze(gates.map(Object.freeze))});
   layouts.set(key,layout);return layout;
 }
