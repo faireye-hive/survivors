@@ -10,9 +10,9 @@ export const WEST_FOUNTAIN=Object.freeze({x:-18.65,z:-1.70,r:.69});
 export const westSquare=Object.freeze({x:-18.58,z:.50,rx:1.95,rz:1.30});
 export const WEST_STREETS=Object.freeze([
   {width:.90,points:[[-14.25,.52],[-16.48,.44],[-18.58,.50],[-19.53,.65]]},
-  {width:.58,points:[[-19.57,.60],[-19.87,-1.44],[-19.53,-3.05],[-18.85,-4.13]]},
-  {width:.57,points:[[-15.08,.51],[-14.47,-1.52],[-13.90,-3.81]]},
-  {width:.58,points:[[-18.58,.50],[-18.32,1.62],[-18.30,2.93]]}
+  {width:.58,points:[[-19.57,.60],[-19.87,-1.44],[-19.53,-3.05],[-18.85,-3.70]]},
+  {width:.57,points:[[-15.08,.51],[-14.47,-1.52],[-13.90,-3.32]]},
+  {width:.58,points:[[-18.58,.50],[-18.32,1.62],[-18.30,2.47]]}
 ]);
 export function districtReserved(x,z,pad=0){
   if(x< -22-pad||x> -11+pad||z< -7.8-pad||z>6+pad)return false;

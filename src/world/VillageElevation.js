@@ -7,7 +7,7 @@ const shelf=(distance,inner,outer)=>1-smooth((distance-inner)/(outer-inner));
 const terrace=(x,z,cx,cz,hx,hz,shoulder)=>
   shelf(Math.max(0,Math.abs(x-cx)-hx),0,shoulder)*shelf(Math.max(0,Math.abs(z-cz)-hz),0,shoulder);
 export const MIRANTE_PATH=Object.freeze([
-  [11.9,.1,0],[12.65,-2.8,.22],[11.6,-5.7,.65],[9.65,-7.6,1.28],[7.6,-9.35,2.10]
+  [7.88,.10,0],[7.82,-2.28,.22],[6.43,-4.76,.65],[6.15,-7.18,1.28],[7.60,-9.35,2.10]
 ].map(a=>Object.freeze(a)));
 function rampAt(x,z){
   let closest=Infinity,height=0;

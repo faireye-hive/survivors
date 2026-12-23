@@ -1,7 +1,7 @@
 import {districtReserved} from '../../world/VillageDistrict.js';
 import {addTrailCutMask} from './assets/TrailCuts.js';
 import * as T from 'three';
-import {baseVillageElevation as villageElevation} from '../../world/VillageElevation.js';
+import {baseVillageElevation as villageElevation,MIRANTE_PATH} from '../../world/VillageElevation.js';
 import {villagePathCoverage} from './VillageScenery.js';
 
 const X0=-28,X1=32,Z0=-32,Z1=30;
@@ -22,7 +22,7 @@ const MOSS=c('#718753'),SUN_GRASS=c('#9a9b51'),DARK_GRASS=c('#526b40'),SOIL=c('#
 const ROCK=c('#856f70'),ROCK_LIGHT=c('#b29a83'),STONE_MOSS=c('#74834b');
 const LEGACY_GROVE=c('#334d3f'),LEGACY_MEADOW=c('#5a7250');
 const HILL={x:7,z:-9.36};
-const RAMP=[[11.9,.1],[12.65,-2.8],[11.6,-5.7],[9.65,-7.6],[7.6,-9.35]];
+const RAMP=MIRANTE_PATH;
 const FADE=4.5;
 const fract=x=>x-Math.floor(x);
 const smooth=(a,b,v)=>{const t=T.MathUtils.clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};

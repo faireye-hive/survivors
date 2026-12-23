@@ -1,8 +1,9 @@
+import {MARKET_STALLS,SQUARE_WELL} from '../../world/MarketSquare.js';
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
-import { villageElevation } from '../../world/VillageElevation.js';
+import { villageElevation,MIRANTE_PATH } from '../../world/VillageElevation.js';
 
 const BROWN='#533226', FRAME='#70452d', WOOD='#9d6741', OAK='#b68151';
 const MORTAR='#988376', LIGHT='#efaa55', DARK='#403029';
@@ -296,20 +297,19 @@ function well(stamp,x,z){
 }
 export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
-  {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
-  {width:.69,points:[[.55,-.44],[1.9,-1.24],[2.77,-2.67],[2.55,-3.93]]},
-  {width:.72,points:[[-.9,.44],[-1.30,2.05],[-1.38,4.24],[-1.36,5.42],[.62,5.17]]},
+  {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-2.03,-.60],[-1.51,-1.12],[-.72,-1.17],[.08,-1.01],[.62,-.69]]},
+  {width:.69,points:[[.55,-.60],[1.14,-1.33],[1.39,-2.64],[2.06,-3.29],[2.38,-3.50]]},
+  {width:.72,points:[[-1.34,1.34],[-1.30,2.05],[-1.38,4.24],[-1.36,5.42],[.62,5.17]]},
   {width:.97,points:[[.72,.09],[1.41,1.55],[1.63,3.62],[1.59,5.6],[1.49,7.96]]},
   {width:1.02,points:[[1.18,-.25],[3.62,.01],[6.36,.22],[8.82,.03],[11.9,.10],[15.90,.13],[18.12,.12],[21.37,.02]]},
   // New public courtyard west of the original workshop and market.
   {width:.77,points:[[-4.85,-.63],[-7.88,-.47],[-10.26,.27],[-12.48,.62],[-14.25,.52]]},
   ...WEST_STREETS,
   ...NORTH_STREETS.map(s=>({...s,north:true})),
-  // Beyond the eastern gate, a narrower route follows the grade to the lookout.
-  {width:.75,outer:true,points:[[11.9,.10],[12.65,-2.8],[11.6,-5.7],[11.49,-7.35],[9.65,-7.6],[7.6,-9.35]]},
-  {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]},
-  // Access from inside once the early north wall moves, even without Prado.
-  {width:.52,outer:true,points:[[5.66,.13],[6.1,-2.35],[5.92,-4.76],[6.15,-7.18],[7,-9.25]]}
+  // The hill is inside the curtain. Keep its whole approach on the village
+  // side even before the Prado expansion, instead of climbing into a wall.
+  {width:.68,outer:true,points:MIRANTE_PATH.map(([x,z])=>[x,z])},
+  {width:.52,outer:true,points:[[13.45,.11],[14.34,1.68],[14.17,3.37]]}
 ];
 function measurePaving(x,z,urbanOnly=false,includeNorth=true){
   // Signed, in metres. The small organic variation avoids a mathematically sharp border.
@@ -421,12 +421,12 @@ export function createVillageScenery(){
     }
   }
   districtFountain(stamp);
-  booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
-  booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
-  well(stamp,-.82,.12);
+  booth(stamp,MARKET_STALLS[0].x,MARKET_STALLS[0].z,'#a84b36','#e4cb9d','carrot');
+  booth(stamp,MARKET_STALLS[1].x,MARKET_STALLS[1].z,'#76516f','#e3cd9a','greens');
+  well(stamp,SQUARE_WELL.x,SQUARE_WELL.z);
   barrel(stamp,3.84,-3.8);barrel(stamp,-8.53,-3.70);
   crate(stamp,-8.59,-3.12,.53);
-  crate(stamp,5.97,-2.15,.47,0,'carrot');
+  crate(stamp,5.79,-2.50,.47,0,'carrot');
   for(let i=0;i<37;i++){
     const band=i%5,t=rnd(i,4);let x,z;
     if(band===0){x=-10.2+t*1.8;z=-5.7+rnd(i,6)*7.5;}
