@@ -1,3 +1,4 @@
+import {SANCTUARY_PORTAL} from '../world/FrontierPortal.js';
 import {ORC_VILLAGE} from '../world/OrcVillage.js';
 import {FIRST} from '../core/CameraView.js';
 import {nearVillageFrontier,villageFootprint} from '../world/Village.js';
@@ -25,10 +26,11 @@ export function mapYaw(game,actor=mapActor(game)){
 }
 export function surfaceMapView(game,expanded){
   const p=game.player;
-  if(expanded&&game.villageActive&&nearVillageFrontier(game,p)){
+  const station=game.villageActive&&(game.campaign?.region??0)===0?SANCTUARY_PORTAL:null;
+  if(expanded&&game.villageActive&&(nearVillageFrontier(game,p)||(station&&Math.hypot(p.x-station.x,p.y-station.y)<station.range+50))){
     const f=villageFootprint(game),b=FARM_PADDOCK;
     const bounds=rect(Math.min(f.left,b.left)-175,Math.min(f.top,b.top)-175,
-      Math.max(f.right,b.right)+175,Math.max(f.bottom,b.bottom)+175);
+      Math.max(f.right,b.right,station?.x??f.right)+175,Math.max(f.bottom,b.bottom)+175);
     return {bounds,name:'SANTUÁRIO E FAZENDA',mode:'village',pad:9};
   }
   if(expanded&&game.villageActive&&contains(VALLEY_BOUNDS,p)){

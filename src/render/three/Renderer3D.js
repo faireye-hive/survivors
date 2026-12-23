@@ -1,5 +1,6 @@
 import {FieldResidents} from './assets/fauna/FieldResidents.js';
 import {ROOST} from '../../world/SunsetFlight.js';
+import {frontierPortal,SANCTUARY_PORTAL} from '../../world/FrontierPortal.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -28,7 +29,7 @@ import {createVillageRocks} from './VillageRocks.js';
 import {VOLCANO_NAME,surfaceElevation,volcanicDistance,onVolcanicTrail} from '../../world/Volcano.js';
 import {createVolcanoScenery} from './VolcanoScenery.js';
 import {villageElevation} from '../../world/VillageElevation.js';
-import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
+import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
 import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
@@ -406,9 +407,13 @@ export class Renderer3D{
     const region=game.campaign.region;
     if(this.gateRegion!==region){
       if(this.gate)this.release(this.gate);this.gate=null;this.gateRegion=region;
-      if(REGIONS[region+1]){this.gate=createGate(this.label.bind(this),REGIONS[region+1]);this.gate.position.set(region*36+9,0,0);this.scene.add(this.gate);}
+      if(REGIONS[region+1]){
+        const p=frontierPortal(game),sanctuary=p===SANCTUARY_PORTAL;
+        this.gate=createGate(this.label.bind(this),REGIONS[region+1],sanctuary);
+        this.gate.position.set(p.x/UNIT,sanctuary?ground(p.x/UNIT,p.y/UNIT):0,p.y/UNIT);
+        this.gate.rotation.y=p.yaw;this.scene.add(this.gate);
+      }
     }
-    if(this.gate&&region===0&&game.villageActive){this.gate.position.x=villageGateX(game)/UNIT;this.gate.position.y=ground(this.gate.position.x,0);}
     if(this.gate){this.gate.userData.ring.rotation.z=Math.sin(t)*.04;this.gate.userData.portal.scale.x=.61+Math.sin(t*3)*.025;}
     this.sync('resources',game.resourceNodes.filter(nearby),node=>{
       if(node.kind!=='wood')return createAetherOre({seed:`stone:${node.x}:${node.y}`,id:String(node.id??`${node.x}:${node.y}`),scale:.62});

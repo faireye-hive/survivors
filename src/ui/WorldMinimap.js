@@ -1,4 +1,6 @@
 import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
+import {frontierPortal} from '../world/FrontierPortal.js';
+import {REGIONS} from '../storage/Campaign.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
 import {POTTERY_ROAD,POTTERY_HOUSE,POTTERY_KILN,POTTERY_STALL} from '../world/PotteryQuarter.js';
@@ -13,7 +15,7 @@ import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
 import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
 import {curtainPlan} from '../render/three/VillageCurtain.js';
 import {VILLAGE_GARDENS} from '../world/VillageGardens.js';
-import {villageGateX,villageLayout,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
+import {villageLayout,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
 import {ORCHARD_STALL,ORCHARD_TREES} from '../world/Orchard.js';
 import {FARM_PADDOCK,FARM_ENTRY,FARM_FIELDS} from '../world/Farmland.js';
 import {RIVER,riverX,riverHalfWidth} from '../world/ValleyRiver.js';
@@ -149,7 +151,9 @@ function surface(ctx,map,game,view){
     m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);
     for(const h of SEWER_HATCHES)m.dot(h.x,h.y,'#2e6867',2);
-    m.dot(villageGateX(game),0,'#2b665b',2.4);
+    if(REGIONS[(game.campaign.region??0)+1]){
+      const p=frontierPortal(game);m.dot(p.x,p.y,'#286e69',2.8,view.mode==='village'?'Éter':null);
+    }
     if(view.mode==='village'){
       m.oval(SQUARE_WELL.x*U,SQUARE_WELL.z*U,SQUARE_WELL.r*U,SQUARE_WELL.r*U,0,'#578783','#775547');
       for(const s of MARKET_STALLS)m.box(box(s.x*U,s.z*U,s.width*U,s.depth*U),'#ae785a','#76543b',.6);

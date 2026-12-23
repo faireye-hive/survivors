@@ -2,6 +2,7 @@ import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
 import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
 import {flightMemory,roostTarget,eagleAction,tickFlight,flightHint,walkPastRoost} from '../world/SunsetFlight.js';
+import {frontierPortal} from '../world/FrontierPortal.js';
 import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
@@ -35,7 +36,7 @@ import { updateCombat,useCombatAction } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
-import {getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
+import {REGIONS,getCampaign,gatherMaterials,startConstruction,depositConstruction,advanceConstructions,hireWorker,advanceRegion,collectIdleProduction,raidFortress,repairFortress,SITE_DEFS,SITE_POSITIONS,WORKERS,WORKER_Y} from '../storage/Campaign.js';
 
 import {nearbyOrchardTargets} from '../world/Orchard.js';
 import {getFarm,farmAction} from '../storage/Farm.js';
@@ -50,7 +51,7 @@ import {EXPEDITIONS,readExpeditions,saveExpedition,inspectPlanet,planetSiteNear,
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,celestialStart,celestialGateNear,nearVolcanoReturn,isPlanet,planetStart,nearPlanetReturn,moveOnPlanet,stepCelestial} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
-import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,villageGateX,nearVillageFrontier} from '../world/Village.js';
+import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,nearVillageFrontier} from '../world/Village.js';
 
 export class Game {
   static DURATION=Infinity;
@@ -750,8 +751,8 @@ export class Game {
       if(dist<92)options.push({kind:'resource',key:node.id,x:node.x,y:node.y,dist,
         label:`E · ${node.kind==='wood'?'Cortar árvore · +'+node.value+' madeira':'Minerar veio · +'+node.value+' pedra'}`});
     }
-    const gateX=region===0?villageGateX(this):baseX+450,gateY=0,gateDist=Math.hypot(p.x-gateX,p.y-gateY);
-    if(gateDist<108)options.push({kind:'gate',key:'frontier',x:gateX,y:gateY,dist:gateDist,label:'E · Abrir passagem para a próxima região'});
+    const portal=frontierPortal(this),gateDist=Math.hypot(p.x-portal.x,p.y-portal.y);
+    if(REGIONS[region+1]&&gateDist<portal.range)options.push({kind:'gate',key:'frontier',x:portal.x,y:portal.y,dist:gateDist,label:'E · Abrir passagem para a próxima região'});
     if(this.viewMode===FIRST){
       const score=o=>facingScore(p,o,this.gaze.yaw);
       options.sort((a,b)=>score(a)-score(b));

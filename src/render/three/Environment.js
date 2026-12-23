@@ -1,3 +1,4 @@
+import {frontierPortal,SANCTUARY_PORTAL} from '../../world/FrontierPortal.js';
 import {orcVillageReserved} from '../../world/OrcVillage.js';
 import {meteorDistance,METEOR} from '../../world/Meteor.js';
 import {reserveExploration} from '../../world/Exploration.js';
@@ -19,7 +20,7 @@ import {Forest,treeAtTile} from './Forest.js';
 import {villagePathCoverage} from './VillageScenery.js';
 import {FORTRESS_BOUNDS} from '../../world/FortressBounds.js';
 import {createVillageCurtain} from './VillageCurtain.js';
-import {VILLAGE_BASE,VILLAGE_SITES,villageFootprint,villageLayout,villageGateX} from '../../world/Village.js';
+import {VILLAGE_BASE,VILLAGE_SITES,villageFootprint,villageLayout} from '../../world/Village.js';
 
 export const UNIT=50;
 const TILE=96/UNIT,SPAN=55,COUNT=SPAN*SPAN,HALF=(SPAN-1)/2;
@@ -133,7 +134,10 @@ export class Terrain{
     this.forest.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
     this.grass.begin(px*TILE,py*TILE,bounds?surfaceElevation:undefined);
     if(bounds)this.forest.village();
-    const cityAreas=bounds?villageLayout(game).areas:null;
+    const cityAreas=bounds?villageLayout(game).areas:null,portal=frontierPortal(game);
+    const portalX=portal.x/UNIT,portalZ=portal.y/UNIT;
+    const approachZ=portalZ-(portal===SANCTUARY_PORTAL?3:0);
+    const distanceToPortal=(x,z)=>Math.hypot(x-portalX,z-Math.max(approachZ,Math.min(portalZ,z)));
     let r=0,c=0,u=0,b=0;
     for(let dz=0;dz<SPAN;dz++)for(let dx=0;dx<SPAN;dx++){
       const tx=px+dx-HALF,ty=py+dz-HALF,cell=this.cells[dz*GRID+dx];
@@ -144,19 +148,20 @@ export class Terrain{
       const inVillage=cityAreas?.some(r=>x*UNIT>r.left-65&&x*UNIT<r.right+65
         &&z*UNIT>r.top-65&&z*UNIT<r.bottom+65)
         ||bounds&&x>11&&x<18.6&&z>-12.5&&z<8.3;
-      const landmark=region===0&&bounds?villageGateX(game)/UNIT:region*spacing+9;
+      // Keep both the arc and its short stone approach free of scattered vegetation.
+      const portalDistance=distanceToPortal(x,z);
       const road=legacyRoad(x,z),routeClose=bounds&&distanceToPathEdge(x,z)<.77;
       // Grass has a per-blade-clump habitat mask, including sloping banks.
       // The coarser exclusion stays for large rocks, trees and ruins.
-      if((!inFort||(bounds&&nearestFort===0))&&road<.17&&Math.hypot(x-landmark,z)>1.65){
+      if((!inFort||(bounds&&nearestFort===0))&&road<.17&&portalDistance>(portal===SANCTUARY_PORTAL?2.1:1.65)){
         this.grass.addTile(tx,ty,x,z,cell.kind,Boolean(bounds));
       }
       if(bounds&&(volcanicDistance(x,z)<VOLCANO.mantle+1.6||occupiesValleyScenery(x,z)||orcVillageReserved(x,z,.55)||reserveExploration(x,z,.5)||meteorDistance(x,z)<METEOR.outer+1.05))continue;
-      if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||Math.hypot(x-landmark,z)<1.45||road>.065||routeClose)continue;
+      if(inFort||inVillage||(bounds&&nearSewerHatch(x*UNIT,z*UNIT,115))||(bounds&&inFarmland(x*UNIT,z*UNIT,60))||portalDistance<(portal===SANCTUARY_PORTAL?2.35:1.45)||road>.065||routeClose)continue;
       const forestEdge=bounds&&Math.abs(x)<30&&Math.abs(z)<22&&(Math.abs(x)>12||Math.abs(z)>8)
         &&(x<12||Math.abs(z)>12);
       const tree=(cell.kind==='grove'||forestEdge)?treeAtTile(tx,ty,x,z,Boolean(forestEdge)):null;
-      if(tree&&(!bounds||(villagePathCoverage(tree.x,tree.z)<.10&&distanceToPathEdge(tree.x,tree.z)>.78&&!reserveExploration(tree.x,tree.z,.52)))){
+      if(tree&&(!bounds||(villagePathCoverage(tree.x,tree.z)<.10&&distanceToPathEdge(tree.x,tree.z)>.78&&!reserveExploration(tree.x,tree.z,.52)&&(portal!==SANCTUARY_PORTAL||distanceToPortal(tree.x,tree.z)>2.30)))){
         this.forest.add(tree);
       }else if(cell.kind==='ruins'&&rng(3)>.74){
         const a=rng(5)*6.28,h=.55+rng(4)*.63,sx=.27+rng(3)*.12;
@@ -395,7 +400,7 @@ export function createVillagePerimeter(game){
   }
   return compileModel(root);
 }
-export function createGate(label,next){
+export function createGate(label,next,layBy=false){
   const root=group();root.name='Passagem de Éter';
   const masonry=group(root);masonry.name='Moldura de pedra lavrada';
   part(masonry,'cylinder','#35454c',[0,.09,0],[1.2,.19,.93]);
@@ -414,6 +419,13 @@ export function createGate(label,next){
   for(const side of [-1,1]){
     const inset=part(masonry,'crystal','#d7b374',[side*.83,.84,.24],[.082,.15,.045],true);
     inset.castShadow=false;
+  }
+  if(layBy){
+    for(const [i,z] of [1.08,1.60,2.13,2.65,3.18].entries()){
+      const stone=part(masonry,'cylinder',i%2?'#aaa28b':'#908d7c',
+        [i%2?.08:-.06,.026,z],[.84-i*.045,.065,.30]);
+      stone.rotation.y=i*.19;
+    }
   }
   compileModel(masonry);
 
