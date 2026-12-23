@@ -1,6 +1,8 @@
 import {northReserved} from '../../world/NorthDistrict.js';
 import {onGardenCurb} from '../../world/VillageGardens.js';
 import * as T from 'three';
+import {buildGrassBlades} from './assets/underfoot/BlenderGround.js';
+export {buildGrassBlades};
 import {hash2,smoothNoise} from '../../core/math.js';
 import {nearSewerHatch} from '../../world/Sewer.js';
 import {FARM_ENTRY,inFarmland} from '../../world/Farmland.js';
@@ -13,76 +15,9 @@ import {grassHabitat,RELVA,TUFOS,CAPIM} from './GrassHabitat.js';
 
 const TAU=Math.PI*2,NEAR=19.5,FAR=38;
 const clamp=v=>Math.max(0,Math.min(1,v));
-const n=(i,j)=>hash2(i*13+7,j*37+3,654);
 const rocks=villageRockSites();
 const tint=new T.Color();
-const style=[
-  ['#4e5e2c','#6c843e','#9aa357'],
-  ['#43572b','#617a36','#929c4e'],
-  ['#555f2d','#77843c','#b8a756'],
-];
-// Nominal blade height, variation, width and bend, all in metres.
-const ranges=[[.090,.090,.016,.11],[.17,.205,.018,.28],[.34,.29,.014,.26]];
 const TINTS=['#fff5e2','#e8f2d9','#e4e6c5','#f9efd0','#edf6e4'];
-const color=new T.Color();
-const rootColor=new T.Color(),bodyColor=new T.Color(),tipColor=new T.Color();
-
-export function buildGrassBlades(type,far=false){
-  const g=new T.BufferGeometry(),pos=[],cols=[];
-  const theme=style[type],range=ranges[type];
-  rootColor.set(theme[0]);bodyColor.set(theme[1]);tipColor.set(theme[2]);
-  const rgb=t=>{
-    const c=t<.62?color.copy(rootColor).lerp(bodyColor,t/.62):color.copy(bodyColor).lerp(tipColor,(t-.62)/.38);
-    return [c.r,c.g,c.b];
-  };
-  const tri=(p,q,r,shade=null)=>{for(const x of [p,q,r]){
-    pos.push(x[0],x[1],x[2]);cols.push(...(shade??rgb(x[3])));
-  }};
-  const count=far?3:type===RELVA?8:type===TUFOS?7:6;
-  for(let b=0;b<count;b++){
-    const a=b*2.39996+n(b,type)*.74,k=n(b+13,type+6);
-    const len=range[0]+range[1]*k,base=.023+n(b+18,type)*(type===RELVA?.145:.17);
-    const w=range[2]*(.72+n(b+20,type)*.75);
-    const lean=range[3]*(.48+n(b+27,type)*.65+k*.33);
-    const dx=Math.cos(a),dz=Math.sin(a),wx=-dz,wz=dx;
-    const ox=dx*base,oz=dz*base,h=.001;
-    const at=(t,s)=>{
-      const curve=lean*(.15*t+.85*t*t*t),spread=s*w*Math.pow(1-t,.65);
-      const twist=t*.025*Math.sin(a*3.1);
-      return [ox+dx*curve+wx*(spread+twist),h+len*t,oz+dz*curve+wz*(spread+twist),t];
-    };
-    let left=at(0,-1),right=at(0,1);
-    for(const t of far?[.56]:[.37,.71]){
-      const L=at(t,-1),R=at(t,1);
-      tri(left,right,L);tri(right,R,L);left=L;right=R;
-    }
-    tri(left,right,at(1,0));
-    // A few golden seed heads on mature stems; no extra draw or texture.
-    if(type===CAPIM&&!far&&b%2===0){
-      const ochre=[.47,.35,.15];
-      for(let i=0;i<3;i++){
-        const t=.78+i*.072,q=at(t,0),sign=i%2?1:-1;
-        const point=[q[0]+sign*wx*.039,q[1]+.029,q[2]+sign*wz*.039,t];
-        const low=[q[0]+dx*.005,q[1]-.004,q[2]+dz*.005,t];
-        const high=[q[0]+sign*wx*.016,q[1]+.048,q[2]+sign*wz*.016,t];
-        tri(low,point,high,ochre);
-      }
-    }
-  }
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-  g.computeVertexNormals();
-  // Orient leaf lighting toward the sky to approximate diffuse transmission
-  // through thin blades; otherwise the broad strips go almost black edge-on.
-  const normals=g.attributes.normal;
-  for(let i=0;i<normals.count;i++){
-    const x=normals.getX(i),y=.65+.35*Math.abs(normals.getY(i)),z=normals.getZ(i);
-    const l=Math.hypot(x*.48,y,z*.48)||1;
-    normals.setXYZ(i,x*.48/l,y/l,z*.48/l);
-  }
-  g.computeBoundingBox();g.computeBoundingSphere();
-  return g;
-}
 const rect=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 export function grassReserved(x,z){
   if(northReserved(x,z,.16)||districtReserved(x,z)||onGardenCurb(x,z))return true;

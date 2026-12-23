@@ -1,4 +1,5 @@
 import {METEOR} from '../../../world/Meteor.js';
+import {groundPlateUniform} from './underfoot/BlenderGround.js';
 import {ROAD_ATLAS,valleyRoadAtlas} from './RoadFinish.js';
 import {RIVER} from '../../../world/ValleyRiver.js';
 import * as T from 'three';
@@ -21,6 +22,7 @@ export function addTrailCutMask(mat,active=true){
   const openings=[...TRAIL_PITS,...TRAIL_WATERS];
   const f=n=>Number(n).toFixed(5);
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.groundPrint=groundPlateUniform();
     shader.uniforms.valleyRoadColor={value:valleyRoadAtlas()};
     shader.uniforms.valleyEnabled={value:0};mat.userData.valleyEnabled=shader.uniforms.valleyEnabled;
     shader.uniforms.valleyContours={value:openings.map(f=>new T.Vector4(f.x,f.z,f.rx,f.rz))};
@@ -30,6 +32,7 @@ export function addTrailCutMask(mat,active=true){
     shader.fragmentShader=`varying vec2 valleyXZ;
       uniform float valleyEnabled;
       uniform sampler2D valleyRoadColor;
+      uniform sampler2D groundPrint;
       uniform vec4 valleyContours[${openings.length}];
       uniform vec2 valleySpin[${openings.length}];\n`+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
@@ -50,9 +53,16 @@ export function addTrailCutMask(mat,active=true){
       if(valleyEnabled>.5){
         vec2 roadUV=(valleyXZ-vec2(${f(ROAD_ATLAS.x)},${f(ROAD_ATLAS.z)}))/vec2(${f(ROAD_ATLAS.width)},${f(ROAD_ATLAS.depth)});
         vec4 pathColor=texture2D(valleyRoadColor,roadUV);
-        if(all(greaterThan(roadUV,vec2(0.))) && all(lessThan(roadUV,vec2(1.)))){
-          diffuseColor.rgb=mix(diffuseColor.rgb,pathColor.rgb,pathColor.a*.97);
-        }
+        float coverage=(all(greaterThan(roadUV,vec2(0.))) && all(lessThan(roadUV,vec2(1.))))?pathColor.a:0.;
+        // One seamless world-space plate. Art is stamped in two-metre tiles:
+        // R = strokes in the sward, G = compacted earth/chipped stones,
+        // B = scattered dry straw. Mipmaps quiet this detail in the distance.
+        vec3 printInk=texture2D(groundPrint,valleyXZ*.50).rgb;
+        coverage=smoothstep(.02,.98,coverage+(printInk.r-.502)*coverage*(1.-coverage)*.82);
+        vec3 meadow=diffuseColor.rgb*vec3(.88,.96,.95)*(1.+(printInk.r-.502)*.77);
+        meadow+=printInk.b*vec3(.033,.019,.004);
+        vec3 road=pathColor.rgb*(1.+(printInk.g-.502)*1.05);
+        diffuseColor.rgb=mix(meadow,road,coverage*.97);
       }`);
     shader.uniforms.valleyEnabled.value=mat.userData.valleyActive?1:0;
   };
