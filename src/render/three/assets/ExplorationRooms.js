@@ -1,3 +1,5 @@
+import {AERIE_ID} from '../../../world/DragonAerie.js';
+import {createDragonVault} from './aerie/Vault.js';
 import * as T from 'three';
 import {part,group,compileModel} from '../Models.js';
 import {EXPLORATION_ROOMS,explorationRoomCell} from '../../../world/ExplorationRooms.js';
@@ -10,6 +12,7 @@ const looks={
 const roll=n=>{const v=Math.sin(n*32.715+46.713)*48239.703;return v-Math.floor(v);};
 const sides=[[1,0],[-1,0],[0,1],[0,-1]];
 export function createExplorationRoom(id){
+  if(id===AERIE_ID)return createDragonVault();
   const room=EXPLORATION_ROOMS[id],style=looks[id],root=group(null);
   if(!room)return root;
   root.name=room.name;

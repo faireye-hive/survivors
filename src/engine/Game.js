@@ -1,3 +1,5 @@
+import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
+import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
 import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
@@ -350,6 +352,22 @@ export class Game {
   inspectDiscovery(id){
     const site=EXPLORATION_BY_ID[id];
     if(!site||this.state!=='playing'||this.interior||!this.villageActive||!explorationNear(this.player,site))return false;
+    if(id===AERIE_ID&&!loadedDragonArt()){
+      const traveler=this.player;
+      if(this.loadingAerieFor===traveler)return true;
+      this.loadingAerieFor=traveler;
+      this.explorationNotice('Você ouve asas na rocha. Carregando a furna…');
+      const atGate=()=>this.player===traveler&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen&&
+        !this.interior&&explorationNear(this.player,site);
+      loadDragonArt().then(()=>{
+        if(this.loadingAerieFor===traveler)this.loadingAerieFor=null;
+        if(atGate())this.inspectDiscovery(id);
+      },()=>{
+        if(this.loadingAerieFor===traveler)this.loadingAerieFor=null;
+        if(atGate())this.explorationNotice('Não foi possível carregar a furna. Use Entrar para tentar de novo.');
+      });
+      return true;
+    }
     const found=recordDiscovery(this.discoveries,id);
     if(site.room){
       const spawn=explorationRoomSpawn(site.room,site.face);
@@ -388,7 +406,9 @@ export class Game {
     else if(hasExplorationRoom(room.id)){
       const exit=explorationExitNear(room.id,p);
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
+      const observation=room.id===AERIE_ID&&observationNear(p);
       this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+tunnelExitSite(room.id,exit.id).name}:
+        observation?{kind:'aerie-study',key:observation.id,label:'E · '+observation.label}:
         lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null;
     }else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
@@ -470,6 +490,13 @@ export class Game {
           moveInRoom(room,dx,dy,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
+    }
+    if(room.id===AERIE_ID){
+      const response=updateNestGuard(room,dt);
+      if(response){
+        this.interactionMessage=response==='warning'?'A matriarca ergue as asas. Afaste-se das pedras do ninho!':'O vento das asas afasta você até a casca azul. Ninguém se feriu.';
+        this.interactionMessageTime=response==='warning'?3:5;
+      }
     }
     if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
     else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
@@ -761,6 +788,11 @@ export class Game {
     }
     if(target.kind==='exploration-site')return this.inspectDiscovery(target.key);
     if(target.kind==='exploration-exit')return this.leaveDiscoveryRoom();
+    if(target.kind==='aerie-study'){
+      const s=this.interior?.id===AERIE_ID&&observationNear(this.interior.actor);
+      if(!s||target.key!==s.id)return false;
+      this.explorationNotice(s.text+this.missionEvent('aerie:'+s.id),12);return true;
+    }
     if(target.kind==='exploration-lore'){
       const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
         teia:'Os casulos antigos ainda guardam restos de uma expedição.',

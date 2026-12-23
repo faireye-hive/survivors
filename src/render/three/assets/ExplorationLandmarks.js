@@ -1,3 +1,5 @@
+import {basaltBatch} from './aerie/stone.js';
+import gate from './aerie/GateMesh.js';
 import {createDaoRuins} from './DaoRuins.js';
 import {compileModel,group,part} from '../Models.js';
 import {EXPLORATION_SITES,TRAP} from '../../../world/Exploration.js';
@@ -6,6 +8,7 @@ const stone=['#535955','#69716c','#7e8172','#8c8573'],wood=['#4c3329','#6b4735',
 const teal='#6ed3ab',gold='#e9aa60',dark='#192026';
 const tint=(a,i)=>a[i%a.length];
 export function createExplorationLandmark(kind){
+  if(kind==='dragon-aerie')return basaltBatch('Portal das Três Brasas',gate.Gate);
   const root=group();root.name='Descoberta · '+kind;
   function put(shape,c,x,y,z,a,b,d,rx=0,ry=0,rz=0,lit=false){
     const m=part(root,shape,c,[x,y,z],[a,b,d],lit);m.rotation.set(rx,ry,rz,'YXZ');return m;
@@ -149,6 +152,13 @@ export function createExplorationLandmarks(){
     const offset=dao?0:.80;
     const x=site.mx-offset*Math.sin(site.yaw),z=site.mz-offset*Math.cos(site.yaw);
     o.position.set(x,surfaceElevation(x,z),z);o.rotation.y=site.yaw;root.add(o);
+    if(site.kind==='dragon-aerie'){
+      // A three-pronged cairn signposts the fork; repeat it at the last bend.
+      for(const [mx,mz] of [[-61.4,-12.1],[-57.1,-26.8]]){
+        const marker=basaltBatch('Marco de três escamas',gate.Marker);
+        marker.position.set(mx,surfaceElevation(mx,mz),mz);root.add(marker);
+      }
+    }
   }
   const trap=createExplorationLandmark('trap'),x=TRAP.x/50,z=TRAP.y/50;
   trap.position.set(x,surfaceElevation(x,z),z);root.add(trap);

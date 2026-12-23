@@ -1,3 +1,4 @@
+import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
 import {NORTH_SQUARE,NORTH_WELL} from '../world/NorthDistrict.js';
@@ -201,6 +202,10 @@ function interior(ctx,map,game,expanded){
     const r=EXPLORATION_ROOMS[id];
     for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#b4bb98');
     for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#83a6a4');
+    if(id===AERIE_ID){
+      m.oval(NEST.x*U,NEST.z*U,NEST.radius*U,NEST.radius*U,0,'#ad8e64','#835d42');
+      for(const q of OBSERVATIONS)m.dot(q.x*U,q.z*U,'#36786c',2.65);
+    }
     for(const q of r.exits)m.dot(q.x*U,q.z*U,'#8b4e2c',3);
   }else if(id===SEWER_ID){
     for(const q of SEWER_TILES)m.box(box(q.x,q.y,SEWER_CELL+.1,SEWER_CELL+.1),'#acb99b');

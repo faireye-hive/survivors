@@ -39,7 +39,10 @@ import {buildInteriorScene} from './InteriorScenes.js';
 import {createKitchenScenery} from './KitchenScenery.js';
 import {kitchenTier} from '../../world/CommunityKitchen.js';
 import {buildPickup} from './Opponents.js';
+import {loadDragonArt} from './assets/aerie/Delivery.js';
+import {AERIE_ROUTE} from '../../world/DragonAerie.js';
 
+const [aerieX,aerieZ]=AERIE_ROUTE.at(-1);
 const flat=()=>0;
 const elevatedPlots=Object.fromEntries(Object.entries(VILLAGE_PLOTS).map(([id,a])=>[
   id,{...a,elevation:villageElevation(a.x/UNIT,a.y/UNIT)+.008}
@@ -142,6 +145,7 @@ export class Renderer3D{
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
     const ground=setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    setting.room.userData.updateFamily?.(time,reduced,game.interior.guardTime||0);
     if(setting.cinder)setting.room.userData.update?.(time,reduced);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
     if(setting.valley){
@@ -173,7 +177,10 @@ export class Renderer3D{
         this.camera.position.set(x+10,ground+39,z+22);
         this.camera.lookAt(x,ground,z-9);
       }else if(setting.exploration){
-        const span=Math.max(28,23/Math.max(.2,this.camera.aspect)),width=span*this.camera.aspect;
+        const b=setting.exploration.bounds;
+        const aspect=Math.max(.2,this.camera.aspect);
+        const span=setting.room.userData.updateFamily?Math.max(28,b.bottom-b.top+1.5,(b.right-b.left+1.5)/aspect):Math.max(28,23/aspect);
+        const width=span*this.camera.aspect;
         camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);
         Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});
         camera.up.set(0,0,-1);camera.position.set(0,42,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
@@ -252,6 +259,10 @@ export class Renderer3D{
       this.camera.lookAt(px,py+.2,pz);
     }
     if(game.villageActive){
+      if(!this.aeriePrefetched&&Math.abs(px-aerieX)<20&&Math.abs(pz-aerieZ)<20){
+        this.aeriePrefetched=true;
+        loadDragonArt().catch(()=>{}); // Entering offers an explicit retry.
+      }
       if(!this.valleySurface&&(Math.abs(px)>11||Math.abs(pz)>18)){
         this.valleySurface=createValleySurface();this.scene.add(this.valleySurface);
       }
@@ -450,6 +461,7 @@ export class Renderer3D{
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
     for(const setting of this.interiors.values()){
+      setting.room.userData.disposeFamily?.();
       setting.room.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
       setting.room.removeFromParent();this.release(setting.room);setting.shadow?.dispose();
     }
