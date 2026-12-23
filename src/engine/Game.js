@@ -10,9 +10,10 @@ import {getAdventureStatus,learnAdventureSkill} from '../storage/AdventureRpg.js
 import {createOrcLife,stepOrcLife} from '../world/OrcLife.js';
 import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../world/TownLife.js';
 import {storyState,storyEvent,storyWellPrompt,STORY_WELL,nearStoryWell,endings,storyHint} from '../world/MainStory.js';
+import {completeStop,contractStop,registerContractEvent} from '../world/ContractActions.js';
 import {noteQuestEvent} from '../world/Quests.js';
 import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
-import {SPECIES,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/FieldFauna.js';
+import {SPECIES,fieldPose,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/FieldFauna.js';
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
@@ -357,10 +358,11 @@ export class Game {
   }
   missionEvent(event){
     const wallet=this.town?.wallet;
+    const dispatch=registerContractEvent(this,event)?' Correio: pista registrada no Diário.':'';
     const result=wallet&&noteQuestEvent(wallet,event);
-    if(!result)return '';
+    if(!result)return dispatch;
     saveTownWallet(wallet);
-    return result.ready?' Missão pronta para resgate no Diário.':' Objetivo de missão registrado.';
+    return (result.ready?' Missão pronta para resgate no Diário.':' Objetivo de missão registrado.')+dispatch;
   }
   inspectDiscovery(id){
     const site=EXPLORATION_BY_ID[id];
@@ -669,6 +671,7 @@ export class Game {
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
     const eagle=roostTarget(this);if(eagle)options.push(eagle);
+    const letterStop=contractStop(this);if(letterStop)options.push(letterStop);
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
     for(const id of Object.keys(SPECIES)){
       if(!this.renderer?.fieldResidents?.visible(id))continue;
@@ -779,9 +782,14 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='dispatch-stop'){
+      if(!completeStop(this,target))return false;
+      this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
+    }
     if(target.kind==='field-fauna'){
       if(!this.renderer?.fieldResidents?.visible(target.key))return false;
-      const note=observeFieldFauna(this,target.key);if(!note)return false;this.explorationNotice(note,11);return true;
+      const note=observeFieldFauna(this,target.key);if(!note)return false;const recorded=registerContractEvent(this,'fauna:'+target.key),stamp=registerContractEvent(this,'pose:'+target.key+':'+fieldPose(target.key,this.worldTime).job);
+      this.explorationNotice(note+(stamp?' Selo de comportamento registrado.':recorded?' Esboço guardado na carta.':''),11);return true;
     }
     if(target.kind==='eagle-roost'||target.kind==='eagle-land'){
       if(!this.eagleFlight&&this.renderer?.eagleLoadFailed){this.explorationNotice('A ave não carregou. Reabra o jogo para tentar novamente.');return false;}

@@ -1,6 +1,7 @@
 import {readRain,RAIN_HINT,RAIN_NOTE,RAIN_SIGILS,RAIN_DEVICES} from '../world/RainArchive.js';
 import {SPECIES} from '../world/FieldFauna.js';
 import {BELL_TITLE,BELL_PAGES,bellState,bellHint} from '../world/CinderBell.js';
+import {contractBoard} from './ContractBoard.js';
 import {mainStoryJournal} from './MainStoryJournal.js';
 import {ADVENTURE_REWARDS} from '../data/adventureSkills.js';
 import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
@@ -13,7 +14,9 @@ export function renderQuestJournal(game,refresh){
   const wallet=game.town?.wallet;
   const list=node('section','');list.className='quest-journal';list.setAttribute('aria-label','Missões do Vale');
   if(!wallet)return list;
-  list.append(mainStoryJournal(game,refresh));
+  const board=contractBoard(game,refresh),jump=node('button','✉  Correio do Vale · abrir cartas');jump.className='quest-action';jump.type='button';
+  jump.addEventListener('click',()=>{board.scrollIntoView({block:'start'});board.querySelector('h3')?.focus({preventScroll:true});});
+  list.append(jump,mainStoryJournal(game,refresh),board);
   const bell=bellState(wallet);
   if(bell?.version===1){
     const card=node('details','');card.className='popover-entry';card.append(node('summary',BELL_TITLE+' · '+(bell.ending?'concluído':'investigação opcional')),node('p',bellHint(bell)));

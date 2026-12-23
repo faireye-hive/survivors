@@ -237,3 +237,7 @@ Use `npm run model:export` para gerar o [GLB](public/models/aether-ore.glb) e o 
 O jogo e a prévia das classes usam os modelos articulados leves. O estúdio em `/character.html` preserva o guerreiro detalhado e seus três clipes, sem carregar o GLB pesado na partida. Processo reutilizável: [Character 3D Studio](.agents/skills/character-3d-studio/SKILL.md).
 
 Os [ofícios do Santuário](docs/OFICIOS_DO_SANTUARIO.md) descrevem onde encontrar os 13 moradores, o que fazem e como a produção chega à feira.
+
+## Correio do Vale
+
+No Santuário, abra o Diário para ler cartas de moradores: leve encomendas pela cidade, investigue pistas em ruínas ou observe animais no ambiente. [Como jogar e escrever novas cartas](docs/CORREIO_DO_VALE.md).
