@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {duskBat as bat,ruinSpider as spider,disposeFaunaMaterial} from './assets/fauna/AtlasFauna.js';
 
 const SHADOW = '#211b2b';
 const BONE = '#d8c6a0';
@@ -128,57 +129,6 @@ function slime(root, model, {part}) {
   }
 }
 
-function bat(root, model, {group, part, material}) {
-  part(model, 'sphere', '#32263c', [0, .94, 0], [.21, .252, .17]);
-  part(model, 'sphere', '#624464', [0, 1.115, .033], [.20, .155, .177]);
-  part(model, 'sphere', '#9a5573', [0, .953, .140], [.139, .163, .045]);
-  const wings = [];
-  for (const side of [-1, 1]) {
-    const wing = group(model, [side * .174, 1.033, 0]);
-    const ear = part(model, 'cone', '#86607e', [side * .124, 1.298, .016], [.094, .236, .079]);
-    ear.rotation.z = side * -.28;
-    part(model, 'shard', '#ffae82', [side * .078, 1.132, .180], [.036, .026, .021], true);
-    // A thin solid membrane stays readable both from the camera and from below.
-    const points = [[0, .14], [.26, .25], [.46, .28], [.76, .11], [.63, -.27], [.46, -.113], [.393, -.34], [.279, -.184], [.175, -.255], [.07, -.102], [0, -.115]];
-    const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(side * x, -z)));
-    const membrane = new T.ExtrudeGeometry(shape, {depth: .033, bevelEnabled: false});
-    membrane.rotateX(-Math.PI / 2);
-    const sheet = new T.Mesh(membrane, material('#74435f'));
-    sheet.userData.ownGeometry = true;
-    sheet.castShadow = true;
-    wing.add(sheet);
-    const joints = [[.25, .13], [.465, .253], [.728, .101], [.626, -.241], [.394, -.303], [.173, -.220]];
-    const a = [side * .245, .043, .129];
-    for (const [x, z] of joints.slice(1)) {
-      line(part, wing, a, [side * x, .043, z], .026, '#bd6d83');
-    }
-    line(part, wing, [0, .048, .025], a, .047, '#a95b75');
-    wings.push(wing);
-  }
-  root.userData.wings = wings;
-}
-
-function spider(root, model, {part}) {
-  const shell = '#70415b', leg = '#513951', knee = '#af6384';
-  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-    const z = -.35 + i * .204, reach = .68 + (i % 3 === 0 ? .07 : .11), sweep = -.31 + i * .21;
-    const a = [side * .24, .267, z], b = [side * reach * .75, .396, z + sweep * .31], end = [side * reach, .055, z + sweep];
-    line(part, model, a, b, .066, leg);
-    line(part, model, b, end, .06, leg);
-    part(model, 'shard', knee, b, [.062, .061, .066]);
-  }
-  part(model, 'sphere', '#452939', [0, .327, -.143], [.399, .301, .427]);
-  part(model, 'sphere', shell, [0, .421, -.19], [.366, .25, .375]);
-  part(model, 'crystal', '#a15273', [0, .639, -.152], [.105, .041, .17]);
-  part(model, 'crystal', '#de8c9e', [0, .638, -.165], [.044, .046, .10]);
-  part(model, 'sphere', '#825069', [0, .28, .295], [.261, .193, .231]);
-  for (const s of [-1, 1]) {
-    part(model, 'shard', '#f6a584', [s * .108, .31, .480], [.06, .046, .026], true);
-    const fang = part(model, 'cone', '#b58b91', [s * .114, .163, .493], [.049, .17, .044]);
-    fang.rotation.x = -2.88;
-  }
-}
-
 function spore(root, model, {part}) {
   part(model, 'sphere', '#6f554b', [0, .181, 0], [.26, .21, .23]);
   part(model, 'sphere', '#c09d87', [0, .45, 0], [.216, .484, .179]);
@@ -235,10 +185,11 @@ function instantiate(template) {
     return target;
   }
   const root = copy(template);
-  const {model, type, rig, wings, item, pickupKind, healthHeight} = template.userData;
+  const {model, type, rig, wings, gait, item, pickupKind, healthHeight} = template.userData;
   Object.assign(root.userData, {type, pickupKind, healthHeight});
   if (model) root.userData.model = links.get(model);
   if (item) root.userData.item = links.get(item);
+  if (gait) root.userData.gait = links.get(gait);
   if (wings) root.userData.wings = wings.map(wing => links.get(wing));
   if (rig) {
     root.userData.rig = {type: rig.type};
@@ -315,6 +266,7 @@ export function buildPickup(drop, tools) {
 }
 
 export function disposeOpponentResources() {
+  disposeFaunaMaterial();
   for (const cache of [opponentTemplates, pickupTemplates]) {
     for (const root of cache.values()) {
       root.traverse(node => { if (node.userData.ownGeometry) node.geometry.dispose(); });
