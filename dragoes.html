@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ninhada do Basalto · Bestiário do Atlas</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#252e2c;color:#fbefda;font:15px system-ui,sans-serif}
+main,canvas{width:100%;height:100%;display:block}canvas{touch-action:none}header,footer{position:absolute;left:clamp(16px,4vw,56px);pointer-events:none}
+header{top:clamp(18px,4vh,42px);text-shadow:0 2px 9px #1b2427}small{font-size:10px;letter-spacing:.24em;color:#edbe86}h1{font:clamp(27px,4vw,49px)/1.09 Georgia,serif;margin:.23em 0;font-weight:400}
+header p{margin:0;font-size:13px;color:#e5d6bb}.back{position:absolute;right:4vw;top:4vh;color:#f9e9d0;font-size:12px}
+footer{bottom:clamp(18px,3vh,30px);display:flex;align-items:center;gap:15px;flex-wrap:wrap}label,select{pointer-events:auto}label{font-size:11px;color:#f4e8d6}
+select{font:inherit;color:#f6e7d6;background:#24312d;border:1px solid #a69874;border-radius:5px;padding:.36em}.tip{font-size:11px;color:#ece6d9}
+#msg{position:absolute;inset:45% 15% auto;pointer-events:none;text-align:center;color:#ffdeb4}
+@media(max-width:500px){header{max-width:80%}header p,.tip{display:none}.back{top:auto;bottom:8.5vh}}
+</style>
+<!-- static-three:start -->
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script>
+<!-- static-three:end -->
+<main aria-label="Ateliê 3D da família de dragões"><canvas aria-label="Dragões em 3D, arraste para girar"></canvas></main>
+<header><small>ATLAS DO EXPLORADOR · BESTIÁRIO</small><h1>Ninhada do Basalto</h1><p>Matriarca e filhote das encostas vulcânicas.</p></header><a class="back" href="./">Voltar ao jogo ↗</a>
+<footer><label>Comportamento <select id="pose"><option value="idle">Repouso</option><option value="warn">Alerta</option><option value="walk">Passada</option><option value="flight">Voo</option><option value="sleep">Sono</option></select></label><span class="tip">Arraste para orbitar · Role para aproximar</span></footer><p id="msg" role="status">Abrindo o bestiário…</p>
+<script type="module" src="./src/render/three/assets/dragon/Gallery.js"></script></html>
