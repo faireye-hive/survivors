@@ -40,7 +40,9 @@ npm run build
 
 **Prova no navegador:** Chromium/WebGL (SwiftShader), 1040 × 670, sobre a mesma base, mesmos dois pontos de câmera, sem HUD no framebuffer. No eixo da rua: 82 chamadas/422.738 triângulos antes, 82/421.301 depois; diante da galeria: 122/433.896 antes, 124/433.801 depois. A geometria visível da cena inteira depende de recorte, terreno e vegetação. Isto não é medição de FPS nem garantia de desempenho em celular. No jogo, W foi de z=−8,50 a −24,90, cruzando o portão. Abrir a carta e interagir no poço avançou para a etapa 2. Os testes também percorrem 4 configurações dos lotes e entram pelos dois vãos da galeria.
 
-## Próximas etapas para uma cidade maior (ainda não construídas)
+## Próximas etapas previstas ao desenhar a alameda
+
+**Atualização:** o primeiro bairro a oeste está implementado; veja [a Olaria e o percurso no jogo](../olaria/README.md). Os itens abaixo registram o plano original, não o resultado final.
 
 1. **Estender a muralha para o Bairro da Olaria.** Proposta de terreno contíguo **fora do lado oeste**, x=−33,50…−21,50; z=−21…−9: **12 × 12 m, 144 m² a mais** (+14,3% sobre os 1.007,5 m² do núcleo). A sondagem a cada 0,5 m encontrou terreno plano nesse retângulo, sem reserva de marco de exploração; a trilha nomeada mais próxima passa a mais de 6 m. O portal proposto a leste (22,2; 4,5) e a fazenda ao sul ficam do outro lado. Antes de construir, repetir a sondagem sobre a versão então publicada e considerar também áreas de caça e eventos novos. Transformar o trecho hoje contínuo da muralha oeste em acesso por z≈−14; não desenhar só uma abertura falsa. Atualizar polígono protegido, segmentos físicos, grama, mapa e IA para os quatro estados de expansão, além de testar ida e volta a pé. Validar que o acesso não desemboca atrás das casas.
 2. **Dar função à área nova.** Uma praça de trabalho de 5 × 6 m, forno comunitário ao fundo, duas oficinas nas bordas e uma rua de serviço de 2,2 m. Encomendas de louça e água ligam a olaria à feira; priorizar a circulação de moradores e carros, não tapar áreas vazias com objetos sólidos.

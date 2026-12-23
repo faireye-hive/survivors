@@ -1,3 +1,4 @@
+import {POTTERY_SOLIDS,POTTER_HOME_ID,POTTER_HOME_DOOR} from './PotteryQuarter.js';
 import {GATEWALK_OBSTACLES} from './Gatewalk.js';
 import {KITCHEN} from './CommunityKitchen.js';
 import {slide} from './SlideBounds.js';
@@ -12,6 +13,7 @@ export const ROOM_BOUNDS=Object.freeze({left:-4.55,right:4.55,top:-3.7,bottom:3.
 export const ROOM_EXIT=Object.freeze({x:0,y:153,range:81});
 export const DOORS=Object.freeze({
   [SEWER_ID]:SEWER_DOOR,
+  [POTTER_HOME_ID]:POTTER_HOME_DOOR,
   house:Object.freeze({id:'house',name:'Casa do Santuário',x:119,y:-187,range:72}),
   workshop:Object.freeze({id:'workshop',name:'Oficina do Santuário',x:-315,y:-151,range:90}),
 });
@@ -42,6 +44,6 @@ export const VILLAGE_FACADES=Object.freeze([
 ].map(Object.freeze));
 const stove={left:KITCHEN.x-22,right:KITCHEN.x+22,top:KITCHEN.y-22,bottom:KITCHEN.y+22};
 const table={left:KITCHEN.x+43,right:KITCHEN.x+126,top:KITCHEN.y-21,bottom:KITCHEN.y+8};
-const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,...GATEWALK_OBSTACLES,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS,stove];
+const VILLAGE_OBSTACLES=[...VILLAGE_FACADES,...GATEWALK_OBSTACLES,...POTTERY_SOLIDS,WEST_FOUNTAIN_BOUNDS,NORTH_WELL_BOUNDS,stove];
 const WITH_TABLE=[...VILLAGE_OBSTACLES,table];
 export const moveAtFacades=(p,next,radius=14,hasTable=false)=>slide(p,next.x,next.y,hasTable?WITH_TABLE:VILLAGE_OBSTACLES,radius);

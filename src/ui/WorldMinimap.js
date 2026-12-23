@@ -1,5 +1,6 @@
 import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
+import {POTTERY_ROAD,POTTERY_HOUSE,POTTERY_KILN,POTTERY_STALL} from '../world/PotteryQuarter.js';
 import {NORTH_WELL} from '../world/NorthDistrict.js';
 import {CINDER_ID,CINDER_NAME,CINDER_LAND,CINDER_BUILDINGS,CINDER_MAP,CINDER_POINTS} from '../world/Cinder.js';
 import {METEOR,meteorDistance} from '../world/Meteor.js';
@@ -30,6 +31,7 @@ import {GATEWALK_ROWS,NORTH_GALLERY} from '../world/Gatewalk.js';
 const U=50,TAU=2*Math.PI;
 const gatewalkMap=[...GATEWALK_ROWS.map(([z,l])=>[l*U,z*U]),
   ...GATEWALK_ROWS.slice().reverse().map(([z,,r])=>[r*U,z*U])];
+const clayMap=[...POTTERY_ROAD.map(([x,n])=>[x*U,n*U]),...POTTERY_ROAD.slice().reverse().map(([x,,s])=>[x*U,s*U])];
 const rect=(left,top,right,bottom)=>({left,top,right,bottom});
 const metric=(l,t,r,b)=>rect(l*U,t*U,r*U,b*U);
 const box=(x,y,width,depth)=>rect(x-width*.5,y-depth*.5,x+width*.5,y+depth*.5);
@@ -136,6 +138,11 @@ function surface(ctx,map,game,view){
       m.dot(ORCHARD_STALL.x,ORCHARD_STALL.y,'#805739',1.7,scale>.05?'Pomar':null);
     }
     m.path(gatewalkMap,null,0,'#d4b582');
+    if(view.mode==='village'||view.mode==='local'){
+      m.path(clayMap,null,0,'#be916a');
+      for(const p of [POTTERY_HOUSE,POTTERY_STALL])m.box(box(p.x*U,p.z*U,p.w*U,p.d*U),'#b98c6d','#775547',.65);
+      m.dot(POTTERY_KILN.x*U,POTTERY_KILN.z*U,'#925a40',2.15,view.mode==='village'?'Olaria':null);
+    }
     if(view.mode==='village')m.box(box(NORTH_GALLERY.x*U,NORTH_GALLERY.z*U,NORTH_GALLERY.width*U,NORTH_GALLERY.depth*U),'#8a735b','#76543b',.6);
     m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);

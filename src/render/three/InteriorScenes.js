@@ -17,6 +17,8 @@ import {SEWER_ID} from '../../world/Sewer.js';
 import {createSewerScene} from './assets/SewerScenery.js';
 import * as T from 'three';
 import { createHouseInterior,HOUSE_OBSTACLES } from './assets/HouseInterior.js';
+import {POTTER_HOME_ID,POTTER_STUDIO_SOLIDS} from '../../world/PotteryQuarter.js';
+import {addPotterStudio} from './assets/olaria/PotteryDistrict.js';
 import { createWorkshopInterior,WORKSHOP_OBSTACLES } from './assets/WorkshopInterior.js';
 
 function addSkyPortal(room,{x,y=0,z},color){
@@ -52,6 +54,7 @@ function valleyBeacon(room,point,ground=0){
 }
 
 const layouts={
+  [POTTER_HOME_ID]:{builder:()=>addPotterStudio(createHouseInterior()),obstacles:[...HOUSE_OBSTACLES,...POTTER_STUDIO_SOLIDS],glow:'#f9ba78',where:[-2.8,2,-2.55]},
   [ABANDONED_ID]:{builder:createAbandonedHouse,obstacles:ABANDONED_HOUSE_OBSTACLES,glow:'#7297c7',where:[1,2,-2.2],abandoned:true},
   house:{builder:createHouseInterior,obstacles:HOUSE_OBSTACLES,glow:'#ffab61',where:[-2.8,2,-2.55]},
   workshop:{builder:createWorkshopInterior,obstacles:WORKSHOP_OBSTACLES,glow:'#ff934b',where:[1.95,1.75,-2.55]},

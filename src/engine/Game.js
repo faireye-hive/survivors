@@ -14,6 +14,8 @@ import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPoint
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
 import {ADVENTURE} from '../data/territories.js';
+import {POTTER_HOME_ID} from '../world/PotteryQuarter.js';
+import {potteryTargets,usePottery} from '../world/PotteryService.js';
 import {VALLEY_SITES,RUIN_EXIT,RUIN_START,isValleyRoom,nearValleyPoint,valleyTarget,applyValleyAction,loadValley,saveValley,moveInRuin,moveAtValleySurface,occupiesValleyScenery} from '../world/Valley.js';
 import { CLASSES } from '../data/classes.js';
 import { Input } from '../core/Input.js';
@@ -241,7 +243,7 @@ export class Game {
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
-    if(id===SEWER_ID&&!this.villageActive)return false;
+    if((id===POTTER_HOME_ID||id===SEWER_ID)&&!this.villageActive)return false;
     if(Math.hypot(this.player.x-door.x,this.player.y-door.y)>door.range)return false;
     this.interior=roomSession(id,this.gaze,roomObstacles(id));
     this.interior.hintUntil=8;
@@ -622,13 +624,14 @@ export class Game {
         const point=daoReadTarget(p,panel);
         if(point)options.push({kind:'dao-reading',key:panel.id,...point,label:'E · Ler: '+panel.title});
       }
+      options.push(...potteryTargets(p,this.town));
       const dist=Math.hypot(p.x-TRAP.x,p.y-TRAP.y);
       if(!this.explorationTrap&&dist<=TRAP.range)
         options.push({kind:'exploration-disarm',x:TRAP.x,y:TRAP.y,dist,label:'E · Apagar o selo da teia'});
     }
     if(this.villageActive&&nearKitchen(p))options.push({kind:'community-kitchen',...KITCHEN,dist:Math.hypot(p.x-KITCHEN.x,p.y-KITCHEN.y),label:'E · Cozinha do João'});
     for(const door of Object.values(DOORS)){
-      if(door.id===SEWER_ID&&!this.villageActive)continue;
+      if((door.id===POTTER_HOME_ID||door.id===SEWER_ID)&&!this.villageActive)continue;
       const dist=Math.hypot(p.x-door.x,p.y-door.y);
       if(dist<door.range)options.push({kind:'room-door',key:door.id,x:door.x,y:door.y,dist,label:door.id===SEWER_ID?'E · Descer ao esgoto':`E · Entrar: ${door.name}`});
     }
@@ -699,6 +702,10 @@ export class Game {
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
     if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
+    if(target.kind==='pottery-water'||target.kind==='pottery-lore'){
+      const line=usePottery(this,target.kind,saveTownWallet);if(!line)return false;
+      this.explorationNotice(line,7);this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);
       if(!r||this.interior)return false;

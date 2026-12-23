@@ -1,3 +1,4 @@
+import {potteryRoadDistance} from '../../world/PotteryQuarter.js';
 import {gatewalkDistance} from '../../world/Gatewalk.js';
 import {createGatewalkSurface,addGatewalkDetails} from './assets/alameda/GatewalkArt.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../../world/MarketSquare.js';
@@ -249,7 +250,7 @@ function measurePaving(x,z,urbanOnly=false,includeNorth=true){
     (Math.hypot((x-westSquare.x)/westSquare.rx,(z-westSquare.z)/westSquare.rz)-1)*westSquare.rz);
   if(includeNorth&&z< -11&&z> -21&&x> -15&&x< -4)
     d=Math.min(d,(Math.hypot((x-NORTH_SQUARE.x)/NORTH_SQUARE.rx,(z-NORTH_SQUARE.z)/NORTH_SQUARE.rz)-1)*NORTH_SQUARE.rz);
-  if(includeNorth)d=Math.min(d,gatewalkDistance(x,z));
+  if(includeNorth)d=Math.min(d,gatewalkDistance(x,z),potteryRoadDistance(x,z));
   let outer=false;
   for(const {width,points,outer:routeOuter,north} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
     if(north&&(!includeNorth||x< -19||x>10||z>2||z< -31))continue;
@@ -381,7 +382,7 @@ export function createNorthDistrict(){
       const j=Math.round(x*29+z*97);
       const px=x+(rnd(j,9)-.5)*.14,pz=z+(rnd(j,13)-.5)*.14;
       if(pz> -8&&(Math.abs(px+10.35)>.84||pz> -1.7))continue;
-      if(gatewalkDistance(px,pz)<.23||villagePathCoverage(px,pz)<.51)continue;
+      if(potteryRoadDistance(px,pz)<.15||gatewalkDistance(px,pz)<.23||villagePathCoverage(px,pz)<.51)continue;
       const w=.20+.10*rnd(j,4),d=.20+.07*rnd(j,19);
       surface(px,pz,[[-w,-d*.54],[-w*.68,-d],[w*.73,-d],[w,d*.61],[w*.37,d],[-w*.85,d*.81]],
         pick(COBBLES,j,7),.028,.014);

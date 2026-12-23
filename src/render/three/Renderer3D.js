@@ -17,6 +17,7 @@ import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
 import {createAetherOre} from './assets/AetherOre.js';
 import {CombatEffects,drawCombatText} from './CombatEffects.js';
+import {createPotteryDistrict} from './assets/olaria/PotteryDistrict.js';
 import {createVillageScenery,createNorthDistrict} from './VillageScenery.js';
 import {createVillageFarms} from './VillageFarms.js';
 import {createVillageTerrain} from './VillageTerrain.js';
@@ -273,6 +274,7 @@ export class Renderer3D{
       // small static buffers. Frustum culling handles individual block groups.
       if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
         this.northDistrict=createNorthDistrict();
+        this.northDistrict.add(createPotteryDistrict());
         this.storyCloth=createStoryCloth();this.northDistrict.add(this.storyCloth);
         this.scene.add(this.northDistrict);
         this.communityKitchen=createKitchenScenery();this.northDistrict.add(this.communityKitchen.group);
