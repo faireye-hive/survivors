@@ -51,6 +51,8 @@ const elevatedPlots=Object.fromEntries(Object.entries(VILLAGE_PLOTS).map(([id,a]
   id,{...a,elevation:villageElevation(a.x/UNIT,a.y/UNIT)+.008}
 ]));
 
+import {buildValleySky} from './ValleySky.js';
+
 export class Renderer3D{
   constructor(canvas){
     this.canvas=canvas;
@@ -60,11 +62,12 @@ export class Renderer3D{
     this.gpu.shadowMap.enabled=true;this.gpu.shadowMap.type=T.PCFShadowMap;
     this.scene=new T.Scene();this.scene.background=new T.Color('#849883');this.scene.fog=new T.Fog('#849883',34,65);
     this.camera=new T.PerspectiveCamera(43,1,.1,110);
-    this.scene.add(new T.HemisphereLight('#eef1d9','#5d584a',2.05));
+    const hemi=new T.HemisphereLight('#eef1d9','#5d584a',2.05);this.scene.add(hemi);
     this.sun=new T.DirectionalLight('#ffe0af',3.45);this.sun.position.set(-9,18,9);this.sun.castShadow=true;
     this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:.5,far:65});
     this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.0003;this.scene.add(this.sun,this.sun.target);
     const rim=new T.DirectionalLight('#b7d5d5',.65);rim.position.set(8,7,-9);this.scene.add(rim);
+    this.valleySky=buildValleySky(this.scene,hemi,this.sun,rim);
     this.terrain=new Terrain(this.scene);this.interiors=new Map();this.collections=new Map();this.forts=new Map();this.textures=new Map();
     this.hero=null;this.heroClass=null;this.zoom=.84;
     this.motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -261,6 +264,7 @@ export class Renderer3D{
       this.camera.position.set(px+angle,py+21*this.zoom*overview*wide,pz+17*this.zoom*overview*wide);
       this.camera.lookAt(px,py+.2,pz);
     }
+    this.valleySky.update(game.town?.economy,this.camera,px,py,pz,this.dpr,Boolean(this.motionPreference?.matches));
     if(game.villageActive){
       if(!this.aeriePrefetched&&Math.abs(px-aerieX)<20&&Math.abs(pz-aerieZ)<20){
         this.aeriePrefetched=true;
@@ -271,7 +275,7 @@ export class Renderer3D{
       }
       if(this.valleySurface){
         this.valleySurface.visible=px> -139&&px<115&&Math.abs(pz)<108;
-        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,game.town?.wallet?.rainArchive);
+        if(this.valleySurface.visible)this.valleySurface.userData.update?.(t,Boolean(this.motionPreference?.matches),game.explorationTrap,game.town?.wallet?.rainArchive,this.valleySky.daylight);
       }
       if(!this.volcano&&vista>0){
         this.volcano=createVolcanoScenery();this.scene.add(this.volcano.group);
@@ -312,7 +316,6 @@ export class Renderer3D{
       if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.orchard.update(game.farm.orchard);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
-    this.sun.position.set(px-10,20+py,pz+8);this.sun.target.position.set(px,py,pz);this.sun.target.updateMatrixWorld();
     this.terrain.update(game);
     if(this.heroClass!==p.classId){
       if(this.hero)this.release(this.hero);
@@ -503,7 +506,7 @@ export class Renderer3D{
     this.orchard?.dispose();
     if(this.farmlandScenery)this.release(this.farmlandScenery);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
-    this.terrain.destroy();this.sun.shadow.dispose();
+    this.valleySky.dispose();this.terrain.destroy();this.sun.shadow.dispose();
     for(const texture of this.textures.values())texture.dispose();disposeModelResources();this.gpu.dispose();
   }
 }

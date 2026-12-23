@@ -53,6 +53,8 @@ import {CELESTIAL_ID,celestialStart,celestialGateNear,nearVolcanoReturn,isPlanet
 import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
 import {VILLAGE_PLOTS,VILLAGE_SITES,VILLAGE_MARKET,moveAtVillageWall,nearVillageFrontier} from '../world/Village.js';
 
+import {readCalendar,writeCalendar,valleyElapsed} from '../world/ValleyClock.js';
+
 export class Game {
   static DURATION=Infinity;
   constructor(canvas,ui){
@@ -66,6 +68,8 @@ export class Game {
     this.frame=this.frame.bind(this);
     this.resize=()=>this.resizeCanvas();
     this.visibility=()=>{if(document.hidden&&this.state==='playing'&&!this.paused)this.togglePause();};
+    this.flushCalendar=()=>{if(this.state==='playing')writeCalendar(this.town?.economy);};
+    window.addEventListener('pagehide',this.flushCalendar);
     window.addEventListener('resize',this.resize);
     document.addEventListener('visibilitychange',this.visibility);
     this.resizeCanvas();this.raf=0;this.lastTick=0;
@@ -83,7 +87,7 @@ export class Game {
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
     this.fieldNotes=loadFieldNotes();
     this.valley=loadValley();this.expeditions=readExpeditions();
-    this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife();this.orcLife=createOrcLife();
+    this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife(readCalendar());this.orcLife=createOrcLife();this.calendarSavedTick=this.town.economy.tick;
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
@@ -121,12 +125,12 @@ export class Game {
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
-    cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
+    this.flushCalendar?.();cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
     this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
     if(this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
-    this.paused=!this.paused;this.pauseReason=this.paused?'manual':null;
+    this.paused=!this.paused;if(this.paused)this.flushCalendar?.();this.pauseReason=this.paused?'manual':null;
     this.input.reset();this.syncLook();this.ui.showPause(this.paused);
     this.lastTick=performance.now();
   }
@@ -139,7 +143,7 @@ export class Game {
   }
   finish(won){
     if(this.state!=='playing')return;
-    this.state=won?'won':'lost';this.paused=true;this.input?.setLookEnabled?.(false);
+    this.flushCalendar?.();this.state=won?'won':'lost';this.paused=true;this.input?.setLookEnabled?.(false);
     const profile=recordRun(this.elapsed,this.kills,{
       level:this.player.level,won,bonusGold:this.bonusGold||0
     });
@@ -523,13 +527,17 @@ export class Game {
       this.turnView(dx*440*dt,dy*385*dt);
     }
     if(this.eagleFlight){tickFlight(this,dt);return;}
-    if(this.town)updateTownLife(this.town,dt);
+    if(this.town){
+      updateTownLife(this.town,dt);
+      const e=this.town.economy;
+      if(e.tick-this.calendarSavedTick>=8){writeCalendar(e);this.calendarSavedTick=e.tick;}
+    }
     // Consume even indoors or in safe areas; never queue a key through a doorway.
     const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
     this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.interior){this.stepRoom(dt);return;}
     this.worldTime+=dt;
-    if(this.orcLife)stepOrcLife(this.orcLife,dt,this.worldTime,this.player);
+    if(this.orcLife)stepOrcLife(this.orcLife,dt,valleyElapsed(this.town?.economy,this.worldTime),this.player);
     const movement=this.input.vector(),p=this.player;
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     p.vx=v.x*p.speed;p.vy=v.y*p.speed;
@@ -937,6 +945,7 @@ export class Game {
     }
   }
   destroy(){
+    this.flushCalendar?.();window.removeEventListener('pagehide',this.flushCalendar);
     cancelAnimationFrame(this.raf);this.input.destroy();this.ui.disposeFieldKit?.();this.ui.heroPreview?.destroy();this.renderer.destroy();
     window.removeEventListener('resize',this.resize);
     document.removeEventListener('visibilitychange',this.visibility);

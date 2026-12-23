@@ -74,7 +74,7 @@ export function createTrailCuts(){
   const earth=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
   const water=new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{phase}]),
+    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{phase,daylight:{value:1}}]),
     vertexShader:`varying vec2 q;
       #include <fog_pars_vertex>
       void main(){
@@ -82,7 +82,7 @@ export function createTrailCuts(){
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader:`uniform float phase;varying vec2 q;
+    fragmentShader:`uniform float phase,daylight;varying vec2 q;
       #include <fog_pars_fragment>
       void main(){
         float r=length(q);
@@ -92,7 +92,7 @@ export function createTrailCuts(){
         vec3 color=mix(deep,shoal,smoothstep(.55,1.02,r));
         color+=vec3(.15,.19,.19)*pow(wave,12.)*(.3+.7*smoothstep(.24,1.,r));
         color=mix(color,vec3(.35,.49,.34),smoothstep(.97,1.01,r)*.65);
-        gl_FragColor=vec4(color,1.);
+        gl_FragColor=vec4(color*mix(vec3(.17,.25,.42),vec3(1.),daylight),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -137,6 +137,6 @@ export function createTrailCuts(){
       geo.computeBoundingSphere();const mesh=owned(new T.Mesh(geo,water),!waterOwned);waterOwned=true;root.add(mesh);
     }
   }
-  root.userData.update=(time,reduced)=>{water.uniforms.phase.value=reduced?0:time;};
+  root.userData.update=(time,reduced,daylight=1)=>{water.uniforms.daylight.value=daylight;water.uniforms.phase.value=reduced?0:time;};
   return root;
 }
