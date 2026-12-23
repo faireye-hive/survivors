@@ -1,4 +1,17 @@
-# Fantasy Warrior
+# Personagens do Atlas
+
+Em `character.html`, **Guerreiro**, **Arcanista** e **Andarilho** são os modelos que aparecem no seletor de classe e na partida. Gire o personagem, use **Costas** para inspecionar o estojo de mapas e a mochila, ou **Rosto** para conferir olhos e cabelo. **Caminhada** e **Ataque** acionam o mesmo rig do jogo.
+
+Na partida, **V** troca a vista entre o corpo inteiro e a primeira pessoa. Nesta última, a mão segura uma bússola: a ponta vermelha continua orientada ao norte quando você gira. Ela é visual, não um item obrigatório, e respeita movimento reduzido.
+
+As classes são modeladas no próprio Three.js, sem baixar texturas ou GLB para começar a partida. O rig controla as articulações; chapéu, fivela e mochila compartilham as malhas da junta que os carrega.
+
+![Comparação entre as três classes anteriores e as três redesenhadas, no mesmo enquadramento](images/atlas/personagens.webp)
+
+![Bússola em primeira pessoa na feira do Santuário](images/atlas/primeira-pessoa.webp)
+
+## Arquivo: Fantasy Warrior (GLB)
+
 
 Personagem refinado a partir do GLB fornecido pelo usuário e da referência
 `Full-Body Fantasy Warrior Sprite.png`. A geometria original foi preservada como
@@ -15,7 +28,7 @@ Abra `/character.html` na porta indicada pelo Vite. O estúdio permite girar,
 aproximar o rosto, inspecionar costas, alternar iluminação, malha e escultura neutra,
 comparar as duas densidades, reproduzir repouso/caminhada/ataque na versão de jogo e baixar o GLB selecionado. A página também entra no build.
 
-- `public/models/warrior/fantasy-warrior-game.glb`: versão integrada ao Guardião, 19 ossos, clipes Idle/Walk/Attack, cor 2K e mapas de dados 1K.
+- `public/models/warrior/fantasy-warrior-game.glb`: estudo clássico articulado, 19 ossos, clipes Idle/Walk/Attack, cor 2K e mapas de dados 1K.
 - `assets/warrior/fantasy-warrior-rig.blend`: fonte editável do esqueleto e animações.
 - `public/models/warrior/fantasy-warrior.glb`: versão reduzida, texturas incorporadas.
 - `public/models/warrior/fantasy-warrior-high.glb`: escultura completa, pintura incorporada.
