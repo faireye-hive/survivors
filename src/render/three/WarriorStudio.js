@@ -31,7 +31,7 @@ let model=null,triangles=0,request=0,currentView='three',raf=0,mixer=null,clips=
 const clock=new T.Clock();
 const originals=new Map();
 const expedition={
-  guardian:['Guerreiro','Casaco de pinho, lenço ferrugem e rosa dos ventos.'],
+  guardian:['Guerreiro','Casaco de oliva, lenço terracota e bússola de latão.'],
   ranger:['Andarilho','Capuz de musgo, couro gasto e duas lâminas leves.'],
   mage:['Arcanista','Manto de ameixa, cristais e o cajado de viagem.']
 };
@@ -53,7 +53,7 @@ function setSurface(){
 function view(name){
   currentView=name;controls.autoRotate=false;document.querySelector('#rotate').setAttribute('aria-pressed','false');
   const narrow=stage.clientWidth<600,dist=(narrow?4.8:4.1)*(isAtlas()?1.15:1);
-  const eyes=isAtlas()?1.91:1.59;
+  const eyes=model?.userData.rig?.type==='guardian'?2.015:isAtlas()?1.91:1.59;
   controls.target.set(0,['face','profile'].includes(name)?eyes:(isAtlas()?1.12:.94),0);
   if(name==='face')camera.position.set(.035,eyes+.03,1.2);
   else if(name==='profile')camera.position.set(1.2,eyes+.03,.02);

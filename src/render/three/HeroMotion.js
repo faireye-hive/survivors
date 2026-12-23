@@ -130,6 +130,13 @@ export function animateHero(root, actor, time, {reducedMotion = false} = {}) {
   const attackTimer = clamp(finite(actor.attackPose), 0, ATTACK_SECONDS);
   const kind = actor.visualAttack?.kind || FALLBACK_ATTACK[rig.type];
   const attackPhase = 1 - attackTimer / ATTACK_SECONDS;
+  if(rig.sheathed){
+    // Blade only leaves its scabbard during the combat cue. A different
+    // equipped action must not make a second, floating sword appear.
+    const drawn=attackTimer>0 && kind==='blade';
+    rig.gear.visible=drawn;
+    rig.sheathed.visible=!drawn;
+  }
   const [, pitch, sweep, elbow, offhand, lead] = profileAt(kind, attackPhase);
   const aim = Math.PI / 2 - finite(actor.visualAttack?.facing, finite(actor.facing));
   const targetYaw = attackTimer > 0 && walking
