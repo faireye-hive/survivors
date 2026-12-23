@@ -20,13 +20,13 @@ function memory(t,initial={}){
 const rank=id=>getAdventureStatus().skills.find(s=>s.id===id).rank;
 
 test('limiares cumulativos e orçamento de pontos são derivados, inclusive no limite',()=>{
-  for(const [defeats,level,xp,next] of [[0,1,0,24],[5,1,20,24],[6,2,0,36],[15,3,0,48],[162,10,0,0]]){
+  for(const [defeats,level,xp,next] of [[0,1,0,24],[5,1,20,24],[6,2,0,36],[15,3,0,48],[162,10,0,132],[270,13,0,0]]){
     const s=adventureStatus({defeats});
     assert.deepEqual([s.level,s.xp,s.nextLevelXp,s.skillPoints],[level,xp,next,level-1]);
   }
   assert.equal(adventureStatus({defeats:Infinity,harvests:-2}).totalXp,0);
   const corrupt=adventureStatus({defeats:6},{trail:100,guard:40});
-  assert.deepEqual(corrupt.skills.map(s=>s.rank),[1,0,0]);
+  assert.deepEqual(corrupt.skills.map(s=>s.rank),[1,0,0,0]);
 });
 
 test('descoberta e missão contabilizam só uma vez, também em registros já existentes',t=>{
@@ -57,7 +57,7 @@ test('ranks exigem pontos, têm teto e guardam somente escolhas de habilidade',t
   assert.equal(learnAdventureSkill('guard'),true);
   assert.equal(learnAdventureSkill('guard'),true);
   assert.equal(learnAdventureSkill('guard'),false);
-  assert.equal(getAdventureStatus().skillPoints,6);
+  assert.equal(getAdventureStatus().skillPoints,9);
 });
 
 test('save futuro, JSON inválido e quota não são sobrescritos como se fossem compras',t=>{

@@ -149,6 +149,7 @@ export function createExplorationLandmarks(){
   for(const site of EXPLORATION_SITES){
     const dao=site.kind==='dao-ruins';
     const o=dao?createDaoRuins():createExplorationLandmark(site.kind);
+    if(dao)root.userData.rain=o.userData.rain;
     const offset=dao?0:.80;
     const x=site.mx-offset*Math.sin(site.yaw),z=site.mz-offset*Math.cos(site.yaw);
     o.position.set(x,surfaceElevation(x,z),z);o.rotation.y=site.yaw;root.add(o);

@@ -1,3 +1,4 @@
+import {valleyElapsed} from '../world/ValleyClock.js';
 import {bondedHome} from '../world/RangerBond.js';
 import {TEMPERAMENTS,TERRITORIES,LAIRS,isAdventure} from '../data/territories.js';
 import {miniBossType,milestoneForLevel} from '../data/levelMilestones.js';
@@ -80,7 +81,7 @@ function aim(e,x,y,dt,pace){
 export function updateTerritoryIntent(g,e,dt,protectedPlayer){
   const home=e.territory,p=g.player;
   if(!home){e.vx=0;e.vy=0;return false;}
-  const now=g.worldTime??0,reachable=(from,to)=>openPath(g,e,from,to);
+  const now=valleyElapsed(g.town?.economy,g.worldTime),reachable=(from,to)=>openPath(g,e,from,to);
   const life=home.life??=createWildlifeLife(home,e.type,now,reachable);
   wildlifeNeeds(life,dt);
   home.quiet=Math.max(0,home.quiet-dt);

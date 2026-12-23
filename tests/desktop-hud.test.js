@@ -47,7 +47,7 @@ test('minimap uses player-centered positions and filters far or dead enemies',()
  const distant=sample();distant.player.x=MINIMAP_RADIUS*2;
  assert.equal(minimapMarkers(distant).sanctuary,null);
 });
-test('main page supplies genuine PC HUD and skill-only auto indicators',()=>{
+test('main page supplies PC HUD and accessible attack controls without an auto-only label',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const css=fs.readFileSync('src/hud.css','utf8');
  const ui=fs.readFileSync('src/ui/Interface.js','utf8');
@@ -60,9 +60,10 @@ test('main page supplies genuine PC HUD and skill-only auto indicators',()=>{
    assert.ok(html.includes('id="'+id+'"'),id);
  }
  assert.ok(html.includes('./src/hud.css'));
- assert.ok(html.includes('AUTOMÁTICAS'));
- assert.ok(!html.includes('id="attack-button"'));
- assert.ok(!html.includes('id="skill-hotbar"'));
+ assert.ok(!html.includes('>AUTOMÁTICAS<'));
+ assert.match(html, /<button[^>]+data-attack[^>]+aria-keyshortcuts="F"/);
+ assert.match(html, /<button[^>]+data-art[^>]+aria-keyshortcuts="R"/);
+ assert.match(html, /id="combat-dock" role="group" aria-label="Ações de combate"/);
  assert.ok(css.includes('.hud-minimap'));
  assert.ok(css.includes('.weapon-chip'));
  assert.ok(ui.includes('renderMinimap(this.game,true)'));

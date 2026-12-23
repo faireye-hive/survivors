@@ -3,6 +3,9 @@ import {canAutoTarget,recordTerritoryDefeat} from './TerritorialEnemies.js';
 import { WEAPONS } from '../data/weapons.js';
 import { normalize } from '../core/math.js';
 import {creditGold} from '../storage/Profile.js';
+import {artFor} from '../data/combatArts.js';
+import {insideFortress} from '../world/FortressBounds.js';
+import {onVolcanicTrail} from '../world/Volcano.js';
 import {FIRST} from '../core/CameraView.js';
 import {impactFraction,blockedShot,atFraction} from './CombatTrace.js';
 
@@ -85,9 +88,45 @@ function fire(g,w,target){
   // the actual fire direction for the renderer without altering either.
   p.visualAttack={kind:w.id,facing:p.facing};
 }
+// Only explicit actions create manual attacks. The same hurt/trace functions
+// used by auto combat enforce armor, cover, pierce, ownership and rewards.
+export function canUseCombatActions(g){
+  return isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&g.player.hp>0&&
+    !insideFortress(g,g.player)&&!onVolcanicTrail(g,g.player);
+}
+export function useCombatAction(g,action){
+  if(!canUseCombatActions(g))return false;
+  const p=g.player, angle=g.viewMode===FIRST?g.gaze.yaw-Math.PI/2:p.facing;
+  if(action==='attack'){
+    const w=g.weapons[0];
+    if(!w||w.cooldown>0||g.attackMode!=='manual')return false;
+    // Camera direction rather than closest enemy: a miss still costs cooldown.
+    const target={x:p.x+Math.cos(angle)*10,y:p.y+Math.sin(angle)*10};
+    fire(g,w,target);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);return true;
+  }
+  if(action!=='art'||g.artCooldown>0)return false;
+  const a=artFor(p),damage=a.damage*(1+.1*(p.techniqueRank||0));
+  if(a.kind==='dagger'){
+    const shared=new Set();
+    for(const offset of [-.19,0,.19])g.projectiles.push({kind:'dagger',x:p.x,y:p.y,
+      vx:610*Math.cos(angle+offset),vy:610*Math.sin(angle+offset),radius:10,damage,pierce:1,life:1.25,hitIds:shared});
+  }else{
+    g.effects.push({kind:a.kind==='aura'?'aura':'slash',x:p.x,y:p.y-(a.kind==='blade'?22:0),
+      angle,radius:a.reach,life:.32,duration:.32});
+    for(const e of g.enemies){
+      if(e.hp<=0||!canAutoTarget(g,e)||Math.hypot(e.x-p.x,e.y-p.y)>a.reach+e.radius||blockedShot(g,p,e))continue;
+      const d=Math.atan2(e.y-p.y,e.x-p.x)-angle;
+      if(a.arc&&Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>a.arc)continue;
+      hurt(g,e,damage);
+    }
+  }
+  g.artCooldown=a.cooldown;p.attackPose=.27;p.visualAttack={kind:a.kind,facing:angle};
+  g.audio.play(a.kind==='aura'?'bolt':'slash');return true;
+}
 export function updateCombat(g,dt){
   for(const w of g.weapons){
-    w.cooldown-=dt;
+    w.cooldown=Math.max(0,w.cooldown-dt);
+    if(isAdventure(g)&&g.attackMode==='manual')continue;
     if(w.cooldown<=0){
       const ranged=w.id==='bolt'||w.id==='dagger',range=w.id==='blade'?96+w.level*10:w.id==='aura'?92+w.level*11:w.id==='bolt'?688:720;
       const target=nearest(g,range,w.id==='aura',!ranged);

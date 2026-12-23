@@ -11,11 +11,11 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 [Como evoluir o nível de aventura e investir pontos nas habilidades](docs/RPG_AVENTURA.md).
 
 - **Guerreiro** — espada e resistência.
-- **Arcanista** — magia guiada.
+- **Arcanista** — disparos arcanos em linha reta.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**. Na primeira pessoa, vire a câmera para quem você quer enfrentar: espada, magia e adagas priorizam o arco à frente. No celular, arraste o lado direito para mirar; o lado esquerdo continua reservado ao movimento. A aura ainda protege todos os lados.
+- WASD ou setas para mover. **F** ataca na direção da mira; **R** ativa a técnica da classe. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional.
 - **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
-- Colete XP e escolha melhorias ao subir de nível. `Esc` ou `P` pausa o jogo.
+- Colete XP sem interromper a exploração; invista seus pontos de aventura no Caderno quando quiser. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
 - Colete recursos em exploração, construa e melhore edifícios e contrate trabalhadores para automatizar produção e defesa.
 - Prepare um canteiro com `E`, fique na área para entregar madeira e pedra e veja fundação, paredes e cobertura aparecerem em etapas; trabalhadores contratados também carregam o estoque até obras ativas.
@@ -235,6 +235,8 @@ Os recursos coletáveis de pedra usam um afloramento procedural com fraturas, es
 Use `npm run model:export` para gerar o [GLB](public/models/aether-ore.glb) e o manifesto. Durante o desenvolvimento, abra `/tests/fixtures/aether-ore.html` para ajustar e inspecionar o modelo. Veja [API, parâmetros, preview e validação](docs/AETHER_ORE.md).
 
 O jogo e a prévia das classes usam os modelos articulados leves. O estúdio em `/character.html` preserva o guerreiro detalhado e seus três clipes, sem carregar o GLB pesado na partida. Processo reutilizável: [Character 3D Studio](.agents/skills/character-3d-studio/SKILL.md).
+
+Os [ofícios do Santuário](docs/OFICIOS_DO_SANTUARIO.md) descrevem onde encontrar os 13 moradores, o que fazem e como a produção chega à feira.
 
 ## Correio do Vale
 

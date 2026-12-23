@@ -234,6 +234,6 @@ export function createValleySurface(){
   }
   const cuts=createTrailCuts(),exploration=createExplorationLandmarks(),meteor=createMeteorCrater();
   root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration,meteor);
-  root.userData.update=(time,reduced,trapSpent)=>{river.userData.update(time,reduced);cuts.userData.update(time,reduced);exploration.userData.trap.visible=!trapSpent;meteor.userData.update(time,reduced);};
+  root.userData.update=(time,reduced,trapSpent,rain,daylight=1)=>{exploration.userData.rain?.(rain);river.userData.update(time,reduced,daylight);cuts.userData.update(time,reduced,daylight);exploration.userData.trap.visible=!trapSpent;meteor.userData.update(time,reduced);};
   return root;
 }

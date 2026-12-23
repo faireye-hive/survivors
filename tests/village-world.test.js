@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {insideFortress,crossesFortress,excludeEnemyFromFortresses} from '../src/world/FortressBounds.js';
-import {moveAtVillageWall,nearVillageFrontier,villageGateX,VILLAGE_PLOTS,villageFootprint} from '../src/world/Village.js';
+import {moveAtVillageWall,nearVillageFrontier,VILLAGE_BASE,VILLAGE_PLOTS,villageFootprint} from '../src/world/Village.js';
 
 const game=unlocked=>({villageActive:true,campaign:{fortresses:[{},{}],farm:{unlocked}}});
 test('larger village protects the original fields and expands on the saved plot purchase',()=>{
@@ -11,7 +11,7 @@ test('larger village protects the original fields and expands on the saved plot 
     assert.equal(insideFortress(base,VILLAGE_PLOTS[id]),false);
     assert.equal(insideFortress(game([id]),VILLAGE_PLOTS[id]),true);
   }
-  assert.equal(villageGateX(game(['plot-5']))-villageGateX(base),335);
+  assert.equal(villageFootprint(game(['plot-5'])).right-villageFootprint(base).right,335);
   assert.equal(insideFortress(base,{x:1800,y:10}),true);
   assert.equal(insideFortress(base,{x:1800,y:270}),false);
 });
@@ -49,6 +49,6 @@ test('pátio novo fica dentro dos muros sem engolir expansões ou portões',()=>
   const square={x:-710,y:27};
   assert.ok(insideFortress(base,square));
   assert.equal(insideFortress(base,{x:b.left-10,y:20}),false);
-  assert.deepEqual(moveAtVillageWall(base,{x:b.left+20,y:20},b.left-20,20),{x:b.left+20,y:20});
+  assert.deepEqual(moveAtVillageWall(base,{x:VILLAGE_BASE.left+20,y:20},VILLAGE_BASE.left-20,20),{x:VILLAGE_BASE.left+20,y:20});
   assert.ok((b.right-b.left)*(b.bottom-b.top)>1.37*1100*700);
 });

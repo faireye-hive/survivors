@@ -11,6 +11,7 @@ const OAK=['#805337','#8c5d3b','#986544','#714a36','#a26a41'];
 const IRON='#413937';
 const r=(n,k=0)=>{const v=Math.sin(147.13+19.32*n+79.27*k)*46163.42;return v-Math.floor(v);};
 const pick=(a,n,k=0)=>a[Math.floor(r(n,k)*a.length)];
+import {potteryOuterRun} from '../../world/PotteryQuarter.js';
 export function curtainPlan(game){
   const {runs,outline,gates}=villageLayout(game);
   return {runs:runs.map(run=>run.map(v=>v/UNIT)),corners:outline.map(point=>point.map(v=>v/UNIT)),
@@ -77,6 +78,20 @@ function drawRun(stamp,run,index,simple=false){
     const [x,z]=world(u);
     stamp(x,villageElevation(x,z)+dy,z,w,h,d,yaw,shade,opt);
   };
+  if(potteryOuterRun(ax,az,bx,bz)){
+    // A plastered brick curtain around the clay quarter, batched with the old
+    // walls, not another 36 m of individually modelled castle masonry.
+    const segments=Math.ceil(length/2.4),w=length/segments;
+    for(let i=0;i<segments;i++){
+      const u=-length/2+(i+.5)*w;
+      at(u,-.11,w+.02,.37,.61,'#837763',{cut:0,bevel:0});
+      at(u,.24,w+.02,1.40,.43,'#b49b7b',{cut:0,bevel:0});
+      at(u,1.61,w+.04,.17,.58,'#a16e51',{cut:.02,bevel:.012});
+      at(u-w*.48,.16,.24,1.72,.58,'#a48568',{cut:0,bevel:0});
+      at(u-w*.48,1.86,.34,.09,.66,'#b97b58',{cut:.015,bevel:0});
+    }
+    return;
+  }
   const count=Math.max(1,Math.round(length/.94)),pitch=length/count;
   for(let i=0;i<count;i++){
     const u=-length/2+(i+.5)*pitch,[x,z]=world(u);

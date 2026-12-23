@@ -40,14 +40,14 @@ export function createValleyRiver(){
   },new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide}));
   const waterMaterial=new T.ShaderMaterial({
     side:T.DoubleSide,fog:true,
-    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{time:{value:0}}]),
+    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{time:{value:0},daylight:{value:1}}]),
     vertexShader:`varying vec2 flowUV;
       #include <fog_pars_vertex>
       void main(){
         flowUV=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader:`varying vec2 flowUV;uniform float time;
+    fragmentShader:`varying vec2 flowUV;uniform float time,daylight;
       #include <fog_pars_fragment>
       void main(){
         vec2 v=flowUV;
@@ -59,7 +59,7 @@ export function createValleyRiver(){
         c+=ripples*vec3(.054,.090,.078)+vec3(.011,.023,.021)*b;
         float smallFoam=smoothstep(.925,.995,abs(v.x*2.-1.))*.23;
         c=mix(c,vec3(.41,.52,.41),smallFoam*(.35+.65*max(0.,b)));
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(c*mix(vec3(.17,.25,.42),vec3(1.),daylight),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -83,6 +83,6 @@ export function createValleyRiver(){
     return [x,y,z,earth];
   },new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}));
   root.add(bed,water,ford);
-  root.userData.update=(time,reducedMotion)=>{waterMaterial.uniforms.time.value=reducedMotion?0:time;};
+  root.userData.update=(time,reducedMotion,daylight=1)=>{waterMaterial.uniforms.daylight.value=daylight;waterMaterial.uniforms.time.value=reducedMotion?0:time;};
   return root;
 }
