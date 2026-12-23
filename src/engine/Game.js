@@ -698,13 +698,13 @@ export class Game {
       if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
       this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
     }
-    if(target.kind==='wildlife-bond'){
-      const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
-    }
     if(target.kind==='wildlife-observe'){
       const label=wildlifeActivityLabel(target.entity);
       if(!label||target.entity.hp<=0)return false;
       this.explorationNotice(label+'.',4);return true;
+    }
+    if(target.kind==='wildlife-bond'){
+      const r=befriendBat(this,target.entity,target.action,saveTownWallet);this.explorationNotice(r.message,5);this.updateInteractionTarget();this.ui.update(this,true);return r.ok;
     }
     if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='dao-reading'){
