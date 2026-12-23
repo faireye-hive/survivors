@@ -20,6 +20,7 @@ import {SEWER_ID,SEWER_TILES,SEWER_CELL,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_HATCHE
 import {CAVE_ID,CAVE_NAMES,caveBoundary,waterBoundary,BRIDGE,CAVE_LINKS,approachWidth,approachX} from '../world/Cave.js';
 import {ROOM_BOUNDS,ROOM_EXIT,DOORS,VILLAGE_FACADES} from '../world/Interiors.js';
 import {CELESTIAL_ID,CELESTIAL_MAP,CELESTIAL_GATES,VOLCANO_RETURN,isPlanet} from '../world/Celestial.js';
+import {EXPEDITIONS} from '../world/PlanetExpeditions.js';
 import {PLANET_RETURN,PLANETS} from '../world/CelestialRoutes.js';
 
 const U=50,TAU=2*Math.PI;
@@ -204,8 +205,14 @@ function interior(ctx,map,game){
     for(const [id,s] of Object.entries(CELESTIAL_GATES))m.dot(s.x*U,s.z*U,PLANETS[id].tone,2.6);
     m.dot(VOLCANO_RETURN.x*U,VOLCANO_RETURN.z*U,'#865124',2.5);
   }else if(isPlanet(id)){
-    m.box(metric(-23.55,-23.55,23.55,23.55),'#a5adb3','#655f75');
-    m.dot(PLANET_RETURN.x*U,PLANET_RETURN.z*U,'#8d4f2c',3);
+    const d=EXPEDITIONS[id],s=game.expeditions?.[id];
+    m.box(metric(-23.55,-23.55,23.55,23.55),id==='ambar'?'#c79c82':id==='nimbo'?'#a0bdc6':'#b6b5c1','#655f75');
+    const publicSites=d.sites.filter(q=>q.id!=='secret');
+    m.path([PLANET_RETURN,...publicSites].map(q=>[q.x*U,q.z*U]),'#eee2cc',1);
+    for(const q of d.rifts)m.oval(q.x*U,q.z*U,q.r*U,q.r*U,0,s?.relic?'#a3b0a2':'#cc916b','#986a52');
+    for(const q of d.sites)if(q.id!=='secret'||s?.secret)
+      m.dot(q.x*U,q.z*U,q.id==='altar'?'#875511':q.id==='secret'?'#693c80':'#47576c',q.id==='altar'?3.3:2.3);
+    m.dot(PLANET_RETURN.x*U,PLANET_RETURN.z*U,'#235b52',3.3);
   }else{
     m.box(interiorView(room).bounds,'#b2af87','#7d6047');
     for(const o of room.obstacles??[])m.box(o,'#87755b','#e1c69b',.65);
