@@ -1,4 +1,5 @@
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
+import {stampSanctuaryBuilding} from './assets/SanctuaryBuildings.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import { appendMarketProp } from './assets/feira/MarketProps.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
@@ -52,7 +53,8 @@ function painter(){
       }
     }
   }
-  function compile(parent){
+  function compile(parent,buildings=[]){
+    for(const [model,placement] of buildings)stampSanctuaryBuilding(parts,model,placement);
     for(const [key,[positions,normals,colours]] of Object.entries(parts)){
       if(!positions.length)continue;
       const geometry=new T.BufferGeometry();
@@ -129,54 +131,6 @@ function roof(stamp,x,z,wide,deep,eave,rise,tiles=SLATE){
     for(const gx of [x-wide/2-.21,x+wide/2+.21])stamp('box',gx,eave+rise/2+.06,z+sign*side/2,.135,.14,slope+.08,FRAME,sign*pitch);
   }
   stamp('prism',x,eave+rise+.08,z,.16,wide+.53,.16,'#554248',0,0,Math.PI/2);
-}
-function lodge(stamp,x,z,w,d,h,shop=false,skin={}){
-  const zf=z+d/2, eave=h+.08, rise=skin.rise??(shop?1.24:1.05);
-  stamp('box',x,.085,z,w+.2,.17,d+.25,MORTAR);
-  stamp('box',x,h/2+.1,z,w,h,d,skin.wall??(shop?'#ad7952':'#bca38d'));
-  for(const side of [-1,1]){
-    const xx=x+side*w/2;
-    // Side gable is clad in horizontal board courses below the slate roof.
-    for(let i=0;i<9;i++){
-      const t=(i+.48)/9,span=d*(1-t)+.02;
-      stamp('box',xx,h+.15+i*rise/9,z,.095,rise/9+.03,span,shop?pick(['#a57651','#986b4d','#ae8057'],i,side):pick(STONE,i,side));
-    }
-    stamp('box',xx,h*.5,zf,.141,h,.17,FRAME);
-    stamp('box',xx,h*.5,z-d/2,.141,h,.17,FRAME);
-    stamp('box',xx,h*.64,z,.098,.1,d,FRAME);
-  }
-  if(shop){
-    for(let i=1;i<12;i++)stamp('box',x-w/2+w*i/12,h*.47,zf+.02,.025,h*.87,.038,pick(['#795237','#976240','#b48457'],i));
-    const lean=2.08,canopyH=1.69,slope=.65;
-    for(let k=0;k<8;k++)stamp('box',x-w*.37+k*w*.095,canopyH+slope/2,zf+lean*.46,w*.10,.085,Math.hypot(lean,slope),pick(SLATE,k,2),.31);
-    for(const xx of [-.36,.36])stamp('box',x+w*xx,canopyH/2,zf+lean*.84,.117,canopyH,.12,FRAME);
-    stamp('box',x,canopyH-.02,zf+lean*.9,w*.79,.098,.109,FRAME);
-    stamp('box',x-.84,.51,zf+1.16,1.22,.13,.46,OAK);
-    for(const xx of [-1.28,-.42])stamp('box',x+xx,.231,zf+1.15,.103,.46,.37,FRAME);
-    stamp('prism',x-.96,.68,zf+1.15,.41,.29,.38,'#485054');
-    stamp('box',x-.87,.82,zf+1.15,.52,.10,.23,'#505965');
-    for(let i=0;i<7;i++)stamp('prism',x+w*.30+(i%3)*.155,.10+Math.floor(i/3)*.155,zf+.78,.151,.84,.151,i%2?OAK:WOOD,Math.PI/2);
-  }else{
-    for(let r=0;r<6;r++)for(let k=0;k<9;k++){
-      const bx=x+(k-4)*w/9+(r%2)*.063, y=.20+r*h*.14;
-      if(Math.abs(bx-x)<.43&&y<1.64)continue;
-      if(Math.abs(bx-x)>w*.47)continue;
-      stamp('box',bx,y,zf+.012,w/9-.023,h*.134,.085,skin.wall??pick(STONE,r*9+k));
-    }
-    for(const sign of [-1,1]){
-      beam(stamp,[x+sign*w*.48,h*.35,zf+.083],[x+sign*w*.29,h*.90,zf+.083],.10,FRAME,.073);
-      windowFront(stamp,x+sign*w*.28,h*.56,zf+.074,.46,.53);
-    }
-  }
-  stamp('box',x,h-.02,zf+.045,w+.05,.15,.16,FRAME);
-  stamp('box',x,h*.43,zf+.055,w,.095,.11,FRAME);
-  door(stamp,x,.07,zf+.07,shop?.85:.72,1.48);
-  lamp(stamp,x+(shop?.77:.53),1.57,zf+.23);
-  roof(stamp,x,z,w,d,eave,rise,skin.tiles);
-  const chx=x+w*.27,chz=z-d*.23;
-  stamp('box',chx,h+rise*.89,chz,.36,1.09,.43,'#867773');
-  for(let i=0;i<4;i++)stamp('box',chx,h+rise*.80+i*.22,chz,.38,.075,.45,pick(STONE,i,4));
-  stamp('box',chx,h+rise*.89+.55,chz,.45,.13,.50,'#615867');
 }
 function villageWorkshop(stamp,x,z){
   const timber=['#65351f','#89502d','#a36a3d','#b27a49'];
@@ -382,14 +336,10 @@ export function createVillageScenery(){
     return (kind,x,y,z,...args)=>stamp(kind,x,y+rise,z,...args);
   };
   villageWorkshop(foundation(-6.30,-5.12),-6.30,-5.12);
-  lodge(foundation(2.37,-5.13),2.37,-5.13,3.16,2.41,2.0);
+  const houses=[['cottage',{x:2.37,z:-5.13,y:villageGardenRise(2.37,-5.13)}]];
   for(const h of WEST_HOMES){
     const y=villageElevation(h.x,h.z);
-    const place=(kind,x,dy,z,w,height,d,color,rx=0,ry=0,rz=0,layer)=>
-      stamp(kind,h.turn?2*h.x-x:x,y+dy,h.turn?2*h.z-z:z,w,height,d,color,
-        h.turn?-rx:rx,h.turn?ry+Math.PI:ry,h.turn?-rz:rz,layer);
-    place('box',h.x,-.055,h.z,h.w+.20,.24,h.d+.25,MORTAR);
-    lodge(place,h.x,h.z,h.w,h.d,h.h,false,h);
+    houses.push(['cottage',{...h,y}]);
     for(const side of [-1,1]){
       const x=h.x+side*(h.w*.5+.36),z=h.z+(h.turn?-1:1)*h.d*.55;
       flowers(stamp,x,z,Math.round((x+24)*12));
@@ -411,7 +361,7 @@ export function createVillageScenery(){
     if(band===4){x=2.87+t*2.5;z=5.80+rnd(i,6)*1.03;}
     flowers(stamp,x,z,i);
   }
-  compile(village);
+  compile(village,houses);
   return village;
 }
 
@@ -421,6 +371,7 @@ export function createNorthDistrict(){
   const root=new T.Group();root.name='Santuário · Bairro Norte';
   for(const [min,max] of [[-21.5,-12],[-12,-5.6],[-5.6,11]]){
     const block=new T.Group(),{stamp,surface,compile}=painter();
+    const buildings=[];
     block.name='Quadra norte';
     for(let z=-29.2;z<=-.9;z+=.59)for(let x=min+.3;x<max;x+=.61){
       const j=Math.round(x*29+z*97);
@@ -433,6 +384,10 @@ export function createNorthDistrict(){
     }
     for(const h of NORTH_HOMES.filter(h=>h.x>=min&&h.x<max)){
       const {x,z,w,d}=h,base=villageElevation(x,z),roofH=.83;
+      if(h.id==='escola'){
+        buildings.push(['academy',{...h,y:base,tiles:['#53697b','#677d88','#4d6578','#748493']}]);
+        continue;
+      }
       const place=(kind,dx,dy,dz,ww,hh,dd,color,rx=0,layer)=>stamp(kind,x+dx,base+dy,z+dz,ww,hh,dd,color,rx,0,0,layer);
       place('box',0,-.018,0,w+.15,.22,d+.14,MORTAR);
       place('box',0,h.h*.5,0,w,h.h,d,h.wall);
@@ -474,7 +429,7 @@ export function createNorthDistrict(){
         stamp('box',xx-.42,alt+.73,zz+.27,.09,1.46,.09,FRAME);
       }
     }
-    compile(block);root.add(block);
+    compile(block,buildings);root.add(block);
   }
   return root;
 }
