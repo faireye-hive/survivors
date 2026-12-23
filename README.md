@@ -11,11 +11,11 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 [Como evoluir o nível de aventura e investir pontos nas habilidades](docs/RPG_AVENTURA.md).
 
 - **Guerreiro** — espada e resistência.
-- **Arcanista** — magia guiada.
+- **Arcanista** — disparos arcanos em linha reta.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**. Na primeira pessoa, vire a câmera para quem você quer enfrentar: espada, magia e adagas priorizam o arco à frente. No celular, arraste o lado direito para mirar; o lado esquerdo continua reservado ao movimento. A aura ainda protege todos os lados.
+- WASD ou setas para mover. **F** ataca na direção da mira; **R** ativa a técnica da classe. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional.
 - **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
-- Colete XP e escolha melhorias ao subir de nível. `Esc` ou `P` pausa o jogo.
+- Colete XP sem interromper a exploração; invista seus pontos de aventura no Caderno quando quiser. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
 - Colete recursos em exploração, construa e melhore edifícios e contrate trabalhadores para automatizar produção e defesa.
 - Prepare um canteiro com `E`, fique na área para entregar madeira e pedra e veja fundação, paredes e cobertura aparecerem em etapas; trabalhadores contratados também carregam o estoque até obras ativas.

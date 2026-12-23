@@ -211,7 +211,7 @@ export class Interface {
     this.heroPreview?.setForm(this.classId);
     const weapon=WEAPONS[hero.weapon];
     this.el['class-readout'].style.setProperty('--class-accent',hero.color);
-    this.el['class-readout-weapon'].textContent=weapon?.name||'Habilidade automática';
+    this.el['class-readout-weapon'].textContent=weapon?.name||'Arma da classe';
     this.el['class-readout-hp'].textContent=hero.hp;
     this.el['class-readout-armor'].textContent=hero.armor;
     this.el['class-readout-speed'].textContent=hero.speed;
@@ -340,14 +340,14 @@ export class Interface {
       box.appendChild(el);return el;
     };
     if(type==='skills'){
-      this.el['hud-info-title'].textContent='Habilidades automáticas';
+      this.el['hud-info-title'].textContent='Armas da expedição';
       for(const w of game.weapons){
         const def=WEAPONS[w.id],card=document.createElement('div');
         card.className='popover-entry';
         const name=document.createElement('strong');
         name.textContent=def.glyph+' '+def.name+' · Nv. '+w.level;
         const desc=document.createElement('small');
-        desc.textContent=def.description+' Ativa automaticamente.';
+        desc.textContent=def.description+(game.attackMode==='manual'?' Use F ou Atacar.':' Ataque automático.');
         card.append(name,desc);box.append(card);
       }
     }else if(type==='records'){
@@ -373,8 +373,8 @@ export class Interface {
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
       add('p','Roda do mouse: aproximar ou afastar a câmera 3D.');
-      add('p','As armas só atacam automaticamente quando uma criatura agressiva entra em combate. As neutras não atacam nem são alvejadas.');
-      add('p','Pegue os cristais de experiência. Ao subir de nível, escolha uma melhoria.');
+      add('p','F: ataque na direção da mira. R: técnica da classe. Também há botões na tela. Criaturas neutras não são alvejadas.');
+      add('p','Cristais elevam o nível da expedição sem pausar. Abra B → Técnicas para investir pontos de aventura e alternar o ataque automático.');
       add('p','Limos, morcegos e esporões ficam perto de seus abrigos. Esqueletos, aranhas e espectros podem atacar de perto, mas voltam ao território quando você se afasta.');
       add('p','Cada monstro derrotado rende ouro na hora. Alguns deixam madeira ou pedra; explore bosques para cortar madeira e ruínas para minerar pedra.');
       add('p','Caminhe até um canteiro dentro da fortaleza e aperte E para entregar materiais. As obras avançam enquanto a expedição está ativa, mesmo quando você está explorando longe da base.');
@@ -424,7 +424,7 @@ export class Interface {
   update(game,force=false){
     const now=performance.now();
     if(!force&&now-this.lastHud<110)return;
-    this.lastHud=now;
+    this.lastHud=now;this.updateCombatDock?.();
     const s=hudStats(game);
     this.el['hero-name'].textContent=s.name;
     this.el['level-label'].textContent='Nv. '+s.level;
@@ -537,7 +537,7 @@ export class Interface {
     this.el['weapon-list'].querySelectorAll('.weapon-chip').forEach((chip,index)=>{
       const w=s.weapons[index];
       chip.style.setProperty('--cooldown',w.rechargePct.toFixed(2)+'%');
-      chip.title=w.name+' · nível '+w.level+' · ativação automática';
+      chip.title=w.name+' · nível '+w.level+(game.attackMode==='manual'?' · F para atacar':' · ataque automático');
       chip.setAttribute('aria-label',chip.title);
     });
     this.renderMinimap(game,force);
