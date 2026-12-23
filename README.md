@@ -8,6 +8,7 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 - **Arcanista** — magia guiada.
 - **Andarilho** — adagas rápidas.
 - WASD ou setas para se mover; joystick no celular. As armas atacam **automaticamente apenas criaturas em combate**.
+- **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
 - Colete XP e escolha melhorias ao subir de nível. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
 - Colete recursos em exploração, construa e melhore edifícios e contrate trabalhadores para automatizar produção e defesa.

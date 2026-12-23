@@ -27,6 +27,7 @@ import {getFarm,farmAction} from '../storage/Farm.js';
 import {CAVE_ID,ABANDONED_ID,CAVE_LINKS,nearCaveLink} from '../world/Cave.js';
 import {SEWER_ID,SEWER_DOOR,SEWER_CAVE_LINK,sewerExitNear,nearSewerCave} from '../world/Sewer.js';
 import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/Interiors.js';
+import {applyEquipment} from '../data/equipment.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
@@ -77,6 +78,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
+    applyEquipment(this.player,null,this.town.wallet.equipment);
     this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
@@ -746,7 +748,7 @@ export class Game {
     }
   }
   destroy(){
-    cancelAnimationFrame(this.raf);this.input.destroy();this.ui.heroPreview?.destroy();this.renderer.destroy();
+    cancelAnimationFrame(this.raf);this.input.destroy();this.ui.disposeFieldKit?.();this.ui.heroPreview?.destroy();this.renderer.destroy();
     window.removeEventListener('resize',this.resize);
     document.removeEventListener('visibilitychange',this.visibility);
   }
