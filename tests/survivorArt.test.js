@@ -50,12 +50,48 @@ test('each compiled hero has finite meshes and a bounded render cost', () => {
   assert.equal(silhouetteBounds.size,assets.length);
 });
 
-test('Atlas: acessórios acompanham o rig sem aumentar o custo da versão anterior', () => {
+test('Atlas: classes mantêm orçamentos próprios de malha e de chamadas', () => {
   for(const type of assets){
     const hero=buildSurvivorHero(type,helpers);
     assert.equal(hero.userData.edition,'atlas-expedition');
     let count=0,triangles=0;
     hero.traverse(o=>{if(o.isMesh){count++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
-    assert.ok(count<=19 && triangles<=7400,`${type}: ${count} meshes, ${triangles} triângulos`);
+    const limit=type==='guardian'?16000:7400; // retrato e cabelo tridimensionais exclusivos
+    assert.ok(count<=(type==='guardian'?16:19) && triangles<=limit,`${type}: ${count} meshes, ${triangles} triângulos`);
   }
+});
+
+test('Guardião: a espada sai da bainha apenas no golpe e o punho acompanha o quadril', async()=>{
+  const {animateHero}=await import('../src/render/three/HeroMotion.js');
+  const root=buildSurvivorHero('guardian',helpers),{rig}=root.userData;
+  assert.equal(root.getObjectByName('sheathed'),rig.sheathed);
+  assert.equal(rig.sheathed.parent,rig.torso);
+  assert.equal(rig.gear.visible,false);
+  assert.equal(rig.sheathed.visible,true);
+  animateHero(root,{attackPose:.18,visualAttack:{kind:'blade',facing:0}},.1);
+  assert.equal(rig.gear.visible,true);
+  assert.equal(rig.sheathed.visible,false);
+  animateHero(root,{attackPose:0},.3);
+  assert.equal(rig.gear.visible,false);
+  assert.equal(rig.sheathed.visible,true);
+  animateHero(root,{attackPose:.2,visualAttack:{kind:'aura',facing:0}},.5);
+  assert.equal(rig.gear.visible,false);
+});
+
+test('Guardião: rosto tem volume, pigmento e normais suaves, sem alterar as outras classes',()=>{
+  const g=buildSurvivorHero('guardian',helpers),head=g.userData.rig.head;
+  const headMesh=head.children.find(n=>n.isMesh),geom=headMesh.geometry;
+  geom.computeBoundingBox();
+  const size=geom.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(size.x>.25 && size.x<.4 && size.z>.25 && size.y>.34 && size.y<.49);
+  const h=new THREE.Box3().setFromObject(g,true).getSize(new THREE.Vector3()).y;
+  assert.ok(h/size.y>5.0 && h/size.y<6.5);
+  assert.equal(headMesh.material.flatShading,false);
+  const color=geom.getAttribute('color'),values=new Set();
+  for(let i=0;i<color.count;i++)values.add(Math.round(color.getX(i)*1024));
+  assert.ok(values.size>25,'gradientes do rosto conservados após compilar');
+  const ranger=buildSurvivorHero('ranger',helpers);
+  const r=ranger.userData.rig.head.children.find(n=>n.isMesh);
+  assert.equal(r.material.flatShading,true);
+  assert.notEqual(r.material,headMesh.material);
 });

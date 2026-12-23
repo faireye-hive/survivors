@@ -28,29 +28,37 @@ export function part(parent,kind,color,position=[0,0,0],scale=[1,1,1],glow=false
 export function group(parent,position=[0,0,0]){const g=new T.Group();g.position.set(...position);parent?.add(g);return g;}
 // Merge rigid surfaces per joint, keeping the skeleton animated while reducing
 // a creature from dozens of draw calls to one call per moving part.
-export function compileModel(root){
+export function compileModel(root,{smooth=false}={}){
   if(root.userData.compiled||root.userData.dynamic)return root;
-  for(const child of [...root.children])if(child.isGroup)compileModel(child);
+  for(const child of [...root.children])if(child.isGroup)compileModel(child,{smooth});
   const buckets=new Map();
   for(const child of root.children.filter(o=>o.isMesh&&!o.isInstancedMesh)){
     const glow=child.material.emissiveIntensity>0,key=glow?child.material.uuid:'solid';
     if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(child);
   }
   for(const [key,meshes] of buckets){
-    if(meshes.length<2)continue;
+    if(meshes.length<2 && !(smooth && key==='solid'))continue;
     const pieces=meshes.map(mesh=>{
       mesh.updateMatrix();const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();g.applyMatrix4(mesh.matrix);
       if(key==='solid'){
         const colors=new Float32Array(g.attributes.position.count*3),color=mesh.material.color;
-        for(let i=0;i<colors.length;i+=3){colors[i]=color.r;colors[i+1]=color.g;colors[i+2]=color.b;}
+        // Artist-authored linear vertex pigments (cheeks, jaw shadow) must
+        // survive batching; solid colour remains the default for existing art.
+        const painted=smooth?g.getAttribute('color'):null;
+        for(let i=0,v=0;i<colors.length;i+=3,v++){
+          colors[i]=color.r*(painted?painted.getX(v):1);
+          colors[i+1]=color.g*(painted?painted.getY(v):1);
+          colors[i+2]=color.b*(painted?painted.getZ(v):1);
+        }
         g.setAttribute('color',new T.BufferAttribute(colors,3));
       }
       return g;
     });
     let mat=meshes[0].material;
     if(key==='solid'){
-      if(!materials.has('vertex'))materials.set('vertex',new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8,metalness:.12}));
-      mat=materials.get('vertex');
+      const id=smooth?'vertex-portrait':'vertex';
+      if(!materials.has(id))materials.set(id,new T.MeshStandardMaterial({vertexColors:true,flatShading:!smooth,roughness:smooth?.86:.8,metalness:smooth?.035:.12}));
+      mat=materials.get(id);
     }
     const merged=mergeGeometries(pieces,false);for(const piece of pieces)piece.dispose();
     if(!merged)continue;

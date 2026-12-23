@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {buildAtlasGuardian} from './AtlasGuardian.js';
 
 // Original stylized chapter heroes. Coordinates are in existing world units, +Z
 // points forward; shaping never changes collision radii or character statistics.
@@ -122,6 +123,10 @@ function equip(left,right,p,part,group,paint,type) {
 }
 
 export function buildSurvivorHero(type, {group,part,material,compileModel}) {
+  if(type==='guardian'){
+    const figure=buildAtlasGuardian({group,part,material});
+    return finishHero(type,figure,compileModel);
+  }
   const p=PALETTE[type]||PALETTE.guardian;
   const root=group(),model=group(root),torso=group(model,[0,.885,0]);
   root.name=`Survivor ${type}`;model.name='Visual root';
@@ -136,6 +141,11 @@ export function buildSurvivorHero(type, {group,part,material,compileModel}) {
   b.forearm.rotation.x=-.14;a.forearm.rotation.x=-.08;
   const gear=equip(a.forearm,b.forearm,p,part,group,material,type);
   const rig={type,torso,head,left:l.hip,right:r.hip,kneeL:l.knee,kneeR:r.knee,footL:l.foot,footR:r.foot,armL:a.arm,armR:b.arm,forearmL:a.forearm,forearmR:b.forearm,cloak,cloakTip,scarf,gear};
+  return finishHero(type,{root,model,rig},compileModel);
+}
+
+function finishHero(type,{root,model,rig},compileModel){
+  root.name=`Survivor ${type}`;model.name='Visual root';
   for(const [name, joint] of Object.entries(rig)) if(joint?.isGroup) joint.name=name;
   root.userData.edition='atlas-expedition';root.userData.model=model;root.userData.rig=rig;root.userData.asset='survivor-v2';
   // Eyes, buckles and pack are built in local coordinate systems, but do
@@ -144,12 +154,15 @@ export function buildSurvivorHero(type, {group,part,material,compileModel}) {
   const bones=new Set([root,model,...Object.values(rig).filter(o=>o?.isGroup)]);
   function collapse(node,anchor) {
     for(const child of [...node.children]){
-      if(bones.has(child)){collapse(child,child);continue;}
+      if(bones.has(child)){
+        if(node!==anchor)anchor.attach(child); // keep nested joints when their modelling helper is flattened
+        collapse(child,child);continue;
+      }
       if(child.isGroup){collapse(child,anchor);child.removeFromParent();}
       else if(child.isMesh&&node!==anchor)anchor.attach(child);
     }
   }
   root.updateMatrixWorld(true);collapse(root,root);
-  compileModel(root);
+  compileModel(root,{smooth:type==='guardian'});
   return root;
 }
