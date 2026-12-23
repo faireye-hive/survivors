@@ -2,6 +2,7 @@ import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/Nor
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
+import { appendMarketProp } from './assets/feira/MarketProps.js';
 import { villageElevation } from '../../world/VillageElevation.js';
 
 const BROWN='#533226', FRAME='#70452d', WOOD='#9d6741', OAK='#b68151';
@@ -67,7 +68,7 @@ function painter(){
     }
     for(const g of Object.values(source))g.dispose();
   }
-  return {stamp,surface,compile};
+  return {stamp,surface,compile,structure:parts.structure};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -262,38 +263,6 @@ function villageWorkshop(stamp,x,z){
   crate(stamp,x+1.21,front+.88,.34);
 }
 
-function booth(stamp,x,z,c1,c2,kind){
-  const w=1.67,d=.95;
-  for(const xx of [-1,1])for(const zz of [-1,1])stamp('box',x+xx*w*.44,.86,z+zz*d*.43,.067,1.72+zz*-.06,.063,FRAME);
-  stamp('box',x,.48,z,w,.31,.68,WOOD);
-  for(let j=0;j<9;j++)stamp('box',x+(j-4)*.175,.38,z+.354,.152,.53,.043,j%3?WOOD:OAK);
-  stamp('box',x,.67,z,w+.09,.095,.72,OAK);
-  for(let i=0;i<9;i++){
-    const xx=x+(i-4)*.197,color=i%2?c1:c2;
-    stamp('box',xx,1.69,z,.197,.07,1.24,color,.16);
-    stamp('box',xx,1.54,z+.62,.197,.15,.047,color);
-  }
-  for(let i=0;i<3;i++)crate(stamp,x+(i-1)*.49,z+.09,.40,.72,i===2&&kind==='carrot'?'greens':kind);
-  crate(stamp,x+w*.61,z+.19,.40);barrel(stamp,x-w*.63,z+.04);
-}
-function well(stamp,x,z){
-  stamp('disk',x,.075,z,1.60,.15,1.60,'#a9937a');
-  stamp('disk',x,.158,z,1.37,.045,1.37,'#638f8b',0,0,0,'glow');
-  const radius=.645;
-  for(let r=0;r<3;r++)for(let k=0;k<13;k++){
-    const a=(k+r/2)/13*Math.PI*2;
-    stamp('box',x+Math.cos(a)*radius,.15+.157*r,z+Math.sin(a)*radius,.20,.153,.293,pick(STONE,r*13+k),0,-a);
-  }
-  for(let k=0;k<13;k++){
-    const a=k/13*Math.PI*2;
-    stamp('box',x+Math.cos(a)*radius,.574,z+Math.sin(a)*radius,.27,.13,.317,pick(STONE,k,3),0,-a);
-  }
-  for(const xx of [-.73,.73])stamp('box',x+xx,1.06,z,.107,1.59,.112,FRAME);
-  stamp('prism',x,1.31,z,.115,1.61,.115,WOOD,0,0,Math.PI/2);
-  stamp('box',x,.96,z,.027,.71,.024,'#95815e');
-  stamp('prism',x,.56,z,.225,.19,.225,WOOD);
-  roof(stamp,x,z,1.59,.79,1.63,.32);
-}
 export const VILLAGE_STREET_PATHS=[
   // Workshop and market open onto the wider central square.
   {width:.82,points:[[-7.55,-3.14],[-6.65,-1.69],[-5.10,-.8],[-2.75,-.30],[-.55,-.26]]},
@@ -389,7 +358,7 @@ function districtFountain(stamp){
 // Layout uses renderer world units: 1 = 50 game units, +Z faces the camera.
 export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
-  const {stamp,surface,compile}=painter();
+  const {stamp,surface,compile,structure}=painter();
   plaza(surface);
   for(const z of [-.55,1.61]){
     const x=-13.95,front=z<0?-1:1;
@@ -421,9 +390,9 @@ export function createVillageScenery(){
     }
   }
   districtFountain(stamp);
-  booth(stamp,2.32,-1.63,'#a84b36','#e4cb9d','carrot');
-  booth(stamp,4.72,-1.49,'#76516f','#e3cd9a','greens');
-  well(stamp,-.82,.12);
+  appendMarketProp(structure,'Hortalicas',2.32,0,-1.63);
+  appendMarketProp(structure,'Herbolaria',4.72,0,-1.49);
+  appendMarketProp(structure,'Poco',-.82,0,.12);
   barrel(stamp,3.84,-3.8);barrel(stamp,-8.53,-3.70);
   crate(stamp,-8.59,-3.12,.53);
   crate(stamp,5.97,-2.15,.47,0,'carrot');
