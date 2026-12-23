@@ -1,5 +1,5 @@
-import {stampSanctuaryBuilding} from './assets/SanctuaryBuildings.js';
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
+import {stampSanctuaryBuilding} from './assets/SanctuaryBuildings.js';
 import {WEST_HOMES,WEST_STREETS,WEST_FOUNTAIN,westSquare} from '../../world/VillageDistrict.js';
 import {onGardenCurb,villageGardenRise} from '../../world/VillageGardens.js';
 import * as T from 'three';
