@@ -6,6 +6,7 @@ import {isAdventure} from '../../data/territories.js';
 import {cinderHeight,cinderFallHeight} from '../../world/Cinder.js';
 import {createValleySurface} from './assets/ValleySurface.js';
 import {valleyArea} from '../../world/Valley.js';
+import {createOrchardScenery} from './OrchardScenery.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
 import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
@@ -259,6 +260,7 @@ export class Renderer3D{
         this.villageGardens=createVillageGardens();
         this.villageRocks=createVillageRocks();
         this.farmlandScenery=createFarmlandScenery();
+        this.orchard=createOrchardScenery();this.farmlandScenery.add(this.orchard.root);
         this.scene.add(this.villageTerrain,this.villageGardens,this.villageRocks,this.villageScenery,this.villageFarms.group,this.farmlandScenery);
       }
       const area=villageFootprint(game),signature=area.right+':'+area.top+':'+Boolean(game.farm?.upgrades?.some(u=>u.id==='tower'&&u.owned));
@@ -277,7 +279,7 @@ export class Renderer3D{
       if(this.northDistrict)this.northDistrict.visible=Math.abs(px)<44&&pz> -48&&pz<18;
       const visible=Math.abs(px)<40&&Math.abs(pz)<38;
       this.farmlandScenery.visible=this.villageTerrain.visible=this.villageGardens.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
-      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.lastFarm=game.farm;}
+      if(visible&&game.farm&&this.lastFarm!==game.farm){this.villageFarms.update(game.farm,elevatedPlots);this.orchard.update(game.farm.orchard);this.lastFarm=game.farm;}
     }
     this.camera.updateMatrixWorld();
     this.sun.position.set(px-10,20+py,pz+8);this.sun.target.position.set(px,py,pz);this.sun.target.updateMatrixWorld();
@@ -443,6 +445,7 @@ export class Renderer3D{
     if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);
     if(this.sewerHatches)this.release(this.sewerHatches);
+    this.orchard?.dispose();
     if(this.farmlandScenery)this.release(this.farmlandScenery);
     if(this.villageScenery)this.release(this.villageScenery);if(this.villagePerimeter)this.release(this.villagePerimeter);this.villageFarms?.dispose();
     this.terrain.destroy();this.sun.shadow.dispose();

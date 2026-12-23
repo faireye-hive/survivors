@@ -1,3 +1,4 @@
+import { createOrchardLedger } from './OrchardLedger.js';
 import { getFarm, farmAction } from '../storage/Farm.js';
 
 const pt = new Intl.NumberFormat('pt-BR');
@@ -53,10 +54,11 @@ export function createSafeZone({ onClose = () => {}, onExpedition, allowRemoteCl
   function update(next) {
     current = next;
     const { crops, coins, inventory, defense, now } = next;
+    ui.orchard.update(next);
     const saveNotice = next.saveFailed ? 'Não foi possível salvar a colheita automática. Seus cultivos continuam disponíveis.' : '';
     if (ui.saveNotice.textContent !== saveNotice) ui.saveNotice.textContent = saveNotice;
     ui.coins.textContent = number(coins);
-    ui.basket.textContent = number(crops.reduce((sum, crop) => sum + (inventory[crop.id] || 0), 0));
+    ui.basket.textContent = number(crops.reduce((sum, crop) => sum + (inventory[crop.id] || 0), 0)+Object.values(next.orchard.fruit).reduce((sum,n)=>sum+n,0));
     ui.fields.textContent = next.plots.filter(plot => !plot.locked).length + ' de ' + next.plots.length + ' áreas abertas';
     for (const crop of crops) {
       const chip = seeds.get(crop.id);
@@ -218,13 +220,14 @@ export function createSafeZone({ onClose = () => {}, onExpedition, allowRemoteCl
     const defenseNote = el('p', 'sz-note'), defenseStats = el('p', 'sz-defense-stats');
     const defend = button('Iniciar defesa', () => act('defend'));
     watch.append(defenseNote, defenseStats, defend);
-    left.append(field, improvements);
+    const orchard=createOrchardLedger({initial,act,remote:allowRemoteClearing});
+    left.append(field, orchard.root, improvements);
     right.append(economy, contracts, watch);
     main.append(left, right);
     frame.append(top, hero, feedback, saveNotice, main);
     dialog.append(frame);
     document.body.append(dialog);
-    return { dialog, title, coins, basket, fields, feedback, saveNotice, defenseNote, defenseStats, defend };
+    return { orchard, dialog, title, coins, basket, fields, feedback, saveNotice, defenseNote, defenseStats, defend };
   }
   function close() {
     if (!ui?.dialog.open) return;

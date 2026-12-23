@@ -11,6 +11,7 @@ import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
 import {curtainPlan} from '../render/three/VillageCurtain.js';
 import {VILLAGE_GARDENS} from '../world/VillageGardens.js';
 import {villageGateX,villageLayout,VILLAGE_PLOTS,ownsPlot} from '../world/Village.js';
+import {ORCHARD_STALL,ORCHARD_TREES} from '../world/Orchard.js';
 import {FARM_PADDOCK,FARM_ENTRY,FARM_FIELDS} from '../world/Farmland.js';
 import {RIVER,riverX,riverHalfWidth} from '../world/ValleyRiver.js';
 import {TRAIL_WATERS,TRAIL_PITS} from '../world/ValleyTrails.js';
@@ -125,6 +126,10 @@ function surface(ctx,map,game,view){
     m.path([[FARM_ENTRY.x+FARM_ENTRY.half,bottom],[right,bottom],[right,top]],'#705b44');
     for(const plot of [...FARM_FIELDS,...['plot-5','plot-6'].filter(id=>ownsPlot(game,id)).map(id=>VILLAGE_PLOTS[id])])
       m.box(box(plot.x,plot.y,plot.width*U,plot.depth*U),'#a17855','#e0cca2',.55);
+    if(view.mode==='village'){
+      for(const t of ORCHARD_TREES)m.dot(t.x,t.y,'#547443',1.4);
+      m.dot(ORCHARD_STALL.x,ORCHARD_STALL.y,'#805739',1.7,scale>.05?'Pomar':null);
+    }
     m.oval(NORTH_SQUARE.x*U,NORTH_SQUARE.z*U,NORTH_SQUARE.rx*U,NORTH_SQUARE.rz*U,0,'#d4b582');
     m.oval(NORTH_WELL.x*U,NORTH_WELL.z*U,NORTH_WELL.r*U,NORTH_WELL.r*U,0,'#578783','#775547');
     for(const h of VILLAGE_FACADES)m.box(h,'#c3976f','#734c3c',.75);
