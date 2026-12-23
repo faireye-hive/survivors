@@ -4,7 +4,8 @@ import {TRAIL_WATERS} from './ValleyTrails.js';
 
 // The same six-minute day as the town. Seasons, offline time, and the town's
 // resources are independent of these small personal habitat cycles.
-export const WILDLIFE_DAY=360;
+import {VALLEY_DAY_SECONDS} from './ValleyClock.js';
+export const WILDLIFE_DAY=VALLEY_DAY_SECONDS;
 const TAU=2*Math.PI, ARRIVAL_SQUARED=2.25;
 const nightActive=new Set(['bat','wraith']);
 const labels=Object.freeze({

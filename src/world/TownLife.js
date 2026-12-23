@@ -55,8 +55,8 @@ export function loadTownWallet(storage){
 export function saveTownWallet(wallet,storage){
   try{const target=storage??globalThis.localStorage;if(!target)return false;target.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));return true;}catch{return false;}
 }
-export function createTownLife(){
-  const economy=createTownEconomy();stepTownEconomy(economy,3.75);
+export function createTownLife(savedClock=null){
+  const economy=createTownEconomy(savedClock);stepTownEconomy(economy,3.75);
   return {economy,wallet:loadTownWallet(),people:TOWN_RESIDENTS.map((r,i)=>{
     const [x,z]=TOWN_ANCHORS[r.home];
     return {id:r.id,name:r.name,role:r.role,title:r.title,x:x+((i%5)-2)*.17,z:z+.1+.12*(i%3),yaw:0,moving:false,visible:true,

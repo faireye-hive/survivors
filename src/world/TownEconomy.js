@@ -1,9 +1,8 @@
 // Presentation-independent Santuário residents. One in-game day is six minutes
 // of active simulation; callers should stop stepping while the game is paused.
 import {availableForSale} from '../data/equipment.js';
-const HOUR=15;
-export const TOWN_DAY_SECONDS=24*HOUR;
-export const TOWN_TICK_SECONDS=HOUR/4;
+import {VALLEY_HOUR_SECONDS as HOUR,VALLEY_DAY_SECONDS,VALLEY_TICK_SECONDS,validCalendar,valleyHour} from './ValleyClock.js';
+export const TOWN_DAY_SECONDS=VALLEY_DAY_SECONDS,TOWN_TICK_SECONDS=VALLEY_TICK_SECONDS;
 const TICKS_PER_DAY=96;
 const MAX_TICKS_PER_STEP=8;
 const freeze=Object.freeze;
@@ -41,17 +40,20 @@ const LOG_MAX=24;
 const cap=(x,min,max)=>Math.min(max,Math.max(min,x));
 const townHour=state=>(state.tick%TICKS_PER_DAY)*.25;
 export const townDay=state=>1+Math.floor(state.tick/TICKS_PER_DAY);
-export const townTime=state=>{const hour=townHour(state);return {day:townDay(state),hour:Math.floor(hour),minute:(hour%1)*60};};
+export const townTime=state=>{const minutes=Math.floor(valleyHour(state)*60+1e-8)%1440;return {day:townDay(state),hour:Math.floor(minutes/60),minute:minutes%60};};
 
-export function createTownEconomy(){
+export function createTownEconomy(savedClock=null){
+  // createTownLife primes one economic tick so initial activities are scheduled.
+  // Resume one tick before the saved position, without replaying elapsed days.
+  const saved=validCalendar(savedClock),tick=saved?savedClock.tick-1:24;
   return {
-    tick:24, clock:6*HOUR, carry:0, history:[],
+    tick, clock:tick*TOWN_TICK_SECONDS, carry:saved?savedClock.carry:0, history:[],
     market:{coins:2200,stock:Object.fromEntries(Object.entries(TOWN_GOODS).map(([id,g])=>[id,g.stock]))},
     residents:Object.fromEntries(TOWN_RESIDENTS.map((r,i)=>[r.id,{
       id:r.id,coins:120,stock:{water:2,meals:2},cargo:{},workedAt:-1,lastCraft:-1,
       hunger:8+(i*13)%26,thirst:7+(i*11)%32,health:100,activity:null
     }])),
-    field:{seededAt:0,readyAt:40,harvests:0}, stats:{produced:{},npcSales:0,npcBuys:0,playerTrades:0,lessons:0,heals:0}
+    field:{seededAt:tick-24,readyAt:tick+16,harvests:0}, stats:{produced:{},npcSales:0,npcBuys:0,playerTrades:0,lessons:0,heals:0}
   };
 }
 function log(state,action,who,good,items){
