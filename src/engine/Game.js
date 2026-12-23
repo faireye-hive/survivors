@@ -70,7 +70,6 @@ export class Game {
       might:hero.might*bonuses.might,magnet:74+bonuses.magnet,
       experienceGain:bonuses.experience,
       xp:0,nextXp:xpForLevel(1),level:1,classId:hero.id,facing:0,inv:0,attackPose:0};
-    applyEquipment(this.player,null,this.town.wallet.equipment);
     this.frameDt=0;this.elapsed=0;this.kills=0;this.spawnTimer=.7;this.lastPickupSound=-10;
     this.levelMilestones=new Set();this.enemyShots=[];this.bonusGold=0;
     this.enemies=[];this.drops=[];this.projectiles=[];this.effects=[];this.particles=[];this.floatTexts=[];
@@ -79,6 +78,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
+    applyEquipment(this.player,null,this.town.wallet.equipment);
     this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
   }
   resizeCanvas(){
