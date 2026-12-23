@@ -1,4 +1,5 @@
 import {cleanEquipment} from '../data/equipment.js';
+import {cleanStory} from './MainStory.js';
 import {normalizeQuestLog} from './Quests.js';
 import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
 
@@ -41,7 +42,7 @@ export function loadTownWallet(storage){
   try{
     const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
     if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
-      return {coins:raw.coins,quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
+      return {coins:raw.coins,story:cleanStory(raw.story),quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
         [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0]))};
     }
   }catch{}

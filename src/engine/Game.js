@@ -2,6 +2,7 @@ import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js
 import {getAdventureStatus,learnAdventureSkill} from '../storage/AdventureRpg.js';
 import {createOrcLife,stepOrcLife} from '../world/OrcLife.js';
 import {createTownLife,updateTownLife,findTownResident,saveTownWallet} from '../world/TownLife.js';
+import {storyEvent,storyWellPrompt,STORY_WELL,nearStoryWell,endings,storyHint} from '../world/MainStory.js';
 import {noteQuestEvent} from '../world/Quests.js';
 import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
@@ -162,6 +163,7 @@ export class Game {
     this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
       outsideGaze:{...this.gaze},jumpQueued:false};
     this.beaconLatched=true;
+    const memory=this.recordStory('temple');if(memory){this.interactionMessage=memory;this.interactionMessageTime=15;}
     this.gaze={yaw:0,pitch:-.025};
     this.input.reset();this.syncLook();this.audio.play('level');
     this.updateRoomTarget();this.ui.closeInfo?.();this.ui.update(this,true);
@@ -264,6 +266,7 @@ export class Game {
       if(!nearPlanetReturn(room.actor))return false;
       this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
         outsideGaze:room.homeGaze,jumpQueued:false};
+      const memory=this.recordStory(room.id);if(memory){this.interactionMessage=memory;this.interactionMessageTime=15;}
       this.gaze={yaw:0,pitch:-.025};
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
       return true;
@@ -319,7 +322,12 @@ export class Game {
     const lore={plaza:'Aqui o povo da cidade gravou os nomes de quem chegou antes da última grande erupção.',
       dock:'Os antigos ancoravam barcaças de ferro neste cais. Sobrou apenas a pedra vitrificada.',
       garden:'As flores minerais se abrem com o calor. É o único jardim que restou na cidade.'};
-    this.explorationNotice(lore[at.id]);return true;
+    this.explorationNotice((at.id==='plaza'&&this.recordStory('memorial'))||lore[at.id],12);return true;
+  }
+  recordStory(event){
+    const w=this.town?.wallet,text=storyEvent(w,event);
+    if(text)saveTownWallet(w);
+    return text;
   }
   missionEvent(event){
     const wallet=this.town?.wallet;
@@ -570,6 +578,9 @@ export class Game {
   updateInteractionTarget(){
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    const storyPrompt=storyWellPrompt(this.town?.wallet?.story);
+    if(this.villageActive&&storyPrompt&&nearStoryWell(p))options.push({
+      kind:'story-well',...STORY_WELL,dist:Math.hypot(p.x-STORY_WELL.x,p.y-STORY_WELL.y),label:'E · '+storyPrompt});
     for(const plot of this.farm.plots){
       const anchor=VILLAGE_PLOTS[plot.id],dist=Math.hypot(p.x-anchor.x,p.y-anchor.y);
       if(dist>(anchor.farmland?120:91)||(!plot.ready&&plot.cropId))continue;
@@ -663,9 +674,18 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='story-well'){
+      const w=this.town?.wallet,s=w?.story;
+      if(this.state!=='playing'||this.interior||!this.villageActive||!storyWellPrompt(s)||!nearStoryWell(this.player))return false;
+      this.explorationNotice(this.recordStory('well')||(s.ending?endings[s.ending].well:storyHint(s.step)),14);return true;
+    }
     if(target.kind==='town-resident'){
       const r=findTownResident(this.town,target.key,this.player);
       if(!r||this.interior)return false;
+      if(r.id==='gia'&&this.town.wallet.story){
+        const s=this.town.wallet.story;
+        this.explorationNotice(this.recordStory('gia')||(s.ending?endings[s.ending].gia:storyHint(s.step)),14);return true;
+      }
       if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
       this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
     }
@@ -679,7 +699,8 @@ export class Game {
       const panel=DAO_PANELS.find(q=>q.id===target.key);
       if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
       const found=recordDiscovery(this.discoveries,DAO_RUINS.id);
-      this.explorationNotice('“'+panel.lines.join(' ')+'”'+this.missionEvent('dao:'+panel.id),13);
+      const story=panel.id==='immortality'?this.recordStory('dao'):'';
+      this.explorationNotice((story||'“'+panel.lines.join(' ')+'”')+this.missionEvent('dao:'+panel.id),13);
       if(found)this.audio.play('level');
       return true;
     }
@@ -689,7 +710,9 @@ export class Game {
       const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
         teia:'Os casulos antigos ainda guardam restos de uma expedição.',
         atalho:'As caixas vazias têm a mesma marca das Ruínas do Vigia.'};
-      this.explorationNotice(notes[this.interior.id]);return true;
+      const r=this.interior,site=r&&EXPLORATION_ROOMS[r.id]?.tiles.find(t=>['k','s','b'].includes(t.tile));
+      if(!site||Math.hypot(r.actor.x-site.x*50,r.actor.y-site.z*50)>69)return false;
+      this.explorationNotice((r.id==='eco'&&this.recordStory('eco'))||notes[r.id],12);return true;
     }
     if(target.kind==='exploration-disarm'){
       if(this.interior||!explorationNear(this.player,TRAP))return false;

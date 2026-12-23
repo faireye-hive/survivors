@@ -2,6 +2,10 @@
 
 RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.js**. Explore biomas, enfrente criaturas, reúna madeira e pedra, construa fortalezas automatizadas e expanda a fronteira. As criaturas têm territórios no mapa, e não há ondas disparadas pelo relógio. O mundo, os personagens e os edifícios usam modelos 3D procedurais, iluminação e sombras reais. Requer navegador com WebGL2 e aceleração gráfica.
 
+## História principal: O mapa dos ausentes
+
+No **Diário de missões**, abra a carta de Gia para começar uma campanha opcional em três capítulos. A história aceita duas trilhas de investigação e termina com uma decisão sua; não interrompe a fazenda nem obriga a visitar todos os planetas. [Guia e detalhes do enredo](docs/HISTORIA_PRINCIPAL.md).
+
 ## Jogar
 
 [Como evoluir o nível de aventura e investir pontos nas habilidades](docs/RPG_AVENTURA.md).

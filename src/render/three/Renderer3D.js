@@ -1,3 +1,4 @@
+import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
 import {ORC_VILLAGE} from '../../world/OrcVillage.js';
@@ -268,8 +269,10 @@ export class Renderer3D{
       // small static buffers. Frustum culling handles individual block groups.
       if(!this.northDistrict&&Math.abs(px)<34&&pz<2&&pz> -42){
         this.northDistrict=createNorthDistrict();
+        this.storyCloth=createStoryCloth();this.northDistrict.add(this.storyCloth);
         this.scene.add(this.northDistrict);
       }
+      this.storyCloth?.userData.read(game.town?.wallet?.story);
       if(this.northDistrict)this.northDistrict.visible=Math.abs(px)<44&&pz> -48&&pz<18;
       const visible=Math.abs(px)<40&&Math.abs(pz)<38;
       this.farmlandScenery.visible=this.villageTerrain.visible=this.villageGardens.visible=this.villageRocks.visible=this.villageScenery.visible=this.villageFarms.group.visible=this.villagePerimeter.visible=visible;
