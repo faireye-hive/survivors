@@ -52,7 +52,8 @@ function painter(){
       }
     }
   }
-  function compile(parent){
+  function compile(parent,buildings=[]){
+    for(const [model,placement] of buildings)stampSanctuaryBuilding(parts,model,placement);
     for(const [key,[positions,normals,colours]] of Object.entries(parts)){
       if(!positions.length)continue;
       const geometry=new T.BufferGeometry();
@@ -68,7 +69,7 @@ function painter(){
     }
     for(const g of Object.values(source))g.dispose();
   }
-  return {stamp,surface,compile,building:(name,placement)=>stampSanctuaryBuilding(parts,name,placement)};
+  return {stamp,surface,compile};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -342,7 +343,7 @@ function districtFountain(stamp){
 // Layout uses renderer world units: 1 = 50 game units, +Z faces the camera.
 export function createVillageScenery(){
   const village=new T.Group();village.name='Santuário · vila';
-  const {stamp,surface,compile,building}=painter();
+  const {stamp,surface,compile}=painter();
   plaza(surface);
   for(const z of [-.55,1.61]){
     const x=-13.95,front=z<0?-1:1;
@@ -360,10 +361,10 @@ export function createVillageScenery(){
     return (kind,x,y,z,...args)=>stamp(kind,x,y+rise,z,...args);
   };
   villageWorkshop(foundation(-6.30,-5.12),-6.30,-5.12);
-  building('cottage',{x:2.37,z:-5.13,y:villageGardenRise(2.37,-5.13)});
+  const houses=[['cottage',{x:2.37,z:-5.13,y:villageGardenRise(2.37,-5.13)}]];
   for(const h of WEST_HOMES){
     const y=villageElevation(h.x,h.z);
-    building('cottage',{...h,y});
+    houses.push(['cottage',{...h,y}]);
     for(const side of [-1,1]){
       const x=h.x+side*(h.w*.5+.36),z=h.z+(h.turn?-1:1)*h.d*.55;
       flowers(stamp,x,z,Math.round((x+24)*12));
@@ -385,7 +386,7 @@ export function createVillageScenery(){
     if(band===4){x=2.87+t*2.5;z=5.80+rnd(i,6)*1.03;}
     flowers(stamp,x,z,i);
   }
-  compile(village);
+  compile(village,houses);
   return village;
 }
 
@@ -394,7 +395,8 @@ export function createVillageScenery(){
 export function createNorthDistrict(){
   const root=new T.Group();root.name='Santuário · Bairro Norte';
   for(const [min,max] of [[-21.5,-12],[-12,-5.6],[-5.6,11]]){
-    const block=new T.Group(),{stamp,surface,compile,building}=painter();
+    const block=new T.Group(),{stamp,surface,compile}=painter();
+    const buildings=[];
     block.name='Quadra norte';
     for(let z=-29.2;z<=-.9;z+=.59)for(let x=min+.3;x<max;x+=.61){
       const j=Math.round(x*29+z*97);
@@ -408,7 +410,7 @@ export function createNorthDistrict(){
     for(const h of NORTH_HOMES.filter(h=>h.x>=min&&h.x<max)){
       const {x,z,w,d}=h,base=villageElevation(x,z),roofH=.83;
       if(h.id==='escola'){
-        building('academy',{...h,y:base,tiles:['#53697b','#677d88','#4d6578','#748493']});
+        buildings.push(['academy',{...h,y:base,tiles:['#53697b','#677d88','#4d6578','#748493']}]);
         continue;
       }
       const place=(kind,dx,dy,dz,ww,hh,dd,color,rx=0,layer)=>stamp(kind,x+dx,base+dy,z+dz,ww,hh,dd,color,rx,0,0,layer);
@@ -452,7 +454,7 @@ export function createNorthDistrict(){
         stamp('box',xx-.42,alt+.73,zz+.27,.09,1.46,.09,FRAME);
       }
     }
-    compile(block);root.add(block);
+    compile(block,buildings);root.add(block);
   }
   return root;
 }
