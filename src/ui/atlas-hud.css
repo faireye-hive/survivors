@@ -256,3 +256,10 @@
 }
 #hud .quest-action:hover {background:#385441}
 #hud .quest-action:focus-visible {outline:2px solid #f3d99c;outline-offset:2px}
+
+/* A main-story page in the Atlas; side quests remain independent underneath. */
+#app .story-entry{border-inline-start:3px solid #bf9859;padding-inline-start:.78rem}
+#app .story-entry p{line-height:1.5;margin:.3rem 0}
+#app .story-entry details{margin-top:.38rem}
+#app .story-entry summary{cursor:pointer;color:inherit}
+#app .story-entry b{font-size:.9em}

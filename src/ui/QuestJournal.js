@@ -1,3 +1,4 @@
+import {mainStoryJournal} from './MainStoryJournal.js';
 import {ADVENTURE_REWARDS} from '../data/adventureSkills.js';
 import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
 import {saveTownWallet} from '../world/TownLife.js';
@@ -9,6 +10,7 @@ export function renderQuestJournal(game,refresh){
   const wallet=game.town?.wallet;
   const list=node('section','');list.className='quest-journal';list.setAttribute('aria-label','Missões do Vale');
   if(!wallet)return list;
+  list.append(mainStoryJournal(game,refresh));
   list.append(node('p','Aceite uma missão, cumpra os objetivos e volte ao Diário para resgatar as moedas da feira.'));
   for(const q of QUESTS){
     const status=questStatus(wallet,q),state=wallet.quests?.[q.id];

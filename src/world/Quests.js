@@ -1,3 +1,5 @@
+import {cleanStory} from './MainStory.js';
+
 // Progress, payout and wallet balance live in the same local save record.
 export const QUESTS=Object.freeze([
   {id:'fair',title:'Primeiras trocas',source:'Lia · Santuário',coins:8,
@@ -25,6 +27,7 @@ export function normalizeQuestLog(raw){
     if(!s||!Number.isInteger(s.mask)||s.mask<0||s.mask>all(q))continue;
     log[q.id]={mask:s.mask,claimed:s.claimed===true&&s.mask===all(q)};
   }
+  const story=cleanStory(raw?.mainStory);if(story)log.mainStory=story;
   return log;
 }
 export function questStatus(wallet,q){
