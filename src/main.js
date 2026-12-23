@@ -1,4 +1,5 @@
 import {createKitchenPanel} from './ui/KitchenPanel.js';
+import {createFieldKit} from './ui/FieldKit.js';
 import {createTownMarket} from './ui/TownMarket.js';
 import { Game } from './engine/Game.js';
 import { Interface } from './ui/Interface.js';
@@ -48,6 +49,7 @@ document.getElementById('open-safe-zone').addEventListener('click',event=>{
   try{safeZone.open(event.currentTarget);}catch(error){resumeFromSafeZone();throw error;}
 });
 if(ready){
+  ui.disposeFieldKit=createFieldKit(game,document.getElementById('field-kit-button'));
   ui.openTownMarket=createTownMarket(game).open;
   ui.openKitchen=createKitchenPanel(game).open;
   const worldButton=document.getElementById('world-safe-zone');

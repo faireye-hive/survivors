@@ -1,3 +1,4 @@
+import {incomingCreatureDamage} from '../data/adventureSkills.js';
 import {isAdventure} from '../data/territories.js';
 import {populateTerritories,updateTerritoryIntent,moveTerritorialEnemy,isEngaged} from './TerritorialEnemies.js';
 import {onVolcanicTrail,crossesVolcano,keepEnemyOffVolcano} from '../world/Volcano.js';
@@ -165,7 +166,7 @@ export function updateEnemyShots(g,dt){
     if(shot.life<=0||p.inv>0)continue;
     if(distanceSquared(shot,p)>(shot.radius+p.radius*.65)**2)continue;
     shot.life=0;
-    const damage=Math.max(1,shot.damage-p.armor);
+    const damage=incomingCreatureDamage(p,shot.damage);
     p.hp=Math.max(0,p.hp-damage);p.inv=.7;
     g.addText('-'+damage,p.x,p.y-55,'#faa6d5');
     g.audio.play('hit');g.burst(p.x,p.y,'#f2b6dc',7);
@@ -185,7 +186,7 @@ export function updateHazards(g,dt){
     // Collision matches the elliptical warning drawn on the ground.
     const rx=h.radius+p.radius*.35,ry=h.radius*.65+p.radius*.35;
     if(((p.x-h.x)/rx)**2+((p.y-h.y)/ry)**2<1){
-      const damage=Math.max(1,h.damage-p.armor);
+      const damage=incomingCreatureDamage(p,h.damage);
       p.hp=Math.max(0,p.hp-damage);
       p.inv=.78;
       g.addText('-'+damage+' • ESPOROS',p.x,p.y-52,'#d5e995');
@@ -294,7 +295,7 @@ export function updateEnemies(g,dt){
     }
     if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
     if(!e.retired&&engaged&&!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
-      const damage=Math.max(1,e.damage-p.armor);
+      const damage=incomingCreatureDamage(p,e.damage);
       p.hp=Math.max(0,p.hp-damage);p.inv=.7;
       g.addText('-'+damage,p.x,p.y-55,'#ff8a9b');
       g.audio.play('hit');g.burst(p.x,p.y,'#ed9baa',7);

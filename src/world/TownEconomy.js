@@ -1,5 +1,6 @@
 // Presentation-independent Santuário residents. One in-game day is six minutes
 // of active simulation; callers should stop stepping while the game is paused.
+import {availableForSale} from '../data/equipment.js';
 const HOUR=15;
 export const TOWN_DAY_SECONDS=24*HOUR;
 export const TOWN_TICK_SECONDS=HOUR/4;
@@ -90,6 +91,8 @@ export function marketOpen(state){
 export function tradeTownGood(state,player,{side,good,quantity=1}={}){
   if(!marketOpen(state))return {ok:false,reason:'closed'};
   if(side!=='buy'&&side!=='sell')return {ok:false,reason:'invalid'};
+  if(side==='sell'&&player?.stock&&Number.isInteger(quantity)&&quantity>0&&player.equipment&&
+    Object.values(player.equipment).includes(good)&&availableForSale(player,good)<quantity)return {ok:false,reason:'equipped'};
   const result=exchange(state,player,side,good,quantity);
   if(result.ok){state.stats.playerTrades++;log(state,side,'player',good,quantity);}
   return result;

@@ -70,3 +70,12 @@ test('quatro lotes estáticos de malhas, sem recriar geometria quando a mesa evo
   for(let i=0;i<4;i++){s.update(i);assert.equal(meshes.filter(m=>m.visible).length,i+1);assert.deepEqual(meshes.map(m=>m.geometry),geos);}
   assert.ok(geos.reduce((n,g)=>n+g.attributes.position.count/3,0)<4000);s.dispose();
 });
+test('integração com a mochila e RPG: resgatar vale 36 XP uma vez, sem desequipar o arco',async t=>{
+  const {getAdventureStatus}=await import('../src/storage/AdventureRpg.js');
+  const {cook,reload,life,s}=setup();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:s});t.after(()=>delete globalThis.localStorage);
+  life.wallet.stock.bows=1;life.wallet.equipment={weapon:'bows',armor:'travelcoat'};
+  cook('prepare','welcome');cook('serve');reload();
+  assert.equal(life.wallet.equipment.weapon,'bows');assert.equal(getAdventureStatus().totalXp,0);
+  assert.equal(claimQuest(life.wallet,'sopa'),true);saveTownWallet(life.wallet,s);reload();
+  assert.equal(getAdventureStatus().totalXp,36);assert.equal(claimQuest(life.wallet,'sopa'),false);
+});

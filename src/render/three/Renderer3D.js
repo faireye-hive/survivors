@@ -24,6 +24,7 @@ import {createVolcanoScenery} from './VolcanoScenery.js';
 import {villageElevation} from '../../world/VillageElevation.js';
 import {VILLAGE_SITES,VILLAGE_PLOTS,villageFootprint,villageGateX,nearVillageFrontier} from '../../world/Village.js';
 import {insideFortress} from '../../world/FortressBounds.js';
+import {ExpeditionCompass} from './assets/ExpeditionCompass.js';
 import {FIRST,DEFAULT_GAZE,lookDirection} from '../../core/CameraView.js';
 import {CAVE_ID,caveGround} from '../../world/Cave.js';
 import {SEWER_ID} from '../../world/Sewer.js';
@@ -100,6 +101,14 @@ export class Renderer3D{
     const fill=part(hp,'plane',color,[0,0,.005],[.96,.055,1],true);
     for(const layer of [plate,fill]){layer.castShadow=false;layer.receiveShadow=false;}
     hp.userData.fill=fill;root.userData.health=hp;
+  }
+  renderCompass(game,actor,time){
+    const type=game.player.classId;
+    if(this.trailCompass?.type!==type){
+      this.trailCompass?.dispose();this.trailCompass=new ExpeditionCompass(type);
+    }
+    this.trailCompass.render(this.gpu,this.camera.aspect,game.gaze??DEFAULT_GAZE,time,
+      Math.hypot(actor.vx||0,actor.vy||0)>4,Boolean(this.motionPreference?.matches));
   }
   renderInterior(game){
     const {id,actor,time}=game.interior;
@@ -190,6 +199,7 @@ export class Renderer3D{
       c.setTransform(this.dpr,0,0,this.dpr,0,0);c.clearRect(0,0,this.width,this.height);
     }
     this.gpu.render(setting.scene,camera);
+    if(first)this.renderCompass(game,actor,time);
   }
   render(game){
     if(game.interior){this.renderInterior(game);return;}
@@ -378,7 +388,9 @@ export class Renderer3D{
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
     this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
     this.hero.visible=!first;
-    this.gpu.render(this.scene,this.camera);this.renderOverlay(game);
+    this.gpu.render(this.scene,this.camera);
+    if(first)this.renderCompass(game,p,t);
+    this.renderOverlay(game);
   }
   renderOverlay(game){
     const c=this.overlayCtx;if(!c)return;
@@ -426,7 +438,7 @@ export class Renderer3D{
     }
     if(this.northDistrict)this.release(this.northDistrict);
     if(this.orcVillage)this.release(this.orcVillage);
-    this.communityKitchen?.dispose();this.townActors?.dispose();
+    this.communityKitchen?.dispose();this.trailCompass?.dispose();this.townActors?.dispose();
     if(this.villageTerrain)this.release(this.villageTerrain);
     if(this.villageGardens)this.release(this.villageGardens);
     if(this.villageRocks)this.release(this.villageRocks);
