@@ -49,3 +49,13 @@ test('each compiled hero has finite meshes and a bounded render cost', () => {
   }
   assert.equal(silhouetteBounds.size,assets.length);
 });
+
+test('Atlas: acessórios acompanham o rig sem aumentar o custo da versão anterior', () => {
+  for(const type of assets){
+    const hero=buildSurvivorHero(type,helpers);
+    assert.equal(hero.userData.edition,'atlas-expedition');
+    let count=0,triangles=0;
+    hero.traverse(o=>{if(o.isMesh){count++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});
+    assert.ok(count<=19 && triangles<=7400,`${type}: ${count} meshes, ${triangles} triângulos`);
+  }
+});

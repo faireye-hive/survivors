@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {humanoid,animateActor} from './Models.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -29,8 +30,18 @@ const wire=new T.MeshBasicMaterial({color:'#c6ba93',wireframe:true});
 let model=null,triangles=0,request=0,currentView='three',raf=0,mixer=null,clips=[];
 const clock=new T.Clock();
 const originals=new Map();
+const expedition={
+  guardian:['Guerreiro','Casaco de pinho, lenço ferrugem e rosa dos ventos.'],
+  ranger:['Andarilho','Capuz de musgo, couro gasto e duas lâminas leves.'],
+  mage:['Arcanista','Manto de ameixa, cristais e o cajado de viagem.']
+};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');let animationTime=0;
+function isAtlas(){return Boolean(model?.userData.edition);}
+
 function disposeModel(root){
-  if(!root)return;root.removeFromParent();const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
+  if(!root)return;root.removeFromParent();
+  if(root.userData.edition){root.traverse(o=>{if(o.isMesh){if(o.userData.ownGeometry)o.geometry.dispose();originals.delete(o);}});return;}
+  const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   root.traverse(node=>{if(node.isSkinnedMesh)skeletons.add(node.skeleton);if(node.isMesh){geometries.add(node.geometry);const mat=originals.get(node)||node.material;for(const m of Array.isArray(mat)?mat:[mat])materials.add(m);originals.delete(node);}});
   for(const m of materials){for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();}
   for(const skeleton of skeletons)skeleton.dispose();for(const g of geometries)g.dispose();for(const t of textures)t.dispose();
@@ -41,10 +52,11 @@ function setSurface(){
 }
 function view(name){
   currentView=name;controls.autoRotate=false;document.querySelector('#rotate').setAttribute('aria-pressed','false');
-  const narrow=stage.clientWidth<600,dist=narrow?4.8:4.1;
-  controls.target.set(0,['face','profile'].includes(name)?1.59:.94,0);
-  if(name==='face')camera.position.set(.035,1.62,1.2);
-  else if(name==='profile')camera.position.set(1.2,1.62,.02);
+  const narrow=stage.clientWidth<600,dist=(narrow?4.8:4.1)*(isAtlas()?1.15:1);
+  const eyes=isAtlas()?1.91:1.59;
+  controls.target.set(0,['face','profile'].includes(name)?eyes:(isAtlas()?1.12:.94),0);
+  if(name==='face')camera.position.set(.035,eyes+.03,1.2);
+  else if(name==='profile')camera.position.set(1.2,eyes+.03,.02);
   else if(name==='back')camera.position.set(0,1.1,-dist);
   else if(name==='front')camera.position.set(0,1.08,dist);
   else camera.position.set(dist*.36,1.28,dist*.94);
@@ -57,14 +69,21 @@ async function load(){
   const url=new URL(`${sourceRoot}models/warrior/fantasy-warrior${quality==='high'?'-high':quality==='game'?'-game':''}.glb`,document.baseURI).href;
   loading.hidden=false;error.textContent='';
   try{
-    const gltf=await new GLTFLoader().loadAsync(url);
+    const playable=Object.hasOwn(expedition,quality);
+    const gltf=playable?{scene:humanoid(quality),animations:[]}:await new GLTFLoader().loadAsync(url);
     if(id!==request){disposeModel(gltf.scene);return;}
     const next=gltf.scene;let count=0;
     next.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=false;originals.set(node,node.material);count+=(node.geometry.index?.count??node.geometry.attributes.position.count)/3;for(const m of Array.isArray(node.material)?node.material:[node.material])for(const value of Object.values(m))if(value?.isTexture)value.anisotropy=Math.min(8,gpu.capabilities.getMaxAnisotropy());}});
     mixer?.stopAllAction();if(model)mixer?.uncacheRoot(model);disposeModel(model);model=next;clips=gltf.animations;mixer=clips.length?new T.AnimationMixer(model):null;setAnimation();triangles=count;scene.add(model);setSurface();
     const size=new T.Box3().setFromObject(model).getSize(new T.Vector3());
     status.textContent=`${triangles.toLocaleString('pt-BR')} triângulos\n${size.y.toFixed(2).replace('.',',')} m de altura · 1 material\nTexturas incorporadas ao GLB`;
-    document.querySelector('#download').href=url;loading.hidden=true;
+    const description=playable?expedition[quality]:['Guerreiro clássico','Couro, ouro e índigo.'];
+    canvas.setAttribute('aria-label','Modelo 3D · '+description[0]);
+    document.querySelector('h1').textContent=description[0];document.querySelector('.caption p').textContent=description[1];
+    document.querySelector('#model-notes').textContent=playable?'Mesma malha, cores e juntas da partida.':'Estudo GLB anterior. Download com texturas incorporadas.';
+    if(playable)status.textContent=triangles.toLocaleString('pt-BR')+' triângulos · '+size.y.toFixed(2).replace('.',',')+' m com equipamento';
+    const download=document.querySelector('#download');download.hidden=playable;if(!playable)download.href=url;
+    animationTime=0;view(currentView);loading.hidden=true;
   }catch(e){if(id===request){loading.hidden=true;error.textContent=`Não foi possível carregar o modelo: ${e.message}`;}}
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>view(button.dataset.view)));
@@ -72,7 +91,7 @@ document.querySelector('#rotate').addEventListener('click',e=>{controls.autoRota
 document.querySelector('#surface').addEventListener('change',setSurface);
 document.querySelector('#quality').addEventListener('change',load);
 function setAnimation(){
-  const select=document.querySelector('#animation');select.disabled=!mixer;mixer?.stopAllAction();
+  const select=document.querySelector('#animation');select.disabled=!mixer&&!isAtlas();mixer?.stopAllAction();
   const clip=clips.find(c=>c.name===select.value);if(clip)mixer.clipAction(clip).reset().play();
 }
 document.querySelector('#animation').addEventListener('change',setAnimation);
@@ -81,5 +100,12 @@ document.querySelector('#light').addEventListener('change',e=>{
 });
 const resize=new ResizeObserver(()=>{const {width,height}=stage.getBoundingClientRect();gpu.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();});resize.observe(stage);
 view('three');load();
-function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.1);if(document.hidden)return;mixer?.update(dt);controls.update();gpu.render(scene,camera);}animate();
+function animate(){raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.1);if(document.hidden)return;mixer?.update(dt);
+  if(isAtlas()){
+    const action=document.querySelector('#animation').value;animationTime+=dt;
+    const actor={vx:0,vy:action==='Walk'?125:0,facing:Math.PI*.5};
+    if(action==='Attack')actor.attackPose=Math.max(0,.27-animationTime%1.1);
+    animateActor(model,actor,action==='none'?0:animationTime,{reducedMotion:reduced.matches||action==='none'});
+  }
+  controls.update();gpu.render(scene,camera);}animate();
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);resize.disconnect();controls.dispose();mixer?.stopAllAction();if(model)mixer?.uncacheRoot(model);disposeModel(model);clay.dispose();wire.dispose();plinth.geometry.dispose();plinth.material.dispose();ring.geometry.dispose();ring.material.dispose();environment.dispose();gpu.dispose();},{once:true});
