@@ -142,7 +142,7 @@ export class Renderer3D{
       if(setting.scene.fog){setting.scene.fog.near=first?10:35;setting.scene.fog.far=first?38:70;}
       setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),game.valley);
     }
-    if(setting.celestial)setting.room.userData.update?.(time,Boolean(this.motionPreference?.matches),{x,z});
+    if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
     let camera=this.camera;
     if(first){
       const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;

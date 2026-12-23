@@ -33,6 +33,7 @@ import {DOORS,roomSession,nearRoomExit,moveInRoom,moveAtFacades} from '../world/
 import {applyEquipment} from '../data/equipment.js';
 import {roomObstacles} from '../render/three/InteriorScenes.js';
 import {insideFortress} from '../world/FortressBounds.js';
+import {EXPEDITIONS,readExpeditions,saveExpedition,inspectPlanet,planetSiteNear,advanceRift} from '../world/PlanetExpeditions.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,celestialStart,celestialGateNear,nearVolcanoReturn,isPlanet,planetStart,nearPlanetReturn,moveOnPlanet,stepCelestial} from '../world/Celestial.js';
 import {VOLCANO,VOLCANO_UNIT,moveOnVolcano,onVolcanicTrail} from '../world/Volcano.js';
@@ -65,7 +66,7 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
-    this.valley=loadValley();
+    this.valley=loadValley();this.expeditions=readExpeditions();
     this.town=createTownLife();this.orcLife=createOrcLife();
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
@@ -172,6 +173,8 @@ export class Game {
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||room?.id!==CELESTIAL_ID||!isPlanet(id)||
       celestialGateNear(room.actor)!==id)return false;
     this.interior={id,actor:planetStart(),time:0,hintUntil:8,homeGaze:room.outsideGaze};
+    this.interactionMessage=EXPEDITIONS[id].title+' · '+EXPEDITIONS[id].guide;
+    this.interactionMessageTime=12;
     this.gaze={yaw:0,pitch:-.025};
     this.input.reset();this.syncLook();this.audio.play('level');this.updateRoomTarget();this.ui.update(this,true);
     return true;
@@ -263,6 +266,7 @@ export class Game {
     const room=this.interior;
     if(isPlanet(room.id)){
       if(!nearPlanetReturn(room.actor))return false;
+      this.interactionMessageTime=0;
       this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
         outsideGaze:room.homeGaze,jumpQueued:false};
       this.gaze={yaw:0,pitch:-.025};
@@ -373,10 +377,12 @@ export class Game {
         lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null;
     }else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
-      this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · Descer em '+PLANETS[gate].name}:
+      this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · '+PLANETS[gate].name+' · Perigo '+PLANETS[gate].level}:
         nearVolcanoReturn(p)?{kind:'room-exit',label:'E · Voltar ao vulcão'}:null;
     }else if(isPlanet(room.id)){
-      this.nearbyInteraction=nearPlanetReturn(p)?{kind:'room-exit',label:'E · Voltar ao templo'}:null;
+      const site=planetSiteNear(room.id,p.x/50,p.y/50);
+      this.nearbyInteraction=nearPlanetReturn(p)?{kind:'room-exit',label:'E · Voltar ao templo'}:
+        site?{kind:'planet-site',key:site.id,label:'E · '+site.name}:null;
     }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
       this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
@@ -422,7 +428,16 @@ export class Game {
         this.player.hp=0;this.finish(false);return;
       }
     }else if(isPlanet(room.id)){
-      moveOnPlanet(p,dt,v);
+      moveOnPlanet(p,dt,v,room.id);
+      const d=EXPEDITIONS[room.id],s=this.expeditions[room.id];
+      const effect=advanceRift(room.id,s,room,p.x/50,p.y/50,dt);
+      if(effect==='impact'){
+        Object.assign(p,planetStart());const damage=Math.min(d.damage,Math.max(0,this.player.hp-1));
+        this.player.hp-=damage;this.interactionMessage=d.risk+'! Retorno ao portal · −'+damage+' PV. Seus registros estão a salvo.';
+        this.interactionMessageTime=5;
+      }else if(effect==='warning'){
+        this.interactionMessage=d.risk+': saia do círculo marcado!';this.interactionMessageTime=2.6;
+      }
     }else{
       const speed=this.player.speed*.82;
       const dx=v.x*speed*dt,dy=v.y*speed*dt;
@@ -706,6 +721,14 @@ export class Game {
     if(target.kind.startsWith('valley-'))return this.valleyInteraction(target);
     if(target.kind==='room-door')return this.enterRoom(target.key);
     if(target.kind==='planet-gate')return this.enterPlanet(target.key);
+    if(target.kind==='planet-site'){
+      const room=this.interior;
+      if(this.state!=='playing'||!room||!isPlanet(room.id)||planetSiteNear(room.id,room.actor.x/50,room.actor.y/50)?.id!==target.key)return false;
+      const s=this.expeditions[room.id],result=inspectPlanet(room.id,target.key,s);
+      if(!result)return false;
+      if(result.changed){saveExpedition(room.id,s);this.audio.play(target.key==='altar'?'level':'pickup');}
+      this.explorationNotice(result.text,9);return true;
+    }
     if(target.kind==='room-exit')return this.leaveRoom();
     if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
     if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);

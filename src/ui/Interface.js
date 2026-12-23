@@ -6,6 +6,7 @@ import {meteorDistance,METEOR} from '../world/Meteor.js';
 import {explorationExteriorName} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../world/ExplorationRooms.js';
 import {VALLEY_NAMES,isValleyRoom,valleyArea} from '../world/Valley.js';
+import {describeSignal} from '../world/PlanetExpeditions.js';
 import {PLANETS} from '../world/CelestialRoutes.js';
 import {CELESTIAL_ID,CELESTIAL_NAME,isPlanet} from '../world/Celestial.js';
 import {inFarmland} from "../world/Farmland.js";
@@ -464,7 +465,7 @@ export class Interface {
     const p=game.player;
     const surfaceName=inVillage(game,p)?(p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
       game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
-    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?PLANETS[room.id].name:
+    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
       (room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);

@@ -51,6 +51,16 @@ resolvidos pelo painel, sem ondas jogáveis no cenário 3D.
 
 Consulte [Zona Segura: regras e roteiro](docs/SAFE_ZONE.md) para próximos passos.
 
+## Expedições planetárias
+
+No alto do vulcão, atravesse o feixe central até o Templo do Firmamento. As passarelas norte, oeste e leste levam respectivamente a **Selene** (I), **Nimbo** (II) e **Âmbar** (III). Salte pelas pedras no templo; no planeta, explore a pé e use **E** ou o botão de interação diante dos artefatos.
+
+- **Selene:** atravesse as crateras e alinhe os espelhos de um observatório abandonado.
+- **Nimbo:** leia o desenho dos cristais e toque as vozes de um coro, na ordem certa.
+- **Âmbar:** descubra como as três válvulas de uma forja conectam seus condutos e apague-os sem pisar nas exalações.
+
+O mapa mostra a trilha, os marcos, os círculos perigosos e o retorno (ponto verde). Há um vestígio opcional fora da trilha em cada mundo. Os círculos avisam antes de causar dano; um impacto devolve o personagem ao portal com pelo menos 1 PV, sem apagar descobertas. Resolver cada enigma e recolher sua relíquia neutraliza os perigos **daquele planeta**. A saída para o templo funciona mesmo sem completar o enigma. Relíquias, mecanismos e vestígios ficam salvos neste navegador.
+
 ## Criaturas e territórios
 
 - **Neutras:** limos, morcegos e esporões se movem perto de casa. Não perseguem, não causam dano de contato e não são alvos das armas automáticas.

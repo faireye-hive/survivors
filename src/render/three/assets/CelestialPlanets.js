@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {planetHeight} from '../../../world/PlanetExpeditions.js';
+import {addExpeditionArt} from './PlanetExpeditionsArt.js';
 
 const TAU = Math.PI * 2;
 const themes = {
@@ -156,6 +158,7 @@ function addFloor(room, theme, id) {
   const craters = [[-13,-5,6],[12,10,5.4],[9,-15,4.6],[-18,13,4.1],[-8,-19,3.6],[17,-3,3.4]];
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i,planetHeight(id,x,z));
     const swirls = .54 + .19 * Math.sin(.53*x + Math.sin(.33*z)) +
       .14 * Math.sin(.44*z + Math.cos(.26*x+z*.07)) + .13 * Math.cos(x*.94-z*1.59);
     v.copy(mid).lerp(swirls < .56 ? dark : light, Math.abs(swirls - .56) * 1.64);
@@ -180,6 +183,7 @@ function addFloor(room, theme, id) {
     v.lerp(light, aisle * .36);
     color.set([v.r,v.g,v.b], i*3);
   }
+  floor.computeVertexNormals();
   floor.setAttribute('color', new T.BufferAttribute(color,3));
   const material = new T.MeshStandardMaterial({
     color: 0xffffff, vertexColors: true, roughness: id === 'nimbo' ? .61 : .93,
@@ -232,11 +236,16 @@ function sculpture(room, theme, id, random) {
   const add = (shape, style, x,y,z,w,h,d,rx=0,ry=0,rz=0) => {
     const key=shape+':'+style;
     if(!batches.has(key)) batches.set(key,{shape,style,matrices:[]});
+    if(y>=0&&y<.1&&Math.abs(x)<24&&Math.abs(z)<24)y+=planetHeight(id,x,z);
     tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(rx,ry,rz);tmp.updateMatrix();
     batches.get(key).matrices.push(tmp.matrix.clone());
   };
   // Walkable region is exactly square; skirt and ledge indicate where it ends.
-  add('box','rim',0,-.43,0,48,.84,48);
+  // The relief dips below y=0. A solid block would hide the crater floors.
+  for(const side of [-1,1]){
+    add('box','rim',side*23.98,-.43,0,.04,.84,48);
+    add('box','rim',0,-.43,side*23.98,48,.84,.04);
+  }
   add('box','dark',0,-.975,0,47.8,.36,47.8);
   add('box','stone',0,-1.31,0,45.6,.45,45.6);
   for (const side of [-1,1]) {
@@ -371,13 +380,15 @@ export function createPlanetScenery(id) {
   addSky(room,theme,id,random,clock);
   addFloor(room,theme,id);
   sculpture(room,theme,id,random);
+  const updateExpedition=addExpeditionArt(room,id,theme);
   const diffuse=new T.HemisphereLight(theme.light,theme.ground,1.87);
   const primary=new T.DirectionalLight(theme.sun,2.35);
   const bounced=new T.DirectionalLight(theme.bounce,.65);
   primary.position.set(-24,35,-14);
   bounced.position.set(22,8,28);
   scene.add(room,diffuse,primary,bounced);
-  room.userData.update=(seconds,reducedMotion=false)=>{
+  room.userData.update=(seconds,reducedMotion=false,actor={})=>{
+    updateExpedition(seconds,actor.expedition);
     clock.value=reducedMotion||!Number.isFinite(seconds)?0:seconds;
   };
   return {scene,room,cutaway:[],celestial:true};

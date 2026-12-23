@@ -1,5 +1,7 @@
 import {AMBAR_PADS,NIMBO_PADS,PLANET_RETURN,PLANETS} from './CelestialRoutes.js';
 
+import {planetHeight,planetSolid} from './PlanetExpeditions.js';
+
 // Horizontal positions in the simulation use world units; the landing model
 // and the art both use these same metre measurements.
 export const CELESTIAL_ID='celestial';
@@ -31,9 +33,17 @@ export const celestialGateNear=a=>Object.keys(CELESTIAL_GATES).find(id=>near(a,C
 export const nearVolcanoReturn=a=>near(a,VOLCANO_RETURN);
 export const nearPlanetReturn=a=>near(a,PLANET_RETURN);
 export const planetStart=()=>({...celestialStart(),x:PLANET_RETURN.x*50,y:PLANET_RETURN.z*50});
-export function moveOnPlanet(a,dt,v){
+export function moveOnPlanet(a,dt,v,id){
+  if(!Number.isFinite(dt)||dt<=0)return;
   const bound=23.55*50,clamp=q=>Math.min(bound,Math.max(-bound,q));
-  const x=clamp(a.x+v.x*CELESTIAL_SPEED*50*dt),y=clamp(a.y+v.y*CELESTIAL_SPEED*50*dt);
+  let x=a.x,y=a.y;
+  const n=Math.max(1,Math.ceil(dt*CELESTIAL_SPEED/.3)),step=CELESTIAL_SPEED*50*dt/n;
+  for(let i=0;i<n;i++){
+    const nx=clamp(x+v.x*step),ny=clamp(y+v.y*step);
+    if(!planetSolid(id,nx/50,y/50))x=nx;
+    if(!planetSolid(id,x/50,ny/50))y=ny;
+  }
+  a.h=planetHeight(id,x/50,y/50);
   a.vx=(x-a.x)/Math.max(dt,.001);a.vy=(y-a.y)/Math.max(dt,.001);a.x=x;a.y=y;
 }
 const gravity=24,jumpImpulse=9.1;
