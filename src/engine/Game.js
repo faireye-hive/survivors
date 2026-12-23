@@ -1,5 +1,6 @@
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
 import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
+import {flightMemory,roostTarget,eagleAction,tickFlight,flightHint,walkPastRoost} from '../world/SunsetFlight.js';
 import {bondAction,befriendBat,giveBatSpace,stepFamiliar,releaseBond} from '../world/RangerBond.js';
 import {KITCHEN,nearKitchen} from '../world/CommunityKitchen.js';
 import {ADVENTURE_REWARDS,applyAdventureSkills} from '../data/adventureSkills.js';
@@ -68,6 +69,7 @@ export class Game {
     this.reset('guardian');this.render();
   }
   reset(classId){
+    this.eagleFlight=null;this.eagleJournal=flightMemory();
     const hero=CLASSES[classId]||CLASSES.guardian;
     this.lastClass=hero.id;this.world=new World(173);
     this.mode=ADVENTURE;this.defeatedTerritories=new Set();this.territoryRespawns=new Map();
@@ -116,7 +118,7 @@ export class Game {
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
   }
   backToMenu(){
-    cancelAnimationFrame(this.raf);this.raf=0;this.state='menu';this.paused=false;this.interior=null;
+    cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
     this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
@@ -515,6 +517,7 @@ export class Game {
       const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
       this.turnView(dx*440*dt,dy*385*dt);
     }
+    if(this.eagleFlight){tickFlight(this,dt);return;}
     if(this.town)updateTownLife(this.town,dt);
     // Consume even indoors or in safe areas; never queue a key through a doorway.
     const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
@@ -529,7 +532,8 @@ export class Game {
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
     const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
-    p.x=pos.x;p.y=pos.y;
+    const foot=this.villageActive?walkPastRoost(p,pos,p.radius):pos;
+    p.x=foot.x;p.y=foot.y;
     if(this.villageActive){
       if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
@@ -648,8 +652,10 @@ export class Game {
     }
   }
   updateInteractionTarget(){
+    if(this.eagleFlight){this.interactionHint=flightHint(this.eagleFlight);this.nearbyInteraction={kind:"eagle-land",label:this.interactionHint,dist:0};return;}
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    const eagle=roostTarget(this);if(eagle)options.push(eagle);
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
     for(const id of Object.keys(SPECIES)){
       if(!this.renderer?.fieldResidents?.visible(id))continue;
@@ -760,6 +766,11 @@ export class Game {
     if(target.kind==='field-fauna'){
       if(!this.renderer?.fieldResidents?.visible(target.key))return false;
       const note=observeFieldFauna(this,target.key);if(!note)return false;this.explorationNotice(note,11);return true;
+    }
+    if(target.kind==='eagle-roost'||target.kind==='eagle-land'){
+      if(!this.eagleFlight&&this.renderer?.eagleLoadFailed){this.explorationNotice('A ave não carregou. Reabra o jogo para tentar novamente.');return false;}
+      if(!this.eagleFlight&&this.renderer&&!this.renderer.flightRoost){this.explorationNotice('A águia está se aproximando. Tente novamente em instantes.');return false;}
+      return eagleAction(this);
     }
     if(target.kind==='community-kitchen')return this.ui.openKitchen?.()??false;
     if(target.kind==='pottery-water'||target.kind==='pottery-lore'){

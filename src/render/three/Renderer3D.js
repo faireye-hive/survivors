@@ -1,4 +1,5 @@
 import {FieldResidents} from './assets/fauna/FieldResidents.js';
+import {ROOST} from '../../world/SunsetFlight.js';
 import {createStoryCloth} from './assets/StoryCloth.js';
 import {createTownActors} from './TownActors.js';
 import {createOrcVillageScenery} from './OrcVillageScenery.js';
@@ -429,8 +430,14 @@ export class Renderer3D{
     this.combatEffects??=new CombatEffects(this.scene,UNIT);
     this.combatEffects.update(game,this.height,this.dpr,this.hero,ground);
     this.hero.visible=!first;
+    if(!this.eagleRequested&&game.villageActive&&Math.hypot(px-ROOST.x,pz-ROOST.z)<28){
+      this.eagleRequested=true;import('./assets/flight/EagleArt.js').then(({createEagleRoost})=>{
+        if(this.eagleClosed)return;this.flightRoost=createEagleRoost();this.scene.add(this.flightRoost.root);
+      }).catch(()=>{this.eagleLoadFailed=true;});
+    }
+    this.flightRoost?.update(game,this,first);
     this.gpu.render(this.scene,this.camera);
-    if(first)this.renderCompass(game,p,t);
+    if(first&&!game.eagleFlight)this.renderCompass(game,p,t);
     this.renderOverlay(game);
   }
   renderOverlay(game){
@@ -459,6 +466,7 @@ export class Renderer3D{
     }
   }
   destroy(){
+    this.eagleClosed=true;this.flightRoost?.dispose();
     this.canvas.removeEventListener('wheel',this.onWheel);this.overlay.remove();this.banner.remove();
     for(const collection of this.collections.values())for(const root of collection.values())this.release(root);
     for(const fort of this.forts.values())this.release(fort.root);
