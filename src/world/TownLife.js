@@ -1,6 +1,7 @@
 import {normalizeBond} from './RangerBond.js';
 import {cleanKitchen,kitchenDiners} from './CommunityKitchen.js';
 import {cleanEquipment} from '../data/equipment.js';
+import {cleanContracts,clockOrigin} from './TownContracts.js';
 import {normalizeQuestLog} from './Quests.js';
 import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
 
@@ -44,7 +45,7 @@ export function loadTownWallet(storage){
   try{
     const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
     if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
-      return {coins:raw.coins,quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
+      return {coins:raw.coins,...(raw.contracts?{contracts:cleanContracts(raw.contracts)}:{}),quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
         [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0])),
         ...(raw.rangerBond?.version>1?{rangerBond:raw.rangerBond}:normalizeBond(raw.rangerBond)?{rangerBond:normalizeBond(raw.rangerBond)}:{}),
         ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{})};
@@ -57,7 +58,8 @@ export function saveTownWallet(wallet,storage){
 }
 export function createTownLife(){
   const economy=createTownEconomy();stepTownEconomy(economy,3.75);
-  return {economy,wallet:loadTownWallet(),people:TOWN_RESIDENTS.map((r,i)=>{
+  const wallet=loadTownWallet();
+  return {economy,wallet,contractOrigin:clockOrigin(wallet.contracts,economy),people:TOWN_RESIDENTS.map((r,i)=>{
     const [x,z]=TOWN_ANCHORS[r.home];
     return {id:r.id,name:r.name,role:r.role,title:r.title,x:x+((i%5)-2)*.17,z:z+.1+.12*(i%3),yaw:0,moving:false,visible:true,
       index:i,node:r.home,target:null,route:[],label:'Em casa'};

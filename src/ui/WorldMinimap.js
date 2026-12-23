@@ -1,3 +1,4 @@
+import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
 import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../world/MarketSquare.js';
 import {ORC_VILLAGE,ORC_FARM,ORC_TRAILS,ORC_PALISADE,ORC_STRUCTURES} from '../world/OrcVillage.js';
@@ -150,6 +151,13 @@ function surface(ctx,map,game,view){
     m.path(Array.from({length:55},(_,i)=>{const p=volcanoTrail(i/54);return [p.x*U,p.z*U];}),'#92613d',1.6);
     m.dot(VOLCANO_ENTRANCE.x*U,VOLCANO_ENTRANCE.z*U,'#974b25',2.3);
     if(view.mode==='valley')m.dot(VOLCANO.x*U,VOLCANO.z*U,'#974b25',3,map.scale>.024?'Vulcão':null);
+  }
+  // A wax seal locates the next primary job without revealing moving animals.
+  const a=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(a?.id)?.steps[a?.step]?.event;
+  if(event){
+    const [kind,key]=event.split(':'),stop=kind==='stop'&&STOPS[key],site=kind==='site'&&EXPLORATION_SITES.find(s=>s.id===key);
+    const x=stop?stop.x*U:site?.x,y=stop?stop.z*U:site?.y;
+    if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){m.dot(x,y,'#f0d298',4);m.dot(x,y,'#923d29',2.6,view.mode==='local'?null:'Correio');}
   }
   for(const e of game.enemies)if(e.hp>0&&e.x>=b.left&&e.x<=b.right&&e.y>=b.top&&e.y<=b.bottom)
     m.dot(e.x,e.y,e.boss?'#8f581b':e.miniBoss?'#28636b':e.territory&&!e.territory.aggressive?'#2b5c32':'#9d3735',e.boss?4:2);

@@ -235,3 +235,7 @@ Os recursos coletáveis de pedra usam um afloramento procedural com fraturas, es
 Use `npm run model:export` para gerar o [GLB](public/models/aether-ore.glb) e o manifesto. Durante o desenvolvimento, abra `/tests/fixtures/aether-ore.html` para ajustar e inspecionar o modelo. Veja [API, parâmetros, preview e validação](docs/AETHER_ORE.md).
 
 O jogo e a prévia das classes usam os modelos articulados leves. O estúdio em `/character.html` preserva o guerreiro detalhado e seus três clipes, sem carregar o GLB pesado na partida. Processo reutilizável: [Character 3D Studio](.agents/skills/character-3d-studio/SKILL.md).
+
+## Correio do Vale
+
+No Santuário, abra o Diário para ler cartas de moradores: leve encomendas pela cidade, investigue pistas em ruínas ou observe animais no ambiente. [Como jogar e escrever novas cartas](docs/CORREIO_DO_VALE.md).
