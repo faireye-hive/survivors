@@ -15,6 +15,7 @@ export function getProfile(){
   catch{}
   return {
     bestTime:safeInt(v.bestTime,86400),bestKills:safeInt(v.bestKills),
+    lifetimeDefeats:Math.max(safeInt(v.lifetimeDefeats),safeInt(v.bestKills)),
     bestLevel:safeInt(v.bestLevel,10000),runs:safeInt(v.runs),
     gold:safeInt(v.gold),lifetimeGold:safeInt(v.lifetimeGold),
     lastGold:safeInt(v.lastGold),upgrades:levels(v.upgrades)
@@ -28,8 +29,9 @@ function persist(profile){
   }catch{return false;}
 }
 /** Persist combat rewards immediately so a defeat never deletes farmed gold. */
-export function creditGold(amount){
+export function creditGold(amount,{enemyDefeated=false}={}){
   const p=getProfile(),value=safeInt(amount,1000000);
+  if(enemyDefeated)p.lifetimeDefeats=Math.min(GOLD_CAP,p.lifetimeDefeats+1);
   p.gold=Math.min(GOLD_CAP,p.gold+value);
   p.lifetimeGold=Math.min(GOLD_CAP,p.lifetimeGold+value);
   persist(p);return p;
@@ -59,6 +61,7 @@ export function recordRun(time,kills,options={}){
   });
   p.bestTime=Math.max(p.bestTime,safeInt(time,86400));
   p.bestKills=Math.max(p.bestKills,safeInt(kills));
+  p.lifetimeDefeats=Math.max(p.lifetimeDefeats,p.bestKills);
   p.bestLevel=Math.max(p.bestLevel,safeInt(options.level??1,10000));
   p.runs=Math.min(GOLD_CAP,p.runs+1);
   p.gold=Math.min(GOLD_CAP,p.gold+earned);

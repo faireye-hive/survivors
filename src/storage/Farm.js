@@ -1,3 +1,5 @@
+import {getAdventureStatus} from './AdventureRpg.js';
+import {ADVENTURE_REWARDS,skillRank} from '../data/adventureSkills.js';
 import { FARM_FIELDS, FIELD_OBSTACLES } from '../world/Farmland.js';
 import { readFarmState, writeFarmState } from './Campaign.js';
 
@@ -30,7 +32,7 @@ function normalize(raw){
   // A crop already in an old save keeps its timer and opens its relocated field.
   const cleared=FARM_FIELDS.filter(p=>p.obstacle&&(includes(raw?.cleared,p.id)
     ||(find(CROPS,raw?.planted?.[p.id]?.cropId)&&timestamp(raw.planted[p.id].readyAt)))).map(p=>p.id);
-  return {version:1,coins:integer(raw?.coins),unlocked,cleared,
+  return {version:1,coins:integer(raw?.coins),manualHarvests:integer(raw?.manualHarvests),unlocked,cleared,
     inventory:Object.fromEntries(CROPS.map(({id})=>[id,integer(raw?.inventory?.[id])])),
     upgrades:UPGRADES.filter(u=>includes(raw?.upgrades,u.id)).map(u=>u.id),
     planted:Object.fromEntries(PLOTS.flatMap(p=>{
@@ -44,10 +46,10 @@ function addCoins(s,n){
   if(s.coins+n>MAX)return false;
   s.coins+=n;return true;
 }
-function harvest(s,plot,now){
+function harvest(s,plot,now,bonus=0){
   const row=s.planted[plot.id],crop=row&&find(CROPS,row.cropId);
   if(!crop||row.readyAt>now)return false;
-  const yieldCount=crop.yield+(plot.yieldBonus||0);
+  const yieldCount=crop.yield+(plot.yieldBonus||0)+bonus;
   if(s.inventory[crop.id]+yieldCount>MAX)return false;
   s.inventory[crop.id]+=yieldCount;delete s.planted[plot.id];return true;
 }
@@ -103,8 +105,9 @@ export function farmAction(action,id,now=Date.now()){
     }
     case 'harvest': {
       const plot=find(PLOTS,id);
-      if(!plot||!harvest(s,plot,at))return reject('Nada pronto para colher ou celeiro cheio.');
-      message='Colheita guardada no celeiro.';break;
+      if(!plot||!harvest(s,plot,at,skillRank(getAdventureStatus(),'harvest')))return reject('Nada pronto para colher ou celeiro cheio.');
+      s.manualHarvests=Math.min(MAX,s.manualHarvests+1);
+      message=`Colheita guardada no celeiro. +${ADVENTURE_REWARDS.harvest} XP de aventura.`;break;
     }
     case 'sell': {
       const crop=find(CROPS,id);

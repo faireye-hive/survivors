@@ -1,3 +1,4 @@
+import {ADVENTURE_REWARDS} from '../data/adventureSkills.js';
 import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
 import {saveTownWallet} from '../world/TownLife.js';
 
@@ -14,7 +15,7 @@ export function renderQuestJournal(game,refresh){
     const card=node('article','');card.className='popover-entry quest-entry';
     const title=node('strong',q.title);
     title.dataset.questFocus=q.id;title.tabIndex=-1;
-    const meta=node('small',q.source+' · '+labels[status]+' · '+q.coins+' moedas');
+    const meta=node('small',q.source+' · '+labels[status]+' · '+q.coins+' moedas · '+ADVENTURE_REWARDS.quest+' XP de aventura');
     const objectives=node('ul','');
     q.goals.forEach(([,description],i)=>{
       const done=Boolean(state?.mask&(1<<i));
