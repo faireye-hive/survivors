@@ -26,3 +26,5 @@ blender --background --python-exit-code 1 --python art/forest/grow.py -- \
 | Bétula | 868 | 66 |
 
 O jogo expande a geometria uma vez por espécie e nível de detalhe ao criar o bosque; as árvores compartilham um único material opaco, sem textura, e 8 lotes instanciados. A malha detalhada aparece até 20 m do centro de atualização do terreno; depois entra a silhueta simplificada, sem sombra projetada. Não há download de Blender, imagens ou um modelo separado para cada exemplar.
+
+As copas do carvalho e da bétula preservam o sombreado suave do Blender, enquanto galhos, troncos e folhas dobradas conservam as quinas. O módulo exportado ocupa cerca de 69 KiB (45 KiB gzip) para as oito malhas juntas.

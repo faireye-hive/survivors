@@ -29,11 +29,14 @@ def export(path):
             mesh.calc_loop_triangles();raw=bytearray()
             for vertex in mesh.vertices:
                 x,y,z=vertex.co
-                raw+=struct.pack('<hhh',round(x*1000),round(z*1000),round(-y*1000))
+                nx,ny,nz=vertex.normal
+                raw+=struct.pack('<hhhbbb',round(x*1000),round(z*1000),round(-y*1000),round(nx*127),round(nz*127),round(-ny*127))
             for tri in mesh.loop_triangles:
                 rgb=hex_color(mesh.materials[tri.material_index])
                 if rgb not in palette:palette.append(rgb)
-                raw+=struct.pack('<HHHB',*tri.vertices,palette.index(rgb))
+                if len(palette)>128:raise ValueError('Use no more than 128 swatches')
+                shade=128 if mesh.polygons[tri.polygon_index].use_smooth else 0
+                raw+=struct.pack('<HHHB',*tri.vertices,palette.index(rgb)|shade)
             levels.append([len(mesh.vertices),base64.b64encode(raw).decode('ascii')])
         rows.append([key,*levels])
     compact=lambda v:json.dumps(v,separators=(',',':'))

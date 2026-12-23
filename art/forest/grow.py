@@ -45,7 +45,7 @@ class Sculpture:
     def __init__(self,name,far):
         self.name=name
         self.far=far
-        self.v=[]; self.faces=[]; self.c=[]
+        self.v=[]; self.faces=[]; self.c=[]; self.soft=set()
     def vert(self,p):
         self.v.append(V(p))
         return len(self.v)-1
@@ -100,32 +100,45 @@ class Sculpture:
             ring=[]
             for i in range(n):
                 ang=TAU*i/n+phase*.71+shift
-                u=w*(1+.12*math.sin(i*2.5+phase*1.3))
-                ring.append(self.vert(c+V((sx*math.cos(ang)*u,sy*math.sin(ang)*u,sz*(h+.11*math.sin(ang*3+phase))))))
+                u=w*(1+.16*math.sin(i*2.5+phase*1.3))
+                ring.append(self.vert(c+V((sx*math.cos(ang)*u,sy*math.sin(ang)*u,sz*(h+.19*math.sin(ang*3+phase))))))
             rings.append(ring)
         b=self.vert(c+V((-.13*sx,-.12*sy,-.85*sz)))
         a=self.vert(c+V((.20*sx,.22*sy,.78*sz)))
         lo,hi=rings
         for i in range(n):
             j=(i+1)%n
-            p=ink+1+int((i+phase)%4>=2)
-            self.tri(b,lo[j],lo[i],ink+int((i+phase)%4==0),c)
+            p=ink+2+int((i+phase)%6==2)
+            first=len(self.faces)
+            self.tri(b,lo[j],lo[i],ink+1+int((i+phase)%4==0),c)
             self.tri(lo[i],lo[j],hi[j],p,c)
             self.tri(lo[i],hi[j],hi[i],p+int((i+phase)%5==2),c)
             self.tri(hi[i],hi[j],a,ink+3+int((i+phase)%4==1),c)
+            self.soft.update(range(first,len(self.faces)))
             if (i+phase)%3!=0:
                 # Two/three overlapping leaf-shaped brushstrokes on the crown,
                 # laid into the facet itself, not freestanding camera-facing cards.
                 a0,a1,ap=(self.v[vv] for vv in (hi[i],hi[j],a))
                 normal=(a1-a0).cross(ap-a0).normalized()
                 if normal.dot((a1+a0+ap)/3-c)<0:normal=-normal
+                # Folded sprays interrupt the outline at the lower edge.
+                # All quads face outwards: no two-sided transparency/overdraw.
                 for k in range(1 if ink==23 else 2):
-                    def dot_on(u,v):
-                        return a0*(1-u-v)+a1*u+ap*v+normal*.0025
-                    u=.12+k*.33; v=.16+.10*((i+phase)%3)
-                    A,B,C,D=[self.vert(dot_on(x,y)) for x,y in [(u,v),(u+.18,v+.03),(u+.12,v+.26),(u+.06,v+.15)]]
-                    self.tri(A,B,C,ink+min(4,2+k+(i+phase)%2),c)
-                    self.tri(A,C,D,ink+min(4,2+k+(i+phase)%2),c)
+                    l0,l1,h0=self.v[lo[i]],self.v[lo[j]],self.v[hi[i]]
+                    t=.18+k*.43
+                    attach=l0.lerp(l1,t)*.80+h0*.20
+                    side=(l1-l0).normalized()
+                    outward=V((attach.x-c.x,attach.y-c.y,0)).normalized()
+                    length=(.16 if ink==23 else .13)*(1+.29*math.sin(i+phase))
+                    back=attach-outward*(length*.14)+up*(length*.14)
+                    # Leaf tips in bunches: staggered ochre/green flakes that
+                    # are still readable against sky without a texture.
+                    tip=attach+outward*(length*.87)-up*(length*.94)+side*(length*.34)
+                    l=attach-side*(length*.40)+outward*(length*.39)-up*(length*.26)
+                    r=attach+side*(length*.45)+outward*(length*.49)-up*(length*.32)
+                    A,B,C,D=[self.vert(pt) for pt in [back,l,tip,r]]
+                    self.tri(A,B,C,ink+2+(i+phase+k)%2,c)
+                    self.tri(A,C,D,ink+3+(i+phase)%2,c)
     def leaf(self,c,a,r,ink):
         # Opaque folded leaf: eight triangles enclose the silhouette both sides.
         d=radial(a); s=radial(a+TAU/4); c=V(c)
@@ -135,7 +148,8 @@ class Sculpture:
         mesh.from_pydata(self.v,[],self.faces)
         mesh.update()
         for m in materials:mesh.materials.append(m)
-        for f,c in zip(mesh.polygons,self.c):f.material_index=c
+        for f,c in zip(mesh.polygons,self.c):
+            f.material_index=c;f.use_smooth=f.index in self.soft
         obj=bpy.data.objects.new(self.name,mesh); coll.objects.link(obj)
         obj.location.x=offset
         obj['survivors_species']=species;obj['survivors_lod']='far' if self.far else 'near'

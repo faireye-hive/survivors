@@ -61,3 +61,22 @@ test('forest choices are deterministic and keep village doors and paths free of 
   assert.ok(new Set(one.filter(Boolean).map(p=>p.angle)).size>4);
   terrain.destroy();
 });
+
+test('painted crowns keep Blender smooth normals while trunks and firs retain hard facets',()=>{
+  const world=new Terrain(new Scene());
+  try{
+    const smoothCount=geometry=>{
+      const n=geometry.getAttribute('normal');let smooth=0;
+      const a=new Vector3(),b=new Vector3();
+      for(let i=0;i<n.count;i+=3){
+        a.fromBufferAttribute(n,i);b.fromBufferAttribute(n,i+1);
+        assert.ok(a.lengthSq()>.90&&b.lengthSq()>.90,'no invalid baked normal');
+        if(a.distanceToSquared(b)>.005)smooth++;
+      }
+      return smooth;
+    };
+    assert.equal(smoothCount(world.forest.detailed[0].geometry),0);
+    assert.equal(smoothCount(world.forest.detailed[1].geometry),0);
+    for(const {geometry} of world.forest.detailed.slice(2))assert.ok(smoothCount(geometry)>100);
+  }finally{world.destroy();}
+});
