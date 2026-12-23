@@ -5,6 +5,7 @@ import {villageLayout,VILLAGE_BASE,NORTH_GATE,moveAtVillageWall,inVillage} from 
 import {insideFortress} from '../src/world/FortressBounds.js';
 import {moveAtFacades} from '../src/world/Interiors.js';
 import {createNorthDistrict,villagePathCoverage} from '../src/render/three/VillageScenery.js';
+import {gatewalkDecorationTriangles} from '../src/render/three/assets/alameda/GatewalkArt.js';
 import {VALLEY_PATHS} from '../src/render/three/ValleyPaths.js';
 
 const game=unlocked=>({villageActive:true,campaign:{fortresses:[{}],farm:{unlocked}}});
@@ -36,13 +37,16 @@ test('casas e poço norte têm colisão, ruas abertas e setores renderizáveis s
   }
   assert.ok(villagePathCoverage(-10,-22)>.9&&villagePathCoverage(-10.4,-7)>.9);
   assert.ok(moveAtFacades({x:NORTH_WELL.x*50,y:-690},{x:NORTH_WELL.x*50,y:NORTH_WELL.z*50},16).y>NORTH_WELL.z*50);
-  const root=createNorthDistrict();let count=0,triangles=0;
+  const root=createNorthDistrict();let count=0,triangles=0,paving=0;
   assert.equal(root.children.length,3);
   root.traverse(m=>{if(!m.isMesh)return;count++;
     assert.ok(m.geometry.boundingBox);
     assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
-    triangles+=m.geometry.attributes.position.count/3;
+    const faces=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;triangles+=faces;
+    if(m.name.startsWith('Alameda do Portão'))paving=faces;
     m.geometry.dispose();m.material.dispose();
   });
-  assert.ok(count<=9&&triangles<9500,[count,triangles]);
+  assert.ok(paving>0 && paving<=680);
+  assert.ok(count-1<=9 && triangles-paving-gatewalkDecorationTriangles()<9500,'orçamento do cenário anterior');
+  assert.ok(count<=10 && triangles<=12500,[count,triangles]);
 });

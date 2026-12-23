@@ -1,3 +1,5 @@
+import {gatewalkDistance} from '../../world/Gatewalk.js';
+import {createGatewalkSurface,addGatewalkDetails} from './assets/alameda/GatewalkArt.js';
 import {MARKET_STALLS,SQUARE_WELL} from '../../world/MarketSquare.js';
 import {NORTH_HOMES,NORTH_STREETS,NORTH_SQUARE,NORTH_WELL} from '../../world/NorthDistrict.js';
 import {stampSanctuaryBuilding} from './assets/SanctuaryBuildings.js';
@@ -72,7 +74,7 @@ function painter(){
     for(const g of Object.values(source))g.dispose();
   }
   stamp.marketProp=(model,x,z)=>appendMarketProp(parts.structure,model,x,0,z);
-  return {stamp,surface,compile};
+  return {stamp,surface,compile,parts};
 }
 function beam(stamp,a,b,size,color,depth=size){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -247,6 +249,7 @@ function measurePaving(x,z,urbanOnly=false,includeNorth=true){
     (Math.hypot((x-westSquare.x)/westSquare.rx,(z-westSquare.z)/westSquare.rz)-1)*westSquare.rz);
   if(includeNorth&&z< -11&&z> -21&&x> -15&&x< -4)
     d=Math.min(d,(Math.hypot((x-NORTH_SQUARE.x)/NORTH_SQUARE.rx,(z-NORTH_SQUARE.z)/NORTH_SQUARE.rz)-1)*NORTH_SQUARE.rz);
+  if(includeNorth)d=Math.min(d,gatewalkDistance(x,z));
   let outer=false;
   for(const {width,points,outer:routeOuter,north} of VILLAGE_STREET_PATHS)for(let i=1;i<points.length;i++){
     if(north&&(!includeNorth||x< -19||x>10||z>2||z< -31))continue;
@@ -276,6 +279,7 @@ function plaza(surface){
   for(let row=0;row<44;row++)for(let col=-30;col<73;col++){
     const i=col>=-20?row*79+col:-5000+row*10+col,x=-8.6+(col+row%2*.5)*stride+(rnd(i,1)-.5)*.105;
     const z=-10.12+row*stride+(rnd(i,2)-.5)*.085;
+    if(gatewalkDistance(x,z)<.20)continue;
     const [d,outer]=paving(x,z,false);
     if(d>.31||d>-.06&&rnd(i,9)<(d>.10?.65:.23))continue;
     const gravel=d>.09||outer&&rnd(i,8)<.64;
@@ -370,14 +374,14 @@ export function createVillageScenery(){
 export function createNorthDistrict(){
   const root=new T.Group();root.name='Santuário · Bairro Norte';
   for(const [min,max] of [[-21.5,-12],[-12,-5.6],[-5.6,11]]){
-    const block=new T.Group(),{stamp,surface,compile}=painter();
+    const block=new T.Group(),{stamp,surface,compile,parts}=painter();
     const buildings=[];
     block.name='Quadra norte';
     for(let z=-29.2;z<=-.9;z+=.59)for(let x=min+.3;x<max;x+=.61){
       const j=Math.round(x*29+z*97);
       const px=x+(rnd(j,9)-.5)*.14,pz=z+(rnd(j,13)-.5)*.14;
       if(pz> -8&&(Math.abs(px+10.35)>.84||pz> -1.7))continue;
-      if(villagePathCoverage(px,pz)<.51)continue;
+      if(gatewalkDistance(px,pz)<.23||villagePathCoverage(px,pz)<.51)continue;
       const w=.20+.10*rnd(j,4),d=.20+.07*rnd(j,19);
       surface(px,pz,[[-w,-d*.54],[-w*.68,-d],[w*.73,-d],[w,d*.61],[w*.37,d],[-w*.85,d*.81]],
         pick(COBBLES,j,7),.028,.014);
@@ -430,6 +434,7 @@ export function createNorthDistrict(){
         stamp('box',xx-.42,alt+.73,zz+.27,.09,1.46,.09,FRAME);
       }
     }
+    if(min===-12){addGatewalkDetails(parts);block.add(createGatewalkSurface());}
     compile(block,buildings);root.add(block);
   }
   return root;

@@ -1,3 +1,4 @@
+import {GATEWALK_OBSTACLES,NORTH_GALLERY} from './Gatewalk.js';
 // Coordinates in metres; streets, meshes, façades and minimap share this plan.
 const freeze=xs=>Object.freeze(xs.map(Object.freeze));
 export const NORTH_HOMES=freeze([
@@ -9,7 +10,7 @@ export const NORTH_HOMES=freeze([
   {id:'cozinha',x:-2.85,z:-11.7,w:3.25,d:2.43,h:2.2,roof:'#925c4a',wall:'#c3a67d'},
   {id:'carpintaria',x:2.65,z:-13.9,w:3.9,d:2.64,h:2.4,roof:'#53664e',wall:'#b2a17a'}
 ]);
-export const NORTH_SQUARE=Object.freeze({x:-9.8,z:-15.65,rx:3.55,rz:2.72});
+export const NORTH_SQUARE=Object.freeze({x:-9.8,z:-15.65,rx:5.0,rz:3.36});
 export const NORTH_WELL=Object.freeze({x:-7.55,z:-15.35,r:.65});
 export const NORTH_STREETS=freeze([
   {width:1.08,points:[[-10.26,.27],[-10.28,-5],[-10.65,-9.5],[-10.5,-14],[-10,-17.5],[-10,-29]]},
@@ -22,7 +23,8 @@ export const NORTH_STREETS=freeze([
 const rect=(x,z,w,d)=>Object.freeze({left:(x-w/2)*50,right:(x+w/2)*50,top:(z-d/2)*50,bottom:(z+d/2)*50});
 export const NORTH_FACADES=Object.freeze(NORTH_HOMES.map(({x,z,w,d})=>rect(x,z,w+.19,d+.21)));
 export const NORTH_WELL_BOUNDS=rect(NORTH_WELL.x,NORTH_WELL.z,1.03,1.03);
-const blocks=[...NORTH_FACADES,NORTH_WELL_BOUNDS];
+const blocks=[...NORTH_FACADES,NORTH_WELL_BOUNDS,...GATEWALK_OBSTACLES,
+  rect(NORTH_GALLERY.x,NORTH_GALLERY.z,NORTH_GALLERY.width,NORTH_GALLERY.depth)];
 export function northReserved(x,z,pad=0){
   if(z> -8+pad||z< -24-pad||x< -21-pad||x>11+pad)return false;
   return blocks.some(r=>
