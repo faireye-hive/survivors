@@ -107,10 +107,11 @@ def makewell():
     roofleaf(x1,x1+width-.007,y1,y2,2.04-abs(y1)*.61+.018*(2-row),2.04-abs(y2)*.61+.018*(2-row),rnd.choice(['ardosia','lousa','azul','ardosia','esmaecido']))
  bar('Cumeeira',(-.986,0,2.07),(.986,0,2.07),.06,'bronze',sides=6)
  for x in [-.91,.91]:lathe('Pináculo',(x,0,2.08),[(.062,0),(.037,.06),(.045,.083),(.008,.164)],'bronze',6)
+AWNING_LIFT=.55 # metres; raise the canvas and hanging items, never the counter
 def canopy(x,y,freq):
  # ridge at the back, concave cloth and scallops at the viewer's edge
  t=(y+.65)/1.22
- return 1.65+.23*t+.08*sin(t*pi)-.047*cos(x*pi/1.78)+.015*sin(x*freq)
+ return AWNING_LIFT+1.65+.23*t+.08*sin(t*pi)-.047*cos(x*pi/1.78)+.015*sin(x*freq)
 def veg(x,y,z,kind,index):
  if kind=='cenoura':
   col=['ouro','vermelha','cenoura'][index%3]
@@ -164,7 +165,7 @@ def makebooth(herbs=False):
   polyfront('Bainha recortada',[(a,h0),(a,low+.041),(a+.043,low+.007),((a+b)/2,low-.007),(b-.043,low+.007),(b,low+.041),(b,h1)],-.645,.016,ka)
   if i%2==0:polyfront('Ponto bordado',[(a+.079,low+.061),(a+.1,low+.036),(a+.121,low+.061),(a+.10,low+.086)],-.666,.005,'osso' if not herbs else 'creme')
  for side in [-1,1]:
-  x=.8*side;bar('Nó do toldo',(x,-.64,canopy(x,-.65,8)-.09),(side*.763,-.475,1.44),.008,'corda',sides=5)
+  x=.8*side;bar('Nó do toldo',(x,-.64,canopy(x,-.65,8)-.09),(side*.763,-.475,1.44+AWNING_LIFT),.008,'corda',sides=5)
  # centre hanging guild sigil: not literal lettering, also legible at a distance
  polyfront('Estandarte', [(-.15,.67),(-.15,.40),(0,.315),(.15,.40),(.15,.67)],-.432,.02,dark)
  if herbs:
@@ -176,8 +177,8 @@ def makebooth(herbs=False):
    lathe('Vaso', (x,y,.842),[(.056,0),(.083,.102),(.086,.119)],'argila',7)
    bunch(x,y,.952,i)
   for x in [-.57,.56]:
-   bar('Fio do ramo',(x,.29,1.778),(x,.29,1.52),.008,'corda',sides=5)
-   for j in range(5):leaf('Ramo seco',(x,.29,1.53),(x+.072*cos(j*1.24),.29+.04*sin(j*1.25),1.35+.02*(j%2)),.022,'juta' if j%2 else 'salvia')
+   bar('Fio do ramo',(x,.29,1.778+AWNING_LIFT),(x,.29,1.52+AWNING_LIFT),.008,'corda',sides=5)
+   for j in range(5):leaf('Ramo seco',(x,.29,1.53+AWNING_LIFT),(x+.072*cos(j*1.24),.29+.04*sin(j*1.25),AWNING_LIFT+1.35+.02*(j%2)),.022,'juta' if j%2 else 'salvia')
  else:
   for i in [-1,0,1]:
    x=i*.525

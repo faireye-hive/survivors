@@ -10,7 +10,15 @@ test('the three Blender props are distinct, bounded, and share the scenery draw 
   assert.equal(p.length,n.length);assert.equal(c.length,p.length);assert.equal(p.length%9,0);
   assert.ok(p.every(Number.isFinite)&&c.every(v=>v>=0&&v<=1));
   const heights=p.filter((_,i)=>i%3===1), x=p.filter((_,i)=>i%3===0);
-  assert.ok(Math.min(...heights)>=-.005&&Math.max(...heights)>1.72&&Math.max(...heights)<2.4);
+  assert.ok(Math.min(...heights)>=-.005);
+  const top=Math.max(...heights);
+  if(name==='Poco')assert.ok(top>2.22&&top<2.26);
+  else{
+    assert.ok(top>2.38&&top<2.51);
+    // Front hem, not the peak: its lowest scallop must clear a standing shopper.
+    const hem=[];for(let i=0;i<p.length;i+=3)if(p[i+2]>.63&&Math.abs(p[i])<.70)hem.push(p[i+1]);
+    assert.ok(hem.length&&Math.min(...hem)>1.99&&Math.min(...hem)<2.10);
+  }
   assert.ok(Math.max(...x)<1.06&&Math.min(...x)>-1.06);
   for(let i=0;i<n.length;i+=3)assert.ok(Math.abs(Math.hypot(n[i],n[i+1],n[i+2])-1)<1e-5);
   samples.push(p.length/9);

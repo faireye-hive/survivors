@@ -12,7 +12,8 @@ import {createOrchardScenery} from './OrchardScenery.js';
 import {createFarmlandScenery} from './FarmlandScenery.js';
 import {inFarmland} from '../../world/Farmland.js';
 import * as T from 'three';
-import {humanoid,creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
+import {worldHero,eyeHeight} from './assets/HumanScale.js';
+import {creature,animateActor,part,group,geometry,material,compileModel,disposeModelResources} from './Models.js';
 import {Terrain,UNIT,createFortress,createVillagePerimeter,createGate,disposeEnvironment} from './Environment.js';
 import {REGIONS,SITE_POSITIONS} from '../../storage/Campaign.js';
 import {threatAt} from '../../data/difficulty.js';
@@ -150,7 +151,7 @@ export class Renderer3D{
     if(first){
       const drop=setting.cinder&&!reduced?cinderFallHeight(game.interior.fall):0;
       const look=game.gaze??DEFAULT_GAZE;
-      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+1.87+drop;
+      const dir=lookDirection(drop?{...look,pitch:look.pitch-drop*.012}:look),eye=ground+eyeHeight(game.player.classId)+drop;
       this.camera.position.set(x,eye,z);
       this.camera.lookAt(x+dir.x,eye+dir.y,z+dir.z);
     }else{
@@ -187,7 +188,7 @@ export class Renderer3D{
       }
       if(!this.roomHero||this.roomHeroForm!==game.player.classId){
         if(this.roomHero){this.roomHero.removeFromParent();this.release(this.roomHero);}
-        this.roomHero=humanoid(game.player.classId);
+        this.roomHero=worldHero(game.player.classId);
         this.roomHeroForm=game.player.classId;
       }
       if(this.roomHero.parent!==setting.scene)setting.scene.add(this.roomHero);
@@ -231,7 +232,7 @@ export class Renderer3D{
     this.scene.fog.far=(first?52:65)+(first?81:75)*vista;
     if(first){
       const d=lookDirection(game.gaze??DEFAULT_GAZE);
-      const eye=py+1.87; // hero models are ~2.2 m tall including headgear
+      const eye=py+eyeHeight(p.classId);
       this.camera.position.set(px,eye,pz);
       this.camera.lookAt(px+d.x,eye+d.y,pz+d.z);
     }else{
@@ -289,7 +290,7 @@ export class Renderer3D{
     this.terrain.update(game);
     if(this.heroClass!==p.classId){
       if(this.hero)this.release(this.hero);
-      this.hero=humanoid(p.classId);this.scene.add(this.hero);this.heroClass=p.classId;
+      this.hero=worldHero(p.classId);this.scene.add(this.hero);this.heroClass=p.classId;
       const marker=part(this.hero,'ring','#e6d6a1',[0,.035,0],[.49,.49,.49],true);
       marker.material=new T.MeshBasicMaterial({color:'#e6d6a1',transparent:true,opacity:.37,depthWrite:false});
       marker.userData.ownMaterial=true;marker.castShadow=false;marker.receiveShadow=false;marker.rotation.x=-Math.PI/2;
