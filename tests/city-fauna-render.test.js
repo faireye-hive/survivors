@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {Group} from 'three';
+import {Group,Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {CITY_ANIMAL_POSES,CITY_ANIMAL_SUPPORTS} from '../src/render/three/assets/fauna/CityAnimalPoses.js';
 import {CityAnimals} from '../src/render/three/assets/fauna/CityAnimals.js';
 const species=['fox','ibex','rabbit','sheep','duck'];
 const animal=(sp,id='one',x=0)=>({id,species:sp,x,z:0,ground:.055,yaw:0,scale:1,activity:'roaming',speed:.8,phase:1});
@@ -20,6 +21,11 @@ test('every external GLB shares geometry and animates; single far mesh and bound
   sys.update(state(a,b),viewer);assert.equal(sys.stats.near,2);assert.equal(requests,1);
   const e=sys.entries.get('a'),f=sys.entries.get('b');let geomA,geomB;e.pivot.traverse(n=>{if(n.isMesh&&!geomA)geomA=n.geometry;});f.pivot.traverse(n=>{if(n.isMesh&&!geomB)geomB=n.geometry;});assert.equal(geomA,geomB);
   const leg=e.joints.FL.n,before=leg.quaternion.toArray();a.phase=2;sys.update(state(a,b),viewer);assert.notDeepEqual(leg.quaternion.toArray(),before,sp);
+  // The lowest cached real sole support is grounded in the moving pose.
+  let low=Infinity;e.pivot.updateMatrixWorld(true);
+  for(const k of ['FLK','FRK','HLK','HRK']){const foot=e.joints[k]?.n;if(!foot)continue;
+   for(const v of foot.userData.citySupports??[])low=Math.min(low,foot.localToWorld(new Vector3(...v)).y);}
+  assert.ok(Math.abs(low-a.ground)<.005,sp+' support '+low);
   sys.update(state(a,b),viewer,true);const still=leg.quaternion.toArray();a.phase=3;sys.update(state(a,b),viewer,true);assert.deepEqual(leg.quaternion.toArray(),still,sp);
   sys.update(state(a,b),{x:35,z:0});assert.equal(sys.stats.far,2);assert.equal(e.pivot.children[0].isMesh,true);assert.equal(sys.visible('a'),true);
   sys.update(state(a,b),{x:60,z:0});assert.equal(sys.stats.visible,0);assert.equal(sys.visible('a'),false);
@@ -37,4 +43,14 @@ test('dispose rejects late asset mounting and releases geometry',async()=>{
  let resolve;const scene=new Group(),sys=new CityAnimals(scene,{load:()=>new Promise(r=>resolve=r)});
  sys.update(state(animal('fox')),viewer);sys.dispose();const fake=await load(new URL('../assets/bestiario/fox.glb',import.meta.url));let disposed=0;
  fake.scene.traverse(n=>{if(n.isMesh)n.geometry.addEventListener('dispose',()=>disposed++);});resolve(fake);await wait();assert.equal(scene.children.length,0);assert.ok(disposed>0);
+});
+
+test('runtime pose constants track the authored Blender source and include meaningful rest and forage',async()=>{
+ const raw=JSON.parse(await readFile(new URL('../assets/bestiario/city-rigs.json',import.meta.url),'utf8'));
+ for(const [id,rig] of Object.entries(raw.species)){
+  assert.deepEqual(CITY_ANIMAL_POSES[id],rig.poses);assert.deepEqual(CITY_ANIMAL_SUPPORTS[id],rig.supports);
+  assert.ok(rig.poses.sleep.rootYOffset<-.02,id);
+  assert.ok(rig.poses.forage.rotations.Neck[0]>.4,id);
+  assert.notDeepEqual(rig.poses.drink.rotations,rig.poses.idle.rotations,id);
+ }
 });

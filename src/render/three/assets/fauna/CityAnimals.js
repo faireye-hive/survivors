@@ -120,11 +120,32 @@ function authoredAnimation(model,j,a,time,reduced){
 }
 const supportVector=new T.Vector3();
 function prepareSupports(model,j,sp){
- const values=CITY_ANIMAL_SUPPORTS[sp];if(!values)return;
- model.updateMatrixWorld(true);
- for(const [k,point] of Object.entries(values)){
-  const foot=j[k]?.n;if(!foot)continue;supportVector.fromArray(point);model.localToWorld(supportVector);foot.worldToLocal(supportVector);foot.userData.citySupport=supportVector.toArray();
+ const values=CITY_ANIMAL_SUPPORTS[sp];model.updateMatrixWorld(true);
+ for(const k of ['FLK','FRK','HLK','HRK']){
+  const foot=j[k]?.n;if(!foot)continue;
+  if(values?.[k]){
+   supportVector.fromArray(values[k]);model.localToWorld(supportVector);foot.worldToLocal(supportVector);foot.userData.citySupports=[supportVector.toArray()];continue;
+  }
+  // Legacy GLBs have no foot metadata. Read only their joint-box sole
+  // corners when mounted; reuse points, never scan vertices each frame.
+  const points=[];foot.traverse(n=>{
+   if(!n.isMesh)return;n.geometry.computeBoundingBox();const b=n.geometry.boundingBox;
+   for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z]){
+    supportVector.set(x,b.min.y,z);n.localToWorld(supportVector);foot.worldToLocal(supportVector);points.push(supportVector.toArray());
+   }
+  });
+  foot.userData.citySupports=points;
  }
+}
+function groundSupport(model,j,fallback=0){
+ model.updateMatrixWorld(true);let min=Infinity;
+ for(const k of ['FLK','FRK','HLK','HRK']){
+  const foot=j[k]?.n;if(!foot)continue;
+  for(const point of foot.userData.citySupports??[]){
+   supportVector.fromArray(point);foot.localToWorld(supportVector);model.worldToLocal(supportVector);min=Math.min(min,supportVector.y);
+  }
+ }
+ return Number.isFinite(min)?-min:fallback;
 }
 function animation(j,a,time,reduced){
  const sp=a.species,m=models[sp],rest=a.activity==='sleeping',lower=a.activity==='drinking'||a.headDown||a.activity==='eating';
@@ -173,6 +194,7 @@ export class CityAnimals{
    if(e.quality!==quality||e.species!==sp){e.pivot.clear();const model=(quality==='near'?art.model:quality==='fallback'?art.root:art.far).clone(true);e.pivot.add(model);e.joints=joints(model);if(quality==='near')prepareSupports(model,e.joints,sp);e.species=sp;e.quality=quality;}
    const scale=a.scale??1,h=Number.isFinite(a.ground)?a.ground:cityGround(x,z)+.055;
    const pose=quality==='far'?{lift:0,roll:0}:quality==='near'&&CITY_ANIMAL_POSES[sp]?authoredAnimation(e.pivot.children[0],e.joints,a,time,reduced):animation(e.joints,a,time,reduced),root=e.pivot;
+   if(quality==='near'&&!CITY_ANIMAL_POSES[sp]&&a.speed>0&&a.activity!=='sleeping')pose.lift=groundSupport(root.children[0],e.joints,pose.lift);
    root.visible=true;root.position.set(x,h+pose.lift*scale,z);root.rotation.set(0,a.yaw||0,pose.roll);root.scale.setScalar(scale);stats.visible++;stats[quality]++;
    if(d<24&&this.shadow.count<this.shadow.instanceMatrix.count){
     const m=models[sp];this.dummy.position.set(x,cityGround(x,z)+.025,z);this.dummy.rotation.set(-Math.PI/2,0,-(a.yaw||0));this.dummy.scale.set(m.body[0]*1.2*scale,m.body[2]*.9*scale,1);this.dummy.updateMatrix();this.shadow.setMatrixAt(this.shadow.count++,this.dummy.matrix);
