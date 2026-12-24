@@ -1,12 +1,17 @@
 // NPC appearances are optional art, not simulation state. One shared download
 // serves the new city and the old valley; a failed file leaves their original
 // residents fully functional.
+import stature from '../../../art/santuario-kit/npcs/escala.json' with {type:'json'};
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const NPC_IDS=Object.freeze(['ana','bento','cira','davi','elsa','felix','gia','hugo','ines','joao','lia','mara','nara','elara']);
 const validId=new Set(NPC_IDS),hex=/^#[0-9a-f]{6}$/i;
 export const npcAppearanceId=id=>id==='elara-guild'?'elara':validId.has(id)?id:null;
+// Same factor applies to the authored body, hands, tools and legs around the
+// feet. It is available before the GLB finishes loading, including fallback.
+export const npcScale=id=>stature.scaleById[npcAppearanceId(id)]??null;
+export const npcCrownHeight=id=>{const scale=npcScale(id);return scale===null?null:scale*stature.baseCrownMeters;};
 const parts=['upper','full','leg'];
 let art=null,pending=null;
 

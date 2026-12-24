@@ -7,7 +7,8 @@
     "hair": "#462c21",
     "accent": "#c3a360",
     "profession": "farmer",
-    "height": 1.82
+    "height": 1.685,
+    "scale": 0.94
   },
   "bento": {
     "name": "Bento",
@@ -17,7 +18,8 @@
     "hair": "#282a2b",
     "accent": "#c1a36f",
     "profession": "water",
-    "height": 1.82
+    "height": 1.793,
+    "scale": 1.0
   },
   "cira": {
     "name": "Cira",
@@ -27,7 +29,8 @@
     "hair": "#372522",
     "accent": "#b68b57",
     "profession": "hunter",
-    "height": 1.82
+    "height": 1.703,
+    "scale": 0.95
   },
   "davi": {
     "name": "Davi",
@@ -37,7 +40,8 @@
     "hair": "#563b27",
     "accent": "#c1a669",
     "profession": "forager",
-    "height": 1.82
+    "height": 1.757,
+    "scale": 0.98
   },
   "elsa": {
     "name": "Elsa",
@@ -47,7 +51,8 @@
     "hair": "#876039",
     "accent": "#d6ba82",
     "profession": "woodworker",
-    "height": 1.82
+    "height": 1.793,
+    "scale": 1.0
   },
   "felix": {
     "name": "Félix",
@@ -57,7 +62,8 @@
     "hair": "#2d2825",
     "accent": "#b8966a",
     "profession": "miner",
-    "height": 1.82
+    "height": 1.811,
+    "scale": 1.01
   },
   "gia": {
     "name": "Gia",
@@ -67,7 +73,8 @@
     "hair": "#733c26",
     "accent": "#d7af7f",
     "profession": "tailor",
-    "height": 1.82
+    "height": 1.65,
+    "scale": 0.92
   },
   "hugo": {
     "name": "Hugo",
@@ -77,7 +84,8 @@
     "hair": "#4a3128",
     "accent": "#d0a874",
     "profession": "smith",
-    "height": 1.82
+    "height": 1.793,
+    "scale": 1.0
   },
   "ines": {
     "name": "Inês",
@@ -87,7 +95,8 @@
     "hair": "#302b26",
     "accent": "#bca16c",
     "profession": "fletcher",
-    "height": 1.82
+    "height": 1.721,
+    "scale": 0.96
   },
   "joao": {
     "name": "João",
@@ -97,7 +106,8 @@
     "hair": "#573f32",
     "accent": "#e1cba0",
     "profession": "cook",
-    "height": 1.82
+    "height": 1.739,
+    "scale": 0.97
   },
   "lia": {
     "name": "Lia",
@@ -107,7 +117,8 @@
     "hair": "#3c2928",
     "accent": "#e1b879",
     "profession": "merchant",
-    "height": 1.82
+    "height": 1.685,
+    "scale": 0.94
   },
   "mara": {
     "name": "Mara",
@@ -117,7 +128,8 @@
     "hair": "#b7a28c",
     "accent": "#d3b57d",
     "profession": "teacher",
-    "height": 1.82
+    "height": 1.65,
+    "scale": 0.92
   },
   "nara": {
     "name": "Nara",
@@ -127,7 +139,8 @@
     "hair": "#302b25",
     "accent": "#d9d0a0",
     "profession": "healer",
-    "height": 1.82
+    "height": 1.703,
+    "scale": 0.95
   },
   "elara": {
     "name": "Elara",
@@ -137,6 +150,7 @@
     "hair": "#663a2a",
     "accent": "#d3b27b",
     "profession": "reception",
-    "height": 1.82
+    "height": 1.667,
+    "scale": 0.93
   }
 }

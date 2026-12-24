@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TOWN_ANCHORS,TOWN_DUTY_YAW} from '../../world/TownLife.js';
 import {createWorkRig} from './TownWorkRig.js';
 import {occupationPose} from './TownChoreography.js';
-import {loadNpcArt,loadedNpcArt,npcAppearanceId} from './NpcArt.js';
+import {loadNpcArt,loadedNpcArt,npcAppearanceId,npcScale} from './NpcArt.js';
 import {riverWaterLevel} from '../../world/ValleyRiver.js';
 import {surfaceElevation} from '../../world/Volcano.js';
 
@@ -248,7 +248,7 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       transform.position.set(p.x,ground.y+bob,p.z);
       const direction=Number.isFinite(p.yaw)?p.yaw:0;
       transform.rotation.y=articulated?(Number.isFinite(p.dutyYaw)?p.dutyYaw:direction):Math.PI-direction;
-      const size=(p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019;
+      const size=(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
       if(key.startsWith('orc-'))transform.scale.set(size*1.18,size*1.12,size*1.16);
       else transform.scale.setScalar(key.startsWith('goblin-')?size*.82:size);
       transform.updateMatrix();

@@ -36,3 +36,56 @@ blender -b Moradores-do-Santuario.blend -t 4 -P renderizar.py
 - Cores por vértice, normals, um material branco e uma malha por parte. Sem bitmaps, dependências externas, esqueleto duplicado ou lógica de economia. O runtime usa o rig de ofícios e seus objetos de mão com as cores em `npcs.json`; o modelo `full` é a base neutra para usos sem pose articulada. Os membros são partes separadas, não uma deformação esquelética complexa; preservam o sistema de animação existente.
 - Malhas próximas: 10.776–14.026 triângulos por tronco, 704 por perna. Distantes: 3.009–3.924 por tronco, 280 por perna. O conjunto inclui as duas versões de tronco e os LODs, que são selecionados no jogo e não desenhados simultaneamente. O asset está comprimido com Meshopt e quantização de posição, sem textura nem custo de animação esquelética nova.
 - Validação: exportação glTF e reabertura da cena no Blender, malhas presentes em todas as 42 coleções, renders frontal e lateral reais. O validador glTF reporta zero erros e zero avisos, apenas notas informativas (EXT_meshopt_compression não é validada pelo validador, buffer potencialmente não usado). O carregador do jogo é quem verifica a decodificação efetiva. Não há medição de FPS no Ryzen físico.
+
+## Escala física dos moradores (v2)
+
+A cabeça anatômica da base autoral fica a 1,793 m; a altura visível inclui
+cabelo, touca ou chapéu. Antes, o fator de escala era derivado do hash
+do identificador e alguns moradores chegavam perto de 2 m com adereços.
+Agora `escala.json` define um fator individual para cada adulto, aplicado
+uniformemente em torno dos pés ao tronco, pernas e rig de ofícios, inclusive
+no LOD distante e no fallback. O arquivo Blender mostra essas mesmas
+estaturas nas instâncias; as coleções editáveis continuam nas coordenadas
+base de rig. O campo `height` de `npcs.json` informa a estatura sem adereços,
+e `scale` o multiplicador. Não aplica a escala duas vezes.
+
+O Guardião mede 1,86 m até o cabelo e seu ponto de vista está em 1,68 m.
+A menor porta residencial do Novo Santuário tem abertura nominal de 2,17
+m, a do sobrado/guilda 2,28 m, e o balcão da recepção tem tampo a 1,06 m
+do piso-base. O ferreiro Hugo e a madeireira Elsa conservam fator 1 para
+preservar o encaixe de suas ferramentas com as estações fixas. Todos
+os moradores têm os pés no chão na pose neutra; não se alteram os
+tamanhos do jogador, portas, colisão, velocidade nem economia.
+
+As medidas abaixo vêm dos limites das malhas GLB efetivamente decodificadas,
+incluindo o fator exibido pelo jogo. O limite visível é aproximado em pose
+neutra, não o máximo de uma ferramenta levantada durante o trabalho.
+
+| Morador | Antes, até cabelo/chapéu (m) | Agora, até cabeça sem adereço (m) | Agora, até cabelo/chapéu (m) |
+|---|---:|---:|---:|
+| Ana | 1.91 | 1.69 | 1.73 |
+| Bento | 1.91 | 1.79 | 1.81 |
+| Cira | 1.77 | 1.70 | 1.72 |
+| Davi | 1.67 | 1.76 | 1.77 |
+| Elsa | 1.82 | 1.79 | 1.82 |
+| Félix | 1.97 | 1.81 | 1.86 |
+| Gia | 1.77 | 1.65 | 1.67 |
+| Hugo | 1.81 | 1.79 | 1.81 |
+| Inês | 1.87 | 1.72 | 1.74 |
+| João | 1.75 | 1.74 | 1.80 |
+| Lia | 1.77 | 1.69 | 1.70 |
+| Mara | 1.72 | 1.65 | 1.72 |
+| Nara | 1.87 | 1.70 | 1.72 |
+| Elara | 1.80 | 1.67 | 1.68 |
+
+Validação: `node --test tests/npc-art.test.js tests/human-scale.test.js`.
+O orçamento geométrico e a compressão GLB (2,28 MB) não mudaram; a
+estatura é aplicada via transformações de instância. Nenhuma medição
+de FPS foi realizada no computador do usuário.
+
+![Comparação ortográfica dos modelos Blender, com cotas do jogador e da porta](escala-personagens.webp)
+
+A prancha é um render das instâncias Blender calibradas, não uma captura
+da cidade nem um modelo de porta. Os traços indicam as dimensões medidas
+do jogo. Regenerar com `blender -b Moradores-do-Santuario.blend -t 4 -P renderizar_escala.py`
+a partir da pasta do kit.

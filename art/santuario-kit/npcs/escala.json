@@ -1,0 +1,19 @@
+{
+  "baseCrownMeters": 1.793,
+  "scaleById": {
+    "ana": 0.94,
+    "bento": 1.0,
+    "cira": 0.95,
+    "davi": 0.98,
+    "elsa": 1.0,
+    "felix": 1.01,
+    "gia": 0.92,
+    "hugo": 1.0,
+    "ines": 0.96,
+    "joao": 0.97,
+    "lia": 0.94,
+    "mara": 0.92,
+    "nara": 0.95,
+    "elara": 0.93
+  }
+}

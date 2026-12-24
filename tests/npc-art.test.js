@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene,Group,Mesh,BoxGeometry,MeshStandardMaterial,BufferAttribute,Vector3,Matrix4} from 'three';
 import {createTownActors} from '../src/render/three/TownActors.js';
-import {NPC_IDS,readNpcArt,npcAppearanceId} from '../src/render/three/NpcArt.js';
+import {NPC_IDS,readNpcArt,npcAppearanceId,npcScale,npcCrownHeight} from '../src/render/three/NpcArt.js';
 
 function kit(ids=['hugo','lia','elara'],far=false){
   const scene=new Group(),material=new MeshStandardMaterial({vertexColors:true});
@@ -128,7 +128,40 @@ test('o GLB real dos 14 residentes é decodificável, tem LOD e encaixa nas arti
     assert.ok(leg.max.y>-.04&&leg.max.y<.15,JSON.stringify({id,b:leg}));
     assert.ok(Math.abs(leg.min.y+.644)<.07,JSON.stringify({id,b:leg}));
     assert.ok(counts(entry.near.upper)<18000,id);
+    // Character-specific stature is stable across LOD, fallback and reload.
+    const scale=npcScale(id),height=upper.max.y*scale;
+    assert.ok(scale>=.92&&scale<=1.01,id);
+    assert.equal(palette[id].scale,scale,id);
+    assert.ok(Math.abs(palette[id].height-npcCrownHeight(id))<.001,id);
+    assert.ok(height>=1.64&&height<=1.87,JSON.stringify({id,height}));
+    assert.ok(2.17-height>=.30,id); // narrowest new-city home door
+    assert.ok(Math.abs((.644+leg.min.y)*scale)<.005,id);
+    if(entry.far)assert.ok(Math.abs(box(entry.far.upper).max.y-upper.max.y)*scale<.03,id);
     if(entry.far)for(const part of ['upper','full','leg'])assert.ok(counts(entry.far[part])<counts(entry.near[part]),id);
   }
   assert.ok(buffer.length<8*1024*1024,'download NPCs acima de 8 MiB');
+});
+
+test('estatura individual conserva escala real do personagem em proximidade, LOD e falta de asset',()=>{
+  assert.equal(npcScale('elara-guild'),.93);
+  assert.equal(npcScale('hugo'),1);
+  assert.equal(npcScale('elsa'),1); // preserving contact with fixed work fixtures
+  assert.equal(npcScale('orc-hugo'),null);
+  const {scene,palette}=kit(['elara','hugo'],true);
+  const art=readNpcArt({scene},palette);
+  let available=null;
+  const a=createTownActors(new Scene(),{artProvider:()=>available,ground:()=>0});
+  const p=person('elara-guild','teacher');
+  a.update([p],0,viewer);
+  const scaleOf=m=>{m.getMatrixAt(0,matrix);return new Vector3().setFromMatrixScale(matrix).y;};
+  const fallback=a.root.children.find(x=>x.name.endsWith('teacher'));
+  assert.ok(Math.abs(scaleOf(fallback)-.93)<1e-6);
+  available=art;
+  a.update([p],0,viewer);
+  const near=a.root.children.find(x=>x.name.endsWith('elara:full'));
+  assert.ok(Math.abs(scaleOf(near)-.93*.5)<1e-6);
+  a.update([{...p,x:30}],0,viewer);
+  const far=a.root.children.find(x=>x.name.endsWith('elara:full_far'));
+  assert.ok(Math.abs(scaleOf(far)-scaleOf(near))<1e-6);
+  a.dispose();
 });

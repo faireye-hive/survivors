@@ -8,6 +8,7 @@ from pathlib import Path
 from math import sin,cos,pi,sqrt
 HERE=Path(__file__).resolve().parent
 DEST=HERE.parents[2]/'public/models/santuario'
+STATURE=json.loads((HERE/'escala.json').read_text())
 DEST.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 for c in list(bpy.data.collections):
@@ -426,7 +427,7 @@ for i,row in enumerate(PEOPLE):
    bpy.context.view_layer.objects.active=far
    m=far.modifiers.new('LOD distância','DECIMATE');m.ratio=ratio;m.use_collapse_triangulate=True
    bpy.ops.object.modifier_apply(modifier=m.name)
- metadata[id]={'name' :name,'gender':'woman' if sex=='f' else 'man','skin':skin,'cloth':cloth,'hair':hair,'accent':accent,'profession':job,'height':1.82}
+ metadata[id]={'name' :name,'gender':'woman' if sex=='f' else 'man','skin':skin,'cloth':cloth,'hair':hair,'accent':accent,'profession':job,'height':round(STATURE['baseCrownMeters']*STATURE['scaleById'][id],3),'scale':STATURE['scaleById'][id]}
  # Move source to hidden rendering collection after export; individual objects
  # remain accessible/editable. Instances use collections regardless of linking.
  for c in [upper,arms,legs]:scene.collection.children.unlink(c)
@@ -449,10 +450,12 @@ for i,id in enumerate(metadata):
  x=(i-mid)*step
  if n>7:x=(i%7-3)*step
  z=0 if n<=7 or i<7 else -2.03
+ scale=STATURE['scaleById'][id]
  for suffix in (' · tronco',' · braços'):
-  c=bpy.data.collections[id+suffix];art.append(render_collection(c,(x,0,z)))
+  c=bpy.data.collections[id+suffix];inst=render_collection(c,(x,0,z));inst.scale=(scale,)*3;art.append(inst)
  c=bpy.data.collections[id+' · pernas']
- for s in [-1,1]:art.append(render_collection(c,(x+s*.108,0,z+.644)))
+ for s in [-1,1]:
+  inst=render_collection(c,(x+s*.108*scale,0,z+.644*scale));inst.scale=(scale,)*3;art.append(inst)
 # Save a source file with originals held by collection instances.
 scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.28,.32,.36,1)
 scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.35
@@ -478,8 +481,8 @@ if 'elara' in metadata:
   if not inst.hide_render:
    inst.location.x-=.86 if limit else 3*.86
    if not limit:inst.location.z+=2.03
- scene.camera.location=(.42,-3.2,1.65)
- scene.camera.rotation_euler=(Vector((0,0,1.57))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
+ scene.camera.location=(.42,-3.2,1.65*STATURE['scaleById']['elara'])
+ scene.camera.rotation_euler=(Vector((0,0,1.57*STATURE['scaleById']['elara']))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
  scene.camera.data.ortho_scale=.69
  render_settings(HERE/('rosto-preview.png' if limit else 'elara-3-4.png'),960,960)
  bpy.ops.render.render(write_still=True)
