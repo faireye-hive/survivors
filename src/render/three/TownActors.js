@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TOWN_ANCHORS,TOWN_DUTY_YAW} from '../../world/TownLife.js';
 import {createWorkRig} from './TownWorkRig.js';
 import {occupationPose} from './TownChoreography.js';
+import {loadNpcArt,loadedNpcArt,npcAppearanceId,npcScale} from './NpcArt.js';
 import {riverWaterLevel} from '../../world/ValleyRiver.js';
 import {surfaceElevation} from '../../world/Volcano.js';
 
@@ -155,13 +156,15 @@ function lower(source){
 }
 const sleeper=(person)=>person.activity==='dormindo'||person.action==='sleep'||person.state==='sleep';
 const coordinate=(p)=>Number.isFinite(p?.x)&&Number.isFinite(p?.z);
-export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=TOWN_ANCHORS.forge,grove:grovePoint=TOWN_ANCHORS.copse,waterLevel=riverWaterLevel}={}){
+export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=TOWN_ANCHORS.forge,grove:grovePoint=TOWN_ANCHORS.copse,waterLevel=riverWaterLevel,artProvider=loadedNpcArt}={}){
   const root=new T.Group();root.name='Santuário · moradores';scene?.add(root);
   const source=sources();
   const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94});
-  const body=new Map();
-  function batch(geo,n,name){
-    const mesh=new T.InstancedMesh(geo,mat,n);mesh.name=name;mesh.count=0;
+  const body=new Map(),npcLegs=new Map(),sharedGeometry=new WeakSet();
+  if(artProvider===loadedNpcArt&&typeof window!=='undefined')void loadNpcArt();
+  function batch(geo,n,name,material=mat,shared=false){
+    const mesh=new T.InstancedMesh(geo,material,n);mesh.name=name;mesh.count=0;
+    if(shared)sharedGeometry.add(mesh);
     // Positions change independently; CPU neighbourhood culling below already
     // makes this bounded and avoids recomputing one large sphere each frame.
     mesh.frustumCulled=false;
@@ -169,7 +172,7 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
     root.add(mesh);return mesh;
   }
   const legs=batch(lower(source),LIMIT*2,'Moradores · passos');
-  const transform=new T.Object3D(),local=new T.Object3D(),world=new T.Matrix4();
+  const transform=new T.Object3D(),local=new T.Object3D(),world=new T.Matrix4(),decoded=new T.Matrix4();
   const cache=new Map(),selected=[];let disposed=false;
   const rig=createWorkRig(batch),stance=new T.Object3D(),base=new T.Matrix4(),fixture=new T.Object3D();
   // TownLife uses the forge contact on the north façade; the workpiece is
@@ -179,10 +182,20 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
     const [x,z]=anchor==='forge'?forge:grovePoint;obj.position.set(x,groundAt(x,z),z);
     obj.rotation.y=TOWN_DUTY_YAW[anchor];obj.updateMatrix();
   }
+  function artBatch(batches,key,part,n){
+    let mesh=batches.get(key);
+    if(!mesh){
+      mesh=batch(part.geometry,n,'Moradores · '+key,part.material,true);batches.set(key,mesh);
+    }
+    return mesh;
+  }
+  function stamp(mesh,matrix,part){
+    mesh.setMatrixAt(mesh.count++,part?decoded.multiplyMatrices(matrix,part.decode):matrix);
+  }
   function update(people,time,player,reducedMotion=false){
     if(disposed)return 0;
     for(const mesh of body.values())mesh.count=0;
-    legs.count=0;rig.begin();
+    legs.count=0;for(const mesh of npcLegs.values())mesh.count=0;rig.begin();
     if(!coordinate(player)||!people?.length)return 0;
     selected.length=0;
     for(const person of people){
@@ -196,14 +209,30 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       rig.station(fixture.matrix);
     if(people.some(p=>p?.id==='elsa'&&typeof p.duty==='string')&&Math.hypot(player.x-grove.position.x,player.z-grove.position.z)<VISIBLE_RADIUS)
       rig.woodlot(grove.matrix);
+    const npcArt=artProvider();let rendered=0;
     for(const {person:p,d2} of selected.slice(0,LIMIT)){
       const key=styleFor(p.role);
       const articulated=typeof p.duty==='string'&&!p.faction&&!key.startsWith('orc-')&&!key.startsWith('goblin-');
-      const modelKey=articulated?'ofício:'+key:key;
-      let upperMesh=body.get(modelKey);
-      if(!upperMesh){
-        upperMesh=batch(upper(source,key,articulated),LIMIT,'Moradores · '+modelKey);
-        body.set(modelKey,upperMesh);
+      const npcId=!p.faction&&!key.startsWith('orc-')&&!key.startsWith('goblin-')?npcAppearanceId(p.id):null;
+      const appearance=npcId&&npcArt?.get(npcId);
+      const detailed=d2<DETAIL_RADIUS**2;
+      const farLod=Boolean(appearance?.far&&!detailed);
+      // If an authored LOD isn't supplied, keep the same person's appearance
+      // across the bounded 39m neighbourhood rather than changing identity.
+      const model=appearance&&(farLod?appearance.far:appearance.near);
+      const modelKey=model?'blender:'+npcId+':'+(articulated?'upper':'full')+(farLod?'_far':''):articulated?'ofício:'+key:key;
+      const torsoPart=model&&(articulated?model.upper:model.full);
+      const legPart=model&&model.leg;
+      let upperMesh,legMesh=legs;
+      if(model){
+        upperMesh=artBatch(body,modelKey,torsoPart,LIMIT);
+        legMesh=artBatch(npcLegs,'blender:'+npcId+':leg'+(farLod?'_far':''),legPart,LIMIT*2);
+      }else{
+        upperMesh=body.get(modelKey);
+        if(!upperMesh){
+          upperMesh=batch(upper(source,key,articulated),LIMIT,'Moradores · '+modelKey);
+          body.set(modelKey,upperMesh);
+        }
       }
       let ground=cache.get(p.id);
       if(ground?.x!==p.x||ground?.z!==p.z){
@@ -219,7 +248,7 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       transform.position.set(p.x,ground.y+bob,p.z);
       const direction=Number.isFinite(p.yaw)?p.yaw:0;
       transform.rotation.y=articulated?(Number.isFinite(p.dutyYaw)?p.dutyYaw:direction):Math.PI-direction;
-      const size=(p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019;
+      const size=(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
       if(key.startsWith('orc-'))transform.scale.set(size*1.18,size*1.12,size*1.16);
       else transform.scale.setScalar(key.startsWith('goblin-')?size*.82:size);
       transform.updateMatrix();
@@ -236,28 +265,30 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
         // tool or workbench. The arm rig uses the same shoulder contact.
         stance.position.set(0,.78*(1-Math.cos(pose.lean))-crouch,-.78*Math.sin(pose.lean));
         stance.rotation.x=pose.lean;stance.updateMatrix();base.multiplyMatrices(transform.matrix,stance.matrix);
-        upperMesh.setMatrixAt(upperMesh.count++,base);
-        rig.actor(transform.matrix,pose,styles[key][0],SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail);
-      }else upperMesh.setMatrixAt(upperMesh.count++,transform.matrix);
+        stamp(upperMesh,base,torsoPart);
+        rig.actor(transform.matrix,pose,model?appearance.cloth:styles[key][0],model?appearance.skin:SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail,Boolean(model&&detailed));
+      }else stamp(upperMesh,transform.matrix,torsoPart);
       for(const side of [-1,1]){
         local.position.set(side*.108,.644-crouch*.45,0);local.rotation.x=stride*side-crouch*2;local.updateMatrix();
         world.multiplyMatrices(transform.matrix,local.matrix);
-        legs.setMatrixAt(legs.count++,world);
+        stamp(legMesh,world,legPart);
       }
+      rendered++;
     }
     for(const mesh of body.values())if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
+    for(const mesh of npcLegs.values())if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
     if(legs.count)legs.instanceMatrix.needsUpdate=true;
     rig.finish();selected.length=0;
-    return legs.count/2;
+    return rendered;
   }
   function dispose(){
     if(disposed)return;
     disposed=true;
     root.removeFromParent();
-    for(const mesh of root.children){mesh.geometry.dispose();mesh.dispose();}
+    for(const mesh of root.children){if(!sharedGeometry.has(mesh))mesh.geometry.dispose();mesh.dispose();}
     root.clear();
     for(const geo of Object.values(source))geo.dispose();
-    body.clear();cache.clear();rig.dispose();mat.dispose();
+    body.clear();npcLegs.clear();cache.clear();rig.dispose();mat.dispose();
   }
   return {root,update,dispose};
 }

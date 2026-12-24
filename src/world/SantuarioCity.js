@@ -4,6 +4,7 @@ import plan from '../../art/santuario-kit/implantacao/planta.json' with {type:'j
 import art from './SantuarioCity.data.json' with {type:'json'};
 import {FARM_FIELDS} from './Farmland.js';
 import {TOWN_RESIDENTS} from './TownEconomy.js';
+import {TOWN_ANCHORS} from './TownLife.js';
 import {guildTarget,GUILD_LOT,GUILD_ART} from './Guild.js';
 import {storyState,storyWellPrompt} from './MainStory.js';
 export const CITY_ID='santuario-ampliado', CITY_NAME='Novo Santuário', CITY_UNIT=50;
@@ -29,7 +30,7 @@ export const CITY_CONTRACT_STOPS=Object.freeze({
  clinic:{x:36,z:-6,name:'Botica da Nara',hint:'bairro nordeste, calçada diante do lote'},
  market:{x:-5.8,z:3.1,name:'Feira da praça',hint:'junto à banca oeste'}
 });
-export const CITY_STATIONS=Object.freeze({market:{x:-6,z:3.4},kitchen:{x:20,z:6},forge:{x:-36,z:-6},clinic:{x:36,z:-6},school:{x:20,z:-23},water:{x:60,z:-7},farm:{x:0,z:53},forest:{x:-56,z:20},quarry:{x:-55,z:-16}});
+export const CITY_STATIONS=Object.freeze({market:{x:-6,z:3.4},kitchen:{x:20,z:6},forge:{x:-36,z:-6},clinic:{x:36,z:-6},school:{x:20,z:-23},water:{x:60,z:-7},farm:{x:0,z:53},forest:{x:-56,z:20},copse:{x:-57,z:18},quarry:{x:-55,z:-16}});
 export function cityRiverX(z){const y=-z;return 70+3.5*Math.sin(y*.035)*smooth(Math.abs(y)/22);}
 function plateau(y){const a=Math.abs(y);return y<0?.32-.12*smooth((a-2.8)/2.5)-.20*smooth((a-18.6)/4.9):.32+.23*smooth((y-2.8)/2.5)+.45*smooth((y-18.6)/4.9);}
 function rawGround(x,z){
@@ -148,7 +149,19 @@ export function stepCityPeople(room,town,dt){
   let remain=dt*2.2;
   while(p.path.length&&remain>0){const [x,z]=p.path[0],d=Math.hypot(x-p.x,z-p.z);
    if(d<=remain){p.x=x;p.z=z;p.path.shift();remain-=d;}else{p.yaw=Math.atan2(x-p.x,z-p.z);p.x+=(x-p.x)*remain/d;p.z+=(z-p.z)*remain/d;remain=0;}}
-  p.visible=source.visible;p.moving=p.path.length>0;p.duty=p.moving?'walk':source.moving?'rest':source.duty;p.dutyYaw=p.yaw;p.label=p.moving?'A caminho do destino':source.label;p.role=source.role;
+  p.visible=source.visible;p.moving=p.path.length>0;
+  p.duty=p.moving?'walk':source.moving?'rest':source.duty;
+  // Keep the visual projection synced with the original economic resident.
+  // Otherwise the initial 'rest' phase suppresses all later work gestures.
+  p.carrying=source.carrying??null;
+  p.jobPhase=p.moving?(p.carrying?'carry':'travel'):source.moving?'rest':source.jobPhase;
+  p.dutyYaw=p.moving||source.moving?p.yaw:source.dutyYaw;
+  p.preyVisible=!p.moving&&!source.moving&&source.duty==='hunt'&&Boolean(source.preyVisible);
+  p.preyPoint=p.preyVisible&&source.preyPoint?{
+    x:anchor.hunt[0]+source.preyPoint.x-TOWN_ANCHORS.hunt[0],
+    z:anchor.hunt[1]+source.preyPoint.z-TOWN_ANCHORS.hunt[1]
+  }:null;
+  p.label=p.moving?'A caminho do destino':source.label;p.role=source.role;
  }
 }
 export function cityNearResident(room,id,p=room.actor,range=108){return room.people.find(r=>r.id===id&&r.visible&&Math.hypot(p.x-r.x*U,p.y-r.z*U)<=range);}
