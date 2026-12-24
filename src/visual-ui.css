@@ -689,3 +689,6 @@ kbd {
 .flight-altitude button:disabled{opacity:.45}
 .flight-altitude button:active{background:#607c57}
 .flight-altitude button:focus-visible{outline:2px solid #ffe3ab;outline-offset:2px}
+
+/* Initial city loading must stay above the pause/result overlays. */
+#app #start-loading-screen{z-index:8}

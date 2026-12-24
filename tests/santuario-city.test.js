@@ -53,3 +53,16 @@ test('cidade mantém moradores e ações da fazenda ligada ao estado existente',
  const farm=getFarm();assert.equal(cityInteraction(room,{farm,farmSeed:'wheat'}).kind,'room-exit');
  const f=CITY_FIELDS[0];room.actor.x=f.x*U;room.actor.y=f.z*U;assert.equal(cityInteraction(room,{farm,farmSeed:'wheat'}).key,f.id);
 });
+
+test('nascimento na praça principal caminha ao portão sul e à entrada das galerias',()=>{
+ const room=cityRoom({yaw:.4},{home:true}),a=room.actor;
+ assert.equal(a.x,0);assert.equal(a.y,8*U);
+ assert.ok(Number.isFinite(cityWalkHeight(a,a.x/U,a.y/U)));
+ assert.equal(nearCityReturn(a),false);
+ const farm=getFarm();
+ walk(a,0,-11);walk(a,10,-11);walk(a,10,-8);
+ assert.equal(cityInteraction(room,{farm,farmSeed:'wheat'}).kind,'city-sewer');
+ walk(a,10,-11);walk(a,0,-11);walk(a,0,43);
+ assert.equal(nearCityReturn(a),true);
+ assert.equal(cityInteraction(room,{farm,farmSeed:'wheat'}).kind,'room-exit');
+});

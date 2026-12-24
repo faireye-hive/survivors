@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
 import {createTownActors} from './TownActors.js';
 import {buildValleySky} from './ValleySky.js';
 let cityArt=null,pending=null;
@@ -83,7 +83,15 @@ export function buildSantuarioCity(){
  }
  const updateFarm=fieldScenery(room);
  const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.forest.x,CITY_STATIONS.forest.z],waterLevel:()=>-1.28});
- room.add(marker('Voltar ao|Santuário antigo',1.4,44,cityGround(1.4,44))); // return orientation visible from gate
+ room.add(marker('Vale antigo|E · Caminho',1.4,44,cityGround(1.4,44)));
+ // A visible, flush storm-drain entrance at the street. The actual galleries
+ // use the shared sewer scene; the hatch is not a fake solid floor opening.
+ const drain=new T.Group();drain.position.set(CITY_SEWER.x,cityGround(CITY_SEWER.x,CITY_SEWER.z)+.04,CITY_SEWER.z);room.add(drain);
+ const rimDrain=new T.Mesh(new T.CylinderGeometry(.91,.91,.09,20),material('#898071'));rimDrain.position.y=-.008;drain.add(rimDrain);
+ const grate=new T.Mesh(new T.CylinderGeometry(.70,.70,.075,20),material('#38413d'));grate.position.y=.045;drain.add(grate);
+ for(let i=-4;i<=4;i++){const x=i*.14,l=Math.sqrt(.67**2-x*x)*2;const bar=new T.Mesh(new T.BoxGeometry(.042,.034,l),material('#b7a58a'));bar.position.set(x,.095,0);drain.add(bar);}
+ drain.traverse(o=>{if(o.isMesh){o.userData.ownGeometry=o.userData.ownMaterial=true;o.receiveShadow=true;}});
+ room.add(marker('Galerias|E · Descer',CITY_SEWER.x+1.15,CITY_SEWER.z,cityGround(CITY_SEWER.x+1.15,CITY_SEWER.z))); // return orientation visible from gate
  let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
  function update(game,x,z,first,reduced){
   updateFarm(game.farm);

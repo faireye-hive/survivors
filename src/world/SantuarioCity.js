@@ -4,8 +4,10 @@ import plan from '../../art/santuario-kit/implantacao/planta.json' with {type:'j
 import art from './SantuarioCity.data.json' with {type:'json'};
 import {FARM_FIELDS} from './Farmland.js';
 import {TOWN_RESIDENTS} from './TownEconomy.js';
-export const CITY_ID='santuario-ampliado', CITY_NAME='Santuário ampliado', CITY_UNIT=50;
+export const CITY_ID='santuario-ampliado', CITY_NAME='Novo Santuário', CITY_UNIT=50;
 export const CITY_ENTRY=Object.freeze({x:83,y:56,range:114});
+export const CITY_SPAWN=Object.freeze({x:0,z:8});
+export const CITY_SEWER=Object.freeze({x:10,z:-8,range:1.8});
 export const CITY_RETURN=Object.freeze({x:0,y:43*50,range:95});
 export const CITY_BOUNDS=Object.freeze({left:-106,right:115,top:-99,bottom:86});
 export const CITY_ART=art,CITY_PLAN=plan;
@@ -97,9 +99,13 @@ export function moveInCity(actor,dx,dy){
  }
  return {x,y,h};
 }
-export function cityRoom(gaze){return {id:CITY_ID,actor:{x:0,y:43*U,h:cityGround(0,43),vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:15,outsideGaze:{...gaze},people:[]};}
+export function cityRoom(gaze,{home=false}={}){
+ const {x,z}=home?CITY_SPAWN:{x:0,z:43};
+ return {id:CITY_ID,actor:{x:x*U,y:z*U,h:cityGround(x,z)+.055,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:15,outsideGaze:{...gaze},people:[]};
+}
 const at=(p,x,z,range)=>Math.hypot(p.x-x*U,p.y-z*U)<=range*U;
 export const nearCityReturn=p=>Math.hypot(p.x-CITY_RETURN.x,p.y-CITY_RETURN.y)<=CITY_RETURN.range;
+export const nearCitySewer=p=>at(p,CITY_SEWER.x,CITY_SEWER.z,CITY_SEWER.range);
 export const nearCityKitchen=p=>at(p,CITY_STATIONS.kitchen.x,CITY_STATIONS.kitchen.z,2.3);
 const anchor={
  'home-west':[-36,22.7],'home-east':[36,6.1],'home-north':[-20,-23.1],
@@ -134,7 +140,8 @@ export function stepCityPeople(room,town,dt){
 export function cityNearResident(room,id,p=room.actor,range=108){return room.people.find(r=>r.id===id&&r.visible&&Math.hypot(p.x-r.x*U,p.y-r.z*U)<=range);}
 export function cityInteraction(room,game){
  const p=room.actor,targets=[];
- if(nearCityReturn(p))targets.push({kind:'room-exit',x:CITY_RETURN.x,y:CITY_RETURN.y,label:'E · Voltar ao Santuário antigo'});
+ if(nearCityReturn(p))targets.push({kind:'room-exit',x:CITY_RETURN.x,y:CITY_RETURN.y,label:'E · Caminho para o Vale antigo'});
+ if(nearCitySewer(p))targets.push({kind:'city-sewer',x:CITY_SEWER.x*U,y:CITY_SEWER.z*U,label:'E · Descer às galerias'});
  for(const f of CITY_FIELDS){const plot=game.farm.plots.find(q=>q.id===f.id);if(!plot||(!plot.ready&&plot.cropId)||!at(p,f.x,f.z,4.0))continue;
   const action=plot.blocked?'clear':plot.ready?'harvest':'plant';
   targets.push({kind:'farm',farmAction:action,key:plot.id,x:f.x*U,y:f.z*U,label:'E · '+(action==='clear'?'Limpar terreno':action==='harvest'?'Colher':'Plantar '+game.farmSeed)+' · '+plot.label});

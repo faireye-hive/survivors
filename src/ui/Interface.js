@@ -78,6 +78,13 @@ export class Interface {
   connect(game){
     this.game=game;
     const action=(id,fn)=>document.getElementById(id).addEventListener('click',fn);
+    action('start-loading-cancel',()=>game.cancelStart());
+    action('start-loading-retry',()=>game.start(this.loadingClass??game.lastClass));
+    action('start-loading-legacy',()=>{this.showStartLoading(null);game.start(this.loadingClass??game.lastClass,{legacy:true});});
+    document.getElementById('start-loading-screen').addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();game.cancelStart();}
+      else this.handleDialogKeys(event,event.currentTarget);
+    });
     action('start-button',()=>{this.persistClass();game.start(this.classId);});
     action('pause-button',()=>game.togglePause());
     action('camera-toggle',()=>{if(game.toggleView())this.focus(this.el.game);});
@@ -177,6 +184,20 @@ export class Interface {
     }else if(!event.shiftKey&&active===last){
       event.preventDefault();first.focus();
     }
+  }
+  showStartLoading(state,classId){
+    const screen=document.getElementById('start-loading-screen');
+    const show=Boolean(state),error=state==='error';
+    if(show&&screen.hidden)this.loadingFocus=document.activeElement;
+    if(classId)this.loadingClass=classId;
+    screen.hidden=!show;
+    for(const id of ['menu','pause-screen','end-screen'])this.el[id].inert=show;
+    document.getElementById('start-loading-title').textContent=error?'Não foi possível abrir os portões':'Abrindo os portões';
+    document.getElementById('start-loading-message').textContent=error?'A cidade não carregou. Tente novamente ou entre temporariamente pelo Vale antigo.':'Carregando a cidade e seus terrenos…';
+    document.getElementById('start-loading-retry').hidden=!error;
+    document.getElementById('start-loading-legacy').hidden=!error;
+    if(show)this.focus(document.getElementById('start-loading-title'));
+    else{this.focus(this.loadingFocus);this.loadingFocus=null;}
   }
   hideScreens(){
     for(const id of ['menu','level-screen','pause-screen','end-screen','shop-screen'])

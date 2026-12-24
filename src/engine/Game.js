@@ -1,4 +1,4 @@
-import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
@@ -122,17 +122,39 @@ export class Game {
     this.dpr=Math.min(window.devicePixelRatio||1,2);
     this.renderer.resize(this.width,this.height,this.dpr);
   }
-  start(classId=this.lastClass){
-    cancelAnimationFrame(this.raf);this.reset(classId);
-    this.state='playing';this.syncLook();this.updateInteractionTarget();this.ui.showPlaying();this.audio.unlock();
+  async start(classId=this.lastClass,{legacy=false}={}){
+    if(this.startRequest)return false;
+    // Unlock while still inside the user gesture; wait for the city before
+    // resetting the expedition or enabling movement. No invisible fallback.
+    this.audio.unlock();
+    if(!legacy&&!loadedCityArt()){
+      const request={classId};this.startRequest=request;this.ui.showStartLoading?.('loading',classId);
+      try{await loadCityArt();}
+      catch(error){
+        if(this.startRequest===request){this.startRequest=null;this.ui.showStartLoading?.('error',classId);}
+        return false;
+      }
+      if(this.startRequest!==request)return false;
+      this.startRequest=null;this.ui.showStartLoading?.(null);
+    }
+    this.flushCalendar?.();cancelAnimationFrame(this.raf);this.reset(classId);
+    if(!legacy){
+      this.interior=cityRoom(this.gaze,{home:true});
+      stepCityPeople(this.interior,this.town,0);this.gaze={yaw:0,pitch:-.04};
+      this.interactionMessage='Você chegou ao Novo Santuário. O portão sul leva ao Vale antigo.';this.interactionMessageTime=9;
+    }
+    this.state='playing';this.syncLook();this.updateInteractionTarget();this.ui.showPlaying();
     this.lastTick=performance.now();this.raf=requestAnimationFrame(this.frame);
+    return true;
   }
+  cancelStart(){this.startRequest=null;this.ui.showStartLoading?.(null);}
+
   backToMenu(){
-    this.flushCalendar?.();cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
+    this.cancelStart();this.flushCalendar?.();cancelAnimationFrame(this.raf);this.raf=0;this.eagleFlight=null;this.state='menu';this.paused=false;this.interior=null;
     this.input.reset();this.syncLook();this.ui.showMenu();this.render();
   }
   togglePause(){
-    if(this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
+    if(this.startRequest||this.state!=='playing'||this.pauseReason==='level'||this.safeZoneOpen)return;
     this.paused=!this.paused;if(this.paused)this.flushCalendar?.();this.pauseReason=this.paused?'manual':null;
     this.input.reset();this.syncLook();this.ui.showPause(this.paused);
     this.lastTick=performance.now();
@@ -275,8 +297,17 @@ export class Game {
       });return true;
     }
     this.interior=cityRoom(this.gaze);stepCityPeople(this.interior,this.town,0);
-    this.interactionMessage="Bem-vindo ao Santuário ampliado";this.interactionMessageTime=3;
+    this.interactionMessage="Bem-vindo ao Novo Santuário";this.interactionMessageTime=3;
     this.gaze={yaw:0,pitch:-.04};this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
+  }
+  enterCitySewer(){
+    const city=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||city?.id!==CITY_ID||!nearCitySewer(city.actor))return false;
+    city.actor.vx=city.actor.vy=0;
+    const sewer=roomSession(SEWER_ID,this.gaze,roomObstacles(SEWER_ID));
+    sewer.cityReturn=city;sewer.hintUntil=8;
+    this.interior=sewer;this.gaze={yaw:0,pitch:-.06};
+    this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
   }
   nearbyTownResident(id){
     if(this.interior?.id===CITY_ID)return cityNearResident(this.interior,id);
@@ -338,6 +369,11 @@ export class Game {
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
+      if(exit.id==='village'&&room.cityReturn){
+        this.interior=room.cityReturn;this.gaze=room.outsideGaze;
+        this.input.reset();this.syncLook();this.farm=getFarm();this.farmTimer=.8;
+        this.updateRoomTarget();this.ui.update(this,true);return true;
+      }
       if(exit.surface){
         this.player.x=exit.surface.x;this.player.y=exit.surface.y;
         this.player.vx=0;this.player.vy=0;
@@ -467,7 +503,7 @@ export class Game {
         site?{kind:'planet-site',key:site.id,label:'E · '+site.name}:null;
     }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
-      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${exit.name}`}
+      this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${room.cityReturn?(exit.id==='village'?'Novo Santuário':exit.name+' (Vale antigo)'):exit.name}`}
         : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
     } else if(room.id===CAVE_ID){
       const link=nearCaveLink(p);
@@ -710,7 +746,7 @@ export class Game {
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
     const cityDistance=Math.hypot(p.x-CITY_ENTRY.x,p.y-CITY_ENTRY.y);
-    if(this.villageActive&&cityDistance<=CITY_ENTRY.range)options.push({kind:'city-door',...CITY_ENTRY,dist:cityDistance,label:'E · Entrar no Santuário ampliado'});
+    if(this.villageActive&&cityDistance<=CITY_ENTRY.range)options.push({kind:'city-door',...CITY_ENTRY,dist:cityDistance,label:'E · Entrar no Novo Santuário'});
     const eagle=roostTarget(this);if(eagle)options.push(eagle);
     const letterStop=contractStop(this);if(letterStop)options.push(letterStop);
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
@@ -824,6 +860,7 @@ export class Game {
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
     if(target.kind==='city-door')return this.enterSantuarioCity();
+    if(target.kind==='city-sewer')return this.enterCitySewer();
     if(target.kind==='city-resident'){
       const r=this.nearbyTownResident(target.key);if(!r||this.interior?.id!==CITY_ID)return false;
       if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
@@ -1000,7 +1037,7 @@ export class Game {
     }
   }
   destroy(){
-    this.flushCalendar?.();window.removeEventListener('pagehide',this.flushCalendar);
+    this.startRequest=null;this.flushCalendar?.();window.removeEventListener('pagehide',this.flushCalendar);
     cancelAnimationFrame(this.raf);this.input.destroy();this.ui.disposeFieldKit?.();this.ui.heroPreview?.destroy();this.renderer.destroy();
     window.removeEventListener('resize',this.resize);
     document.removeEventListener('visibilitychange',this.visibility);

@@ -205,7 +205,7 @@
           <div class="class-readout-stats"><span><b id="class-readout-hp">140</b> PV</span><span><b id="class-readout-armor">2</b> ARM</span><span><b id="class-readout-speed">205</b> MOV</span></div>
         </div>
         <div class="class-save-row"><button type="button" id="save-class" class="ghost-button">Salvar classe</button><small id="class-save-status" role="status">Sua escolha fica neste navegador.</small></div>
-        <button type="button" id="start-button" class="primary-button">Entrar no Santuário <span aria-hidden="true">→</span></button>
+        <button type="button" id="start-button" class="primary-button">Entrar no Novo Santuário <span aria-hidden="true">→</span></button>
         <button type="button" id="open-safe-zone" class="ghost-button farm-menu-entry" aria-haspopup="dialog">
           <span aria-hidden="true">❧</span><span><strong>Zona Segura</strong><small>Plante, negocie e expanda a fortaleza</small></span><span aria-hidden="true">↗</span>
         </button>
@@ -220,6 +220,17 @@
 
       </div>
       <div class="menu-footer">CRÔNICAS DO ÉTER <span>◆</span> MUNDO EM EXPANSÃO</div>
+    </section>
+
+    <section id="start-loading-screen" class="screen overlay-screen" hidden aria-labelledby="start-loading-title" role="dialog" aria-modal="true">
+      <div class="overlay-card panel">
+        <div class="eyebrow">✦ NOVO SANTUÁRIO ✦</div>
+        <h2 id="start-loading-title" tabindex="-1">Abrindo os portões</h2>
+        <p id="start-loading-message" role="status" aria-live="polite">Carregando a cidade e seus terrenos…</p>
+        <button id="start-loading-retry" type="button" class="primary-button" hidden>Tentar novamente</button>
+        <button id="start-loading-legacy" type="button" class="ghost-button" hidden>Entrar pelo Vale antigo</button>
+        <button id="start-loading-cancel" type="button" class="ghost-button">Cancelar</button>
+      </div>
     </section>
 
     <section id="level-screen" class="screen overlay-screen" hidden aria-labelledby="level-title" aria-describedby="level-summary" role="dialog" aria-modal="true">
