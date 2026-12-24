@@ -56,7 +56,7 @@ if(ready){
   ui.openKitchen=createKitchenPanel(game).open;
   const worldButton=document.getElementById('world-safe-zone');
   ui.openVillagePanel=(trigger=worldButton)=>{
-    if(game.state!=='playing'||game.paused||game.safeZoneOpen||!insideFortress(game,game.player))return;
+    if(game.state!=='playing'||game.paused||game.safeZoneOpen||game.eagleFlight||!insideFortress(game,game.player))return;
     game.safeZoneOpen=true;game.input.reset();game.syncLook();
     try{safeZone.open(trigger);}catch(error){resumeFromSafeZone();throw error;}
   };

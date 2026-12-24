@@ -91,7 +91,7 @@ function fire(g,w,target){
 // Only explicit actions create manual attacks. The same hurt/trace functions
 // used by auto combat enforce armor, cover, pierce, ownership and rewards.
 export function canUseCombatActions(g){
-  return isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&g.player.hp>0&&
+  return isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&!g.eagleFlight&&g.player.hp>0&&
     !insideFortress(g,g.player)&&!onVolcanicTrail(g,g.player);
 }
 export function useCombatAction(g,action){

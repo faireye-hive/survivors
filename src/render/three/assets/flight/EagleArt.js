@@ -40,7 +40,7 @@ export function createEagleRoost(){
   const pole=add(stand,bar,wood,-1.55,1.22,-.14);pole.scale.y=2.45;
   const pennon=add(stand,new T.BoxGeometry(.67,.40,.035),blue,-1.24,2.14,-.13);pennon.rotation.z=-.12;
   add(stand,new T.SphereGeometry(.11,8,6),brass,-1.55,2.52,-.14);
-  const border=new T.TorusGeometry(2.04,.047,6,36,Math.PI*1.74),markerMat=new T.MeshStandardMaterial({color:0xffdc8b,emissive:0xe29837,emissiveIntensity:.46,roughness:.7});
+  const border=new T.TorusGeometry(2.65,.075,6,36,Math.PI*1.86),markerMat=new T.MeshStandardMaterial({color:0xffdc8b,emissive:0xe29837,emissiveIntensity:.46,roughness:.7});
   for(const m of MARKS){const p=trackPoint(m.at,m.offset),o=add(gates,border,markerMat,p.x,surfaceElevation(p.x,p.z)+m.height+1.4,p.z);o.rotation.order='YXZ';o.rotation.y=p.yaw;o.rotation.z=-Math.PI*.37;}
   // A distant, non-interactive aerial panorama closes the finite tile pool at
   // altitude. Two static indexed ridgelines; no extra terrain tiles or actors.
@@ -57,11 +57,10 @@ export function createEagleRoost(){
   const ridges=new T.Mesh(rg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));sky.add(ridges);created.add(rg);created.add(ridges.material);
   const haze=new T.Mesh(new T.CircleGeometry(74,64),new T.MeshBasicMaterial({color:0x83998e,fog:false,toneMapped:false}));
   haze.rotation.x=-Math.PI/2;haze.position.y=-1.1;sky.add(haze);created.add(haze.geometry);created.add(haze.material);
-  const hazeColor=new T.Color(0x83998e),normalFog=new T.Color(),normalSky=new T.Color();let tinted=false,placard;
+  const white=new T.Color(0xffffff);let placard;
   function update(game,renderer,first){
     const f=game.eagleFlight,near=game.villageActive&&!game.interior&&Math.hypot(game.player.x/50-ROOST.x,game.player.y/50-ROOST.z)<33;
     sky.visible=!!f;
-    if(!f&&tinted){renderer.scene.fog.color.copy(normalFog);renderer.scene.background.copy(normalSky);tinted=false;}
     root.visible=!!f||near;if(!root.visible)return;
     const time=f?.time??(game.worldTime||0),reduced=Boolean(renderer.motionPreference?.matches);
     if(!placard&&renderer.label){placard=renderer.label('Poleiro do Poente',3.1,.28,'#ffdfa4');placard.position.set(-.64,3.43,0);stand.add(placard);created.add(placard.material);}
@@ -71,9 +70,10 @@ export function createEagleRoost(){
     const x=f?.x??ROOST.x,z=f?.z??ROOST.z,y=surfaceElevation(x,z)+(f?.height??.78),yaw=f?.yaw??-.95;
     bird.position.set(x,y,z);bird.rotation.order='YXZ';bird.rotation.set(0,yaw,f?.bank??0);
     if(!f)return;
-    if(!tinted){normalFog.copy(renderer.scene.fog.color);normalSky.copy(renderer.scene.background);tinted=true;}
-    sky.position.set(x,0,z);renderer.scene.fog.near=17;renderer.scene.fog.far=43;
-    renderer.scene.fog.color.copy(hazeColor);renderer.scene.background.set(0xa7c2c0);
+    sky.position.set(x,0,z);renderer.scene.fog.near=20;renderer.scene.fog.far=48;
+    // The palette is owned by the clock; never paint a daytime sky over night.
+    haze.material.color.copy(renderer.scene.fog.color);
+    ridges.material.color.copy(renderer.scene.fog.color).lerp(white,.45);
     const dx=Math.sin(yaw),dz=Math.cos(yaw),hero=renderer.hero;
     // The hero rig's origin is at the soles; put hips in the saddle, not feet on its back.
     if(hero){
@@ -88,8 +88,11 @@ export function createEagleRoost(){
       const a=game.gaze.yaw,p=game.gaze.pitch,ex=x-.19*dx,ez=z-.19*dz,ey=y+3.12;cam.position.set(ex,ey,ez);cam.lookAt(ex+Math.sin(a)*Math.cos(p),ey+Math.sin(p),ez-Math.cos(a)*Math.cos(p));
     }else{
       // Shoulder/chase view shows rider + bird and the next air current.
-      const gap=cam.aspect<.80?10.6:8.4;cam.position.set(x-dx*gap+dz*2.3,y+5.25,z-dz*gap-dx*2.3);cam.lookAt(x+dx*2.4,y+1.5,z+dz*2.4);
+      const gap=cam.aspect<.80?11.8:9.6;cam.position.set(x-dx*gap,y+4.8,z-dz*gap);cam.lookAt(x+dx*3.5,y+1.1,z+dz*3.5);
     }
+    // The terrain camera is replaced here; center the terrestrial sky on the
+    // actual airborne camera rather than the earlier ground view.
+    renderer.valleySky?.root.position.copy(cam.position);
     cam.updateMatrixWorld(true);
   }
   return {root,update,dispose(){

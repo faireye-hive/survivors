@@ -1,3 +1,4 @@
+import {AIRSPACE,adjustFlightHeight} from '../world/SunsetFlight.js';
 import {paintNauticalGuide} from './MaritimeGuide.js';
 import {SEA_NAME,SEA_ID} from '../world/Archipelago.js';
 import {savedHeroClass,saveHeroClass} from '../storage/HeroClass.js';
@@ -47,7 +48,7 @@ export class Interface {
       'hud-info-title','hud-info-content','hud-info-close',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
-      'world-interact','atlas-action-label','atlas-farm','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','sea-guide','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
+      'world-interact','atlas-action-label','atlas-farm','flight-controls','flight-up','flight-down','flight-help','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','sea-guide','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
       'world-gold','world-wood','world-stone',
       'base-name','base-status','base-goal','base-production',
       'boss-health','boss-health-name','boss-health-level',
@@ -86,6 +87,8 @@ export class Interface {
     action('end-menu',()=>game.backToMenu());
     action('open-shop',()=>this.showShop());
     action('world-interact',()=>game.interact());
+    action('flight-up',()=>{if(adjustFlightHeight(game,2))this.focus(this.el.game);});
+    action('flight-down',()=>{if(adjustFlightHeight(game,-2))this.focus(this.el.game);});
     const jump=this.el['celestial-jump'];
     jump.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();game.queueCelestialJump();}});
     jump.addEventListener('click',e=>{if(e.detail===0)game.queueCelestialJump();});
@@ -182,7 +185,7 @@ export class Interface {
     paintNauticalGuide(this.el['sea-guide'],null);
     const returning=this.el.menu.hidden;
     this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
-    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;this.el['flight-controls'].hidden=true;
     this.closeInfo();
     const best=getProfile();
     this.el['menu-gold'].textContent=best.gold.toLocaleString('pt-BR');
@@ -227,7 +230,7 @@ export class Interface {
     this.focus(this.el.game);
   }
   showPause(paused){
-    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;this.el['flight-controls'].hidden=true;
     this.el['pause-screen'].hidden=!paused;
     if(!paused){this.showPlaying();return;}
     this.el.hud.inert=true;
@@ -272,7 +275,7 @@ export class Interface {
     const fell=game.interior?.id===CELESTIAL_ID&&!won;
     this.el['celestial-jump'].hidden=true;
     this.hideScreens();this.el.hud.hidden=true;this.closeInfo();
-    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;
+    this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;this.el['flight-controls'].hidden=true;
     this.el['end-screen'].hidden=false;
     this.el['end-kicker'].textContent=won?
       '✦ O ÉTER RECONHECE SUA VITÓRIA ✦':fell?'✧ O FIRMAMENTO REIVINDICOU UM HERÓI ✧':'✧ A NÉVOA REIVINDICOU UM HERÓI ✧';
@@ -459,7 +462,16 @@ export class Interface {
       const crop=game.farm.crops.find(c=>c.id===game.farmSeed);
       this.el['world-farm-seed'].textContent='Q · Trocar semente · '+(crop?.label??'');
     }
-    this.el['world-safe-zone'].hidden=Boolean(game.interior)||game.state!=='playing'||game.paused||!insideFortress(game,game.player);
+    const flying=game.eagleFlight?.phase==='cruise'&&game.state==='playing'&&!game.paused&&!game.safeZoneOpen&&!this.miniExpanded;
+    this.el['flight-controls'].hidden=!flying;
+    this.el['flight-up'].disabled=!flying||game.eagleFlight.targetHeight>=AIRSPACE.maxHeight;
+    this.el['flight-down'].disabled=!flying||game.eagleFlight.targetHeight<=AIRSPACE.minHeight;
+    if(flying){
+      const touch=globalThis.matchMedia?.('(pointer:coarse)').matches;
+      const help=(touch?'Joystick: avance, recue e vire':'W/S: avance/recue · A/D: vire · Espaço/Shift: altura')+' · '+Math.round(game.eagleFlight.targetHeight)+' m alvo';
+      if(this.el['flight-help'].textContent!==help)this.el['flight-help'].textContent=help;
+    }
+    this.el['world-safe-zone'].hidden=Boolean(game.interior)||Boolean(game.eagleFlight)||game.state!=='playing'||game.paused||!insideFortress(game,game.player);
     const first=game.viewMode===FIRST;
     const camera=this.el['camera-toggle'];
     this.el.hud.dataset.camera=first?'first':'overhead';
@@ -478,11 +490,11 @@ export class Interface {
     const p=game.player;
     const surfaceName=inVillage(game,p)?(potteryReserved(p.x/50,p.y/50)?'Bairro da Olaria':p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
       game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
-    this.el['village-area-name'].textContent=room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
+    this.el['village-area-name'].textContent=game.eagleFlight?'Voo do Poente':room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
       (room.id===SEA_ID?SEA_NAME:room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
-    const atFarm=!room&&surfaceName==='Fazenda';
+    const atFarm=!room&&!game.eagleFlight&&surfaceName==='Fazenda';
     this.el['atlas-farm'].hidden=!atFarm||!game.farm;
     if(atFarm&&game.farm){
       this.el['village-hud-coins'].textContent=game.farm.coins.toLocaleString('pt-BR');
