@@ -26,11 +26,17 @@ test('moradores usam lotes instanciados, cota do solo e profissões diferentes',
   const m=children.find(c=>c.name.endsWith('water')),matrix=new Matrix4();
   m.getMatrixAt(0,matrix);
   const pos=new Vector3().setFromMatrixPosition(matrix);
-  assert.ok(Math.abs(pos.y-surfaceElevation(people[0].x,people[0].z))<.025);
+  // Body height can move a few centimetres to plant the lower foot.
+  assert.ok(Math.abs(pos.y-surfaceElevation(people[0].x,people[0].z))<.10);
   assert.equal(pos.x,5.5);assert.equal(pos.z,-8);
   const facing=new Vector3(0,0,1).transformDirection(matrix);
   assert.ok(Math.abs(facing.x)<1e-6&&facing.z<-.999);
   assert.ok(children.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)));
+  actors.update([people[0]],1,viewer);
+  const leg=children[0],vertices=leg.geometry.attributes.position,v=new Vector3();
+  let bottom=Infinity;
+  for(let i=0;i<2;i++){leg.getMatrixAt(i,matrix);for(let j=0;j<vertices.count;j++)bottom=Math.min(bottom,v.fromBufferAttribute(vertices,j).applyMatrix4(matrix).y);}
+  assert.ok(Math.abs(bottom-surfaceElevation(people[0].x,people[0].z))<.005);
   assert.equal(actors.update(people,1,{x:99,z:0}),1);
   assert.equal(m.count,0);
   actors.dispose();assert.equal(scene.children.length,0);

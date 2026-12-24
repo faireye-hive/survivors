@@ -40,7 +40,7 @@ export function readNpcArt(gltf,palette={}){
     const limbs=rig?Object.fromEntries(limbNames.map(part=>[part,nodes.get('npc_'+id+'_'+part)])):null;
     // Decode authored sole extremes once as they will be rendered.
     let sole=null;
-    if(rig){
+    {
       const a=near.leg.geometry.getAttribute('position'),v=new Vector3();
       let y=Infinity,zMin=Infinity,zMax=-Infinity;
       for(let i=0;i<a.count;i++)y=Math.min(y,v.fromBufferAttribute(a,i).applyMatrix4(near.leg.decode).y);
@@ -48,7 +48,8 @@ export function readNpcArt(gltf,palette={}){
         v.fromBufferAttribute(a,i).applyMatrix4(near.leg.decode);
         if(v.y<y+.018){zMin=Math.min(zMin,v.z);zMax=Math.max(zMax,v.z);}
       }
-      if(![y,zMin,zMax].every(Number.isFinite)||Math.abs(y+rig.hipY)>.06)continue;
+      if(![y,zMin,zMax].every(Number.isFinite))continue;
+      if(rig&&Math.abs(y+rig.hipY)>.06)continue;
       sole={y,zMin,zMax};
     }
     map.set(id,{near,far:parts.every(part=>far[part])?far:null,skin:p.skin,cloth:p.cloth,rig,sole,

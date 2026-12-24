@@ -36,12 +36,12 @@ export function solveNpcArm(rig,o,side,desired){
   return {shoulder,elbow,wrist,hand};
 }
 // Keep at least one rigid authored boot sole planted while the hips alternate.
-export function npcGait(rig,sole,phase,moving){
-  if(!moving)return {stride:0,bob:0};
-  const stride=Math.sin(phase)*.36;
+export function npcGait(rig,sole,phase,moving,{amplitude=.36,crouch=0}={}){
+  if(!moving&&!crouch)return {stride:0,bob:0};
+  const stride=moving?Math.sin(phase)*amplitude:0;
   const contact=angle=>{
     const c=Math.cos(angle),s=Math.sin(angle);
-    return rig.hipY+sole.y*c-(s>=0?sole.zMax:sole.zMin)*s;
+    return rig.hipY-crouch*.45+sole.y*c-(s>=0?sole.zMax:sole.zMin)*s;
   };
-  return {stride,bob:-Math.min(contact(stride),contact(-stride))};
+  return {stride,bob:-Math.min(contact(stride-crouch*2),contact(-stride-crouch*2))};
 }

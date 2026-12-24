@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TOWN_ANCHORS,TOWN_DUTY_YAW} from '../../world/TownLife.js';
 import {createWorkRig} from './TownWorkRig.js';
-import {occupationPose} from './TownChoreography.js';
+import {occupationPose,walkPhase} from './TownChoreography.js';
 import {npcGait} from './NpcPose.js';
 import {loadNpcArt,loadedNpcArt,npcAppearanceId,npcScale} from './NpcArt.js';
 import {riverWaterLevel} from '../../world/ValleyRiver.js';
@@ -157,7 +157,7 @@ function lower(source){
 }
 const sleeper=(person)=>person.activity==='dormindo'||person.action==='sleep'||person.state==='sleep';
 const coordinate=(p)=>Number.isFinite(p?.x)&&Number.isFinite(p?.z);
-export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=TOWN_ANCHORS.forge,grove:grovePoint=TOWN_ANCHORS.copse,waterLevel=riverWaterLevel,artProvider=loadedNpcArt}={}){
+export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=TOWN_ANCHORS.forge,grove:grovePoint=TOWN_ANCHORS.copse,quarry:quarryPoint=TOWN_ANCHORS.quarry,farmPlot=null,gatherPlot=null,waterLevel=riverWaterLevel,waterReach=null,artProvider=loadedNpcArt}={}){
   const root=new T.Group();root.name='Santuário · moradores';scene?.add(root);
   const source=sources();
   const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94});
@@ -178,9 +178,9 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
   const rig=createWorkRig(batch),stance=new T.Object3D(),base=new T.Matrix4(),fixture=new T.Object3D();
   // TownLife uses the forge contact on the north façade; the workpiece is
   // 55 cm ahead of Hugo. This matrix stays fixed as he walks to market.
-  const grove=new T.Object3D(),quarry=new T.Object3D();
-  for(const [obj,anchor] of [[fixture,'forge'],[grove,'copse']]){
-    const [x,z]=anchor==='forge'?forge:grovePoint;obj.position.set(x,groundAt(x,z),z);
+  const grove=new T.Object3D(),quarry=new T.Object3D(),mine=new T.Object3D(),field=new T.Object3D(),herbs=new T.Object3D();
+  for(const [obj,anchor,position] of [[fixture,'forge',forge],[grove,'copse',grovePoint],[mine,'quarry',quarryPoint],[field,'fields',farmPlot],[herbs,'forest',gatherPlot]]){
+    if(!position)continue;const [x,z]=position;obj.position.set(x,groundAt(x,z),z);
     obj.rotation.y=TOWN_DUTY_YAW[anchor];obj.updateMatrix();
   }
   function artBatch(batches,key,part,n){
@@ -210,6 +210,9 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       rig.station(fixture.matrix);
     if(people.some(p=>p?.id==='elsa'&&typeof p.duty==='string')&&Math.hypot(player.x-grove.position.x,player.z-grove.position.z)<VISIBLE_RADIUS)
       rig.woodlot(grove.matrix);
+    if(people.some(p=>p?.id==='felix'&&typeof p.duty==='string')&&Math.hypot(player.x-mine.position.x,player.z-mine.position.z)<VISIBLE_RADIUS)rig.mineRock(mine.matrix);
+    if(farmPlot&&people.some(p=>p?.id==='ana')&&Math.hypot(player.x-field.position.x,player.z-field.position.z)<VISIBLE_RADIUS)rig.communityPlot(field.matrix);
+    if(gatherPlot&&people.some(p=>p?.id==='davi')&&Math.hypot(player.x-herbs.position.x,player.z-herbs.position.z)<VISIBLE_RADIUS)rig.herbSpot(herbs.matrix);
     const npcArt=artProvider();let rendered=0;
     for(const {person:p,d2} of selected.slice(0,LIMIT)){
       const key=styleFor(p.role);
@@ -242,37 +245,42 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
         if(cache.size>=LIMIT*4)cache.clear();
         cache.set(p.id,ground);
       }
-      const id=hash(p.id);
-      const animated=p.moving&&!reducedMotion&&d2<DETAIL_RADIUS**2;
-      const phase=(Number.isFinite(time)?time:0)*9.5+(id%100)*.77;
-      const gait=anatomy?npcGait(anatomy,appearance.sole,phase,animated):{stride:animated?Math.sin(phase)*.47:0,bob:animated?Math.abs(Math.sin(phase))*.024:0};
-      const {stride,bob}=gait;
-      transform.position.set(p.x,ground.y+bob,p.z);
+      const id=hash(p.id),now=Number.isFinite(time)?time:0;
+      const animated=p.moving&&!reducedMotion&&detailed,phase=walkPhase(now,id);
+      const size=anatomy?1:(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
+      const pose=articulated?occupationPose(p,now,id,reducedMotion||!detailed):null;
+      const crouch=pose?.crouch??0,hipY=anatomy?.hipY??.644;
+      const sole=model&&appearance.sole?appearance.sole:{y:-.642,zMin:-.064,zMax:.212};
+      const nonHuman=key.startsWith('orc-')||key.startsWith('goblin-');
+      const {stride,bob}=nonHuman?{stride:animated?Math.sin(phase)*.47:0,bob:animated?Math.abs(Math.sin(phase))*.024:0}:npcGait({hipY},sole,phase,animated,{amplitude:anatomy ? .36 : .42,crouch});
+      transform.position.set(p.x,ground.y+size*bob,p.z);
       const direction=Number.isFinite(p.yaw)?p.yaw:0;
       transform.rotation.y=articulated?(Number.isFinite(p.dutyYaw)?p.dutyYaw:direction):Math.PI-direction;
-      const size=anatomy?1:(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
       if(key.startsWith('orc-'))transform.scale.set(size*1.18,size*1.12,size*1.16);
       else transform.scale.setScalar(key.startsWith('goblin-')?size*.82:size);
       transform.updateMatrix();
-      let crouch=0;
-      if(articulated){
-        const detail=d2<DETAIL_RADIUS**2,pose=occupationPose(p,Number.isFinite(time)?time:0,id,reducedMotion||!detail);
-        if(pose.action==='drawWater')pose.waterLevel=(waterLevel(p.z)-ground.y)/size;
-        crouch=pose.crouch;
-        if(p.preyVisible&&p.duty==='hunt'&&coordinate(p.preyPoint)&&detail){
-          const q=p.preyPoint;quarry.position.set(q.x,groundAt(q.x,q.z),q.z);
-          quarry.rotation.y=-1.15;quarry.updateMatrix();rig.quarryHare(quarry.matrix,reducedMotion?0:time);
+      if(pose){
+        if(pose.action==='drawWater'){
+          pose.waterLevel=(waterLevel(p.z)-transform.position.y)/size;
+          const reach=waterReach?.(p);
+          if(Number.isFinite(reach)&&reach>1.2){
+            pose.waterReach=reach/size;
+            pose.left=[pose.right[0]-.08,pose.right[1]+.06,pose.right[2]-.15];
+          }
         }
-        // Torso rotates around the pelvis instead of tipping the whole person,
-        // tool or workbench. The arm rig uses the same shoulder contact.
+        if(p.preyVisible&&p.duty==='hunt'&&coordinate(p.preyPoint)&&detailed){
+          const q=p.preyPoint;quarry.position.set(q.x,groundAt(q.x,q.z),q.z);
+          quarry.rotation.y=-1.15;quarry.updateMatrix();rig.quarryHare(quarry.matrix,reducedMotion?0:now);
+        }
         const pivot=anatomy?.torsoPivot??.78;
         stance.position.set(0,pivot*(1-Math.cos(pose.lean))-crouch,-pivot*Math.sin(pose.lean));
         stance.rotation.x=pose.lean;stance.updateMatrix();base.multiplyMatrices(transform.matrix,stance.matrix);
         stamp(upperMesh,base,torsoPart);
-        rig.actor(transform.matrix,pose,model?appearance.cloth:styles[key][0],model?appearance.skin:SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail,Boolean(model&&detailed),anatomy?appearance:null,npcId);
+        rig.actor(transform.matrix,pose,model?appearance.cloth:styles[key][0],model?appearance.skin:SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detailed,Boolean(model&&detailed),anatomy?appearance:null,npcId);
       }else stamp(upperMesh,transform.matrix,torsoPart);
       for(const side of [-1,1]){
-        local.position.set(side*(anatomy?.hipX??.108),(anatomy?.hipY??.644)-crouch*.45,0);local.rotation.x=stride*side-crouch*2;local.updateMatrix();
+        local.position.set(side*(anatomy?.hipX??.108),hipY-crouch*.45,0);
+        local.rotation.x=stride*side-crouch*2;local.updateMatrix();
         world.multiplyMatrices(transform.matrix,local.matrix);
         stamp(legMesh,world,legPart);
       }
