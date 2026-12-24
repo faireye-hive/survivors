@@ -79,13 +79,32 @@
   "hugo": {
     "name": "Hugo",
     "gender": "man",
-    "skin": "#b38361",
-    "cloth": "#695049",
-    "hair": "#4a3128",
-    "accent": "#d0a874",
+    "skin": "#ad7450",
+    "cloth": "#84603f",
+    "hair": "#37241b",
+    "accent": "#b48b54",
     "profession": "smith",
-    "height": 1.793,
-    "scale": 1.0
+    "height": 1.81,
+    "scale": 1,
+    "rig": {
+      "hipY": 0.89,
+      "hipX": 0.112,
+      "torsoPivot": 0.95,
+      "shoulderX": 0.22,
+      "shoulderY": 1.45,
+      "shoulderZ": -0.01,
+      "upperLength": 0.29,
+      "forearmLength": 0.28,
+      "sleeveWidth": 0.18,
+      "forearmWidth": 0.115,
+      "handScale": [
+        0.107,
+        0.183,
+        0.068
+      ],
+      "restX": 0.325,
+      "restY": 0.9
+    }
   },
   "ines": {
     "name": "Inês",
@@ -145,12 +164,31 @@
   "elara": {
     "name": "Elara",
     "gender": "woman",
-    "skin": "#e7b99d",
-    "cloth": "#315b52",
-    "hair": "#663a2a",
-    "accent": "#d3b27b",
+    "skin": "#c68d70",
+    "cloth": "#35463a",
+    "hair": "#512c20",
+    "accent": "#bd925a",
     "profession": "reception",
-    "height": 1.667,
-    "scale": 0.93
+    "height": 1.68,
+    "scale": 1,
+    "rig": {
+      "hipY": 0.82,
+      "hipX": 0.098,
+      "torsoPivot": 0.88,
+      "shoulderX": 0.173,
+      "shoulderY": 1.34,
+      "shoulderZ": -0.01,
+      "upperLength": 0.26,
+      "forearmLength": 0.25,
+      "sleeveWidth": 0.124,
+      "forearmWidth": 0.082,
+      "handScale": [
+        0.086,
+        0.157,
+        0.055
+      ],
+      "restX": 0.265,
+      "restY": 0.865
+    }
   }
 }

@@ -3,14 +3,16 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bucketLanding} from './TownChoreography.js';
+import {solveNpcArm} from './NpcPose.js';
 const INK={iron:'#535863',steel:'#9bafb0',wood:'#8d6848',ash:'#c6a57a',woodEnd:'#c69a68',
   brass:'#be965a',soil:'#746352',straw:'#b6a36a',leaf:'#628253',water:'#6da5ad',white:'#d3c8ad',deep:'#514034'};
 const POOL=480,up=new T.Vector3(0,1,0),HALF=Math.PI/2;
 const scratch=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const off=(p,x=0,y=0,z=0)=>[p[0]+x,p[1]+y,p[2]+z];
+const forgeTip=o=>scratch([.22,1.69,.19],[.20,.89,.55],o.strike);
 export function createWorkRig(batch){
   // Lazy: the old orc village without these town duties needs zero new assets.
-  let meshes,limbMeshes,limbMaterial;const cur=new T.Object3D(),world=new T.Matrix4(),d=new T.Vector3(),swatches=new Map();
+  let meshes,limbMeshes,limbMaterial;const cur=new T.Object3D(),world=new T.Matrix4(),decoded=new T.Matrix4(),d=new T.Vector3(),rollX=new T.Vector3(),rollZ=new T.Vector3(),roll=new T.Matrix4(),swatches=new Map(),authoredMeshes=new Map();
   let rootMatrix=null;
   const white=geo=>{
     const a=new Float32Array(geo.getAttribute('position').count*3);a.fill(1);
@@ -49,21 +51,59 @@ export function createWorkRig(batch){
     }
     return limbMeshes;
   };
-  function stamp(kind,color){
-    const m=['sleeve','forearm','handL','handR'].includes(kind)?enhancedParts()[kind]:parts()[kind];if(m.count>=POOL)return;
-    if(!swatches.has(color))swatches.set(color,new T.Color(color));
+  function stamp(kind,color,authored=null,id=null){
+    let m,part;
+    if(authored){
+      part=authored[kind==='handL'?'hand_l':kind==='handR'?'hand_r':kind];
+      const key=id+':'+kind;
+      m=authoredMeshes.get(key);
+      if(!m){
+        m=batch(part.geometry,32,'Ofícios · blender:'+key,part.material,true);authoredMeshes.set(key,m);
+      }
+    }else m=['sleeve','forearm','handL','handR'].includes(kind)?enhancedParts()[kind]:parts()[kind];
+    if(m.count>=m.instanceMatrix.count)return;
     cur.updateMatrix();world.multiplyMatrices(rootMatrix,cur.matrix);
-    m.setColorAt(m.count,swatches.get(color));m.setMatrixAt(m.count++,world);
+    if(part)m.setMatrixAt(m.count++,decoded.multiplyMatrices(world,part.decode));
+    else{
+      if(!swatches.has(color))swatches.set(color,new T.Color(color));
+      m.setColorAt(m.count,swatches.get(color));m.setMatrixAt(m.count++,world);
+    }
   }
   function item(kind,ink,center,size,rx=0,ry=0,rz=0){
     cur.position.fromArray(center);cur.scale.fromArray(size);cur.rotation.set(rx,ry,rz);stamp(kind,ink);
   }
-  function beam(a,b,diameter,ink,kind='rod',breadth=diameter){
+  function beam(a,b,diameter,ink,kind='rod',breadth=diameter,authored=null,id=null){
     d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const len=d.length();if(len<.001)return;
     cur.position.set((a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5);
-    cur.scale.set(diameter,len,breadth);cur.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));stamp(kind,ink);
+    cur.scale.set(diameter,len,breadth);cur.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));stamp(kind,ink,authored,id);
   }
   const box=(...args)=>item('box',...args),ball=(...args)=>item('ball',...args);
+  function referenceLimbs(o,cloth,skin,appearance,id,detail){
+    const a=appearance.rig,authored=detail?appearance.limbs:null;
+    for(const [side,name] of [[-1,'left'],[1,'right']]){
+      const {shoulder,elbow,wrist,hand}=solveNpcArm(a,o,side,o[name]);
+      // Prop grip follows the solved hand; the impact target stays fixed.
+      o[name]=hand;
+      beam(shoulder,elbow,a.sleeveWidth,cloth,'sleeve',a.sleeveWidth,authored,id);
+      beam(elbow,wrist,a.forearmWidth,skin,'forearm',a.forearmWidth,authored,id);
+      cur.position.fromArray(hand);cur.scale.fromArray(a.handScale);
+      d.set(hand[0]-elbow[0],hand[1]-elbow[1],hand[2]-elbow[2]).normalize();
+      // Put the shaft across the palm (local X), rather than leaving wrist
+      // roll arbitrary while the grip stays anchored to the forearm.
+      const target=o.action==='forge'?(side>0?forgeTip(o):[-.02,.844,.55])
+        :o.action==='sharpen'&&side>0?[-.25+.038*o.wave,.99,.49+.035*o.wave]:null;
+      if(target){
+        rollX.set(target[0]-hand[0],target[1]-hand[1],target[2]-hand[2]);
+        rollX.addScaledVector(d,-rollX.dot(d));
+        if(rollX.lengthSq()>1e-6){
+          rollX.normalize();if(side<0)rollX.negate();
+          rollZ.crossVectors(rollX,d).normalize();
+          cur.quaternion.setFromRotationMatrix(roll.makeBasis(rollX,d,rollZ));
+        }else cur.quaternion.setFromUnitVectors(up,d);
+      }else cur.quaternion.setFromUnitVectors(up,d);
+      stamp(side<0?'handL':'handR',skin,authored,id);
+    }
+  }
   function limbs(o,cloth,skin,enhanced){
     for(const [side,hand] of [[-1,o.left],[1,o.right]]){
       const sh=[side*.255,.78+.54*Math.cos(o.lean)-o.crouch,.54*Math.sin(o.lean)];
@@ -102,7 +142,7 @@ export function createWorkRig(batch){
   function stationaryTool(o){
     const l=o.left,r=o.right,low=o.strike,mid=scratch(l,r,.5),k=o.action;
     if(k==='forge'||k==='mine'||k==='chop'){
-      const tip=k==='forge'?scratch([.22,1.69,.19],[.20,.89,.55],low):scratch([-.03,1.75,.27],k==='chop'?[.03,.78,.68]:[.26,.85,.53],low);
+      const tip=k==='forge'?forgeTip(o):scratch([-.03,1.75,.27],k==='chop'?[.03,.78,.68]:[.26,.85,.53],low);
       beam(r,tip,.046,INK.wood);
       if(k==='forge'){
         box(INK.steel,tip,[.145,.105,.115],.22*(1-low));
@@ -179,10 +219,10 @@ export function createWorkRig(batch){
     for(const x of [-.078,.078])ball('#8c755b',[x,.074,-.07],[.093,.116,.18]);
   }
   return {
-    begin(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))m.count=0;},
-    actor(matrix,o,cloth,skin,detail,enhanced=false){rootMatrix=matrix;limbs(o,cloth,skin,enhanced);if(detail)stationaryTool(o);},
+    begin(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))m.count=0;for(const m of authoredMeshes.values())m.count=0;},
+    actor(matrix,o,cloth,skin,detail,enhanced=false,appearance=null,id=null){rootMatrix=matrix;if(appearance)referenceLimbs(o,cloth,skin,appearance,id,detail);else limbs(o,cloth,skin,enhanced);if(detail)stationaryTool(o);},
     station,woodlot,quarryHare,
-    finish(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}},
-    dispose(){swatches.clear();limbMaterial?.dispose();meshes=null;limbMeshes=null;limbMaterial=null;}
+    finish(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}for(const m of authoredMeshes.values())if(m.count)m.instanceMatrix.needsUpdate=true;},
+    dispose(){swatches.clear();authoredMeshes.clear();limbMaterial?.dispose();meshes=null;limbMeshes=null;limbMaterial=null;}
   };
 }

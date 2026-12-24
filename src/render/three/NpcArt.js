@@ -2,17 +2,19 @@
 // serves the new city and the old valley; a failed file leaves their original
 // residents fully functional.
 import stature from '../../../art/santuario-kit/npcs/escala.json' with {type:'json'};
+import {Vector3} from 'three';
+import {validateNpcRig} from './NpcPose.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const NPC_IDS=Object.freeze(['ana','bento','cira','davi','elsa','felix','gia','hugo','ines','joao','lia','mara','nara','elara']);
 const validId=new Set(NPC_IDS),hex=/^#[0-9a-f]{6}$/i;
 export const npcAppearanceId=id=>id==='elara-guild'?'elara':validId.has(id)?id:null;
-// Same factor applies to the authored body, hands, tools and legs around the
-// feet. It is available before the GLB finishes loading, including fallback.
+// Legacy art/fallback stature is known before GLB loading. Reference rigs
+// are authored directly in metres, so their loaded meshes use unit scale.
 export const npcScale=id=>stature.scaleById[npcAppearanceId(id)]??null;
 export const npcCrownHeight=id=>{const scale=npcScale(id);return scale===null?null:scale*stature.baseCrownMeters;};
-const parts=['upper','full','leg'];
+const parts=['upper','full','leg'],limbNames=['sleeve','forearm','hand_l','hand_r'];
 let art=null,pending=null;
 
 // Preserve the source node's decode transform. Applying that matrix directly
@@ -33,7 +35,24 @@ export function readNpcArt(gltf,palette={}){
     const near=Object.fromEntries(parts.map(part=>[part,nodes.get('npc_'+id+'_'+part)]));
     if(!parts.every(part=>near[part]))continue;
     const far=Object.fromEntries(parts.map(part=>[part,nodes.get('npc_'+id+'_'+part+'_far')]));
-    map.set(id,{near,far:parts.every(part=>far[part])?far:null,skin:p.skin,cloth:p.cloth});
+    const rig=p.rig?validateNpcRig(p.rig):null;
+    if(p.rig&&!rig)continue; // Invalid anatomy must not split the joints.
+    const limbs=rig?Object.fromEntries(limbNames.map(part=>[part,nodes.get('npc_'+id+'_'+part)])):null;
+    // Decode authored sole extremes once as they will be rendered.
+    let sole=null;
+    if(rig){
+      const a=near.leg.geometry.getAttribute('position'),v=new Vector3();
+      let y=Infinity,zMin=Infinity,zMax=-Infinity;
+      for(let i=0;i<a.count;i++)y=Math.min(y,v.fromBufferAttribute(a,i).applyMatrix4(near.leg.decode).y);
+      for(let i=0;i<a.count;i++){
+        v.fromBufferAttribute(a,i).applyMatrix4(near.leg.decode);
+        if(v.y<y+.018){zMin=Math.min(zMin,v.z);zMax=Math.max(zMax,v.z);}
+      }
+      if(![y,zMin,zMax].every(Number.isFinite)||Math.abs(y+rig.hipY)>.06)continue;
+      sole={y,zMin,zMax};
+    }
+    map.set(id,{near,far:parts.every(part=>far[part])?far:null,skin:p.skin,cloth:p.cloth,rig,sole,
+      limbs:limbs&&limbNames.every(part=>limbs[part])?limbs:null});
   }
   if(!map.size)throw new Error('Modelos de moradores ausentes');
   return map;
