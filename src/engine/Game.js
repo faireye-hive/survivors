@@ -171,6 +171,10 @@ export class Game {
   turnView(dx,dy){
     if(this.viewMode!==FIRST||this.state!=='playing'||this.paused||this.safeZoneOpen)return;
     this.gaze=rotateGaze(this.gaze,dx,dy);
+    if(this.eagleFlight?.phase==='cruise'){
+      const yaw=Math.PI-this.gaze.yaw;
+      this.eagleFlight.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    }
   }
   toggleView(){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
@@ -528,7 +532,6 @@ export class Game {
       const dy=Number(this.input.held.has('KeyK'))-Number(this.input.held.has('KeyI'));
       this.turnView(dx*440*dt,dy*385*dt);
     }
-    if(this.eagleFlight){tickFlight(this,dt);return;}
     if(this.town){
       updateTownLife(this.town,dt);
       const e=this.town.economy;
@@ -537,6 +540,7 @@ export class Game {
     // Consume even indoors or in safe areas; never queue a key through a doorway.
     const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
     this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
+    if(this.eagleFlight){tickFlight(this,dt);return;}
     if(this.interior){this.stepRoom(dt);return;}
     this.worldTime+=dt;
     if(this.orcLife)stepOrcLife(this.orcLife,dt,valleyElapsed(this.town?.economy,this.worldTime),this.player);

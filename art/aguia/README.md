@@ -9,12 +9,13 @@ Saia pelo portão sul da vila e procure a bandeira verde-azulada **do lado de fo
 | Ação | Teclado | Toque |
 |---|---|---|
 | Ler o convite / montar | E, ao lado da águia | Botão de interação |
-| Ganhar / perder altura (10–20 m no circuito) | W/S ou setas ↑/↓ | Joystick para cima/baixo |
-| Desviar para os lados | A/D ou setas ←/→ | Joystick para os lados |
+| Avançar / recuar (solte para pairar) | W/S ou setas ↑/↓ | Joystick para cima/baixo |
+| Virar, inclusive parado | A/D ou setas ←/→; mouse na primeira pessoa | Joystick para os lados |
+| Ganhar / perder altura (10–23 m) | Espaço/Shift (ou Q/C) | Subir/Descer, 2 m por toque |
 | Alternar visão pela sela / câmera atrás da ave | V | Botão de câmera |
 | Voltar e desmontar em segurança | E durante o voo | Botão **Pousar** |
 
-A ave segue o **circuito de reconhecimento sobre o vale real**. Tente atravessar as três correntes douradas nas alturas indicadas; não é obrigatório acertá-las para pousar. Ao concluir a volta, ou quando você pedir para voltar, a águia pousa no poleiro e devolve o personagem ao ponto onde montou. O convite e o melhor resultado ficam salvos; uma altura temporária nunca é gravada. Recarregar a página não deixa o personagem preso no ar. Não é voo livre entre planetas, nem um atalho para entrar em ruínas ou templos.
+A ave tem **voo arcade livre dentro do vale**: você escolhe a direção, a velocidade e a altura, e pode pairar soltando os comandos. Não há uma trajetória forçada nem tempo-limite. O HUD indica a corrente dourada mais próxima; passe perto das três em qualquer ordem, e tente novamente se errar. Uma vez nas bordas do vale (X 7–50 m, Z 5–49 m), vire para dentro; não há queda ou perda de vida ao tocar o limite. E retorna automaticamente ao poleiro e devolve o personagem ao ponto onde montou, de qualquer distância. O convite e o melhor resultado ficam salvos; uma altura temporária nunca é gravada. Recarregar a página não deixa o personagem preso no ar. Não é voo livre entre planetas, nem um atalho para entrar em ruínas ou templos. O relógio dos moradores e do céu continua durante o voo.
 
 ![Voo no jogo, câmera em terceira pessoa](voo.jpg)
 

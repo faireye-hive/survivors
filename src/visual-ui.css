@@ -677,3 +677,15 @@ kbd {
 .town-market button:disabled{opacity:.43}
 .town-market button:focus-visible{outline:2px solid #ffe9b3;outline-offset:2px}
 @media(max-width:360px){.town-market{padding:.65rem}.town-market-row{gap:.23rem}.town-market button{font-size:.75rem}}
+
+
+/* A single stack keeps the altitude controls and return button from covering
+   each other, including the narrow touch layout. */
+#flight-controls{pointer-events:auto;display:grid;justify-items:center;gap:5px;max-width:min(92vw,440px);padding:6px 10px;background:#1d3029e8;border:1px solid #af9363;border-radius:10px;color:#f5e6c2;box-shadow:0 3px 12px #0005}
+#flight-controls[hidden]{display:none}
+#flight-help{margin:0;font:600 11px/1.3 system-ui;text-align:center}
+.flight-altitude{display:flex;gap:8px}
+.flight-altitude button{min-height:44px;min-width:96px;padding:5px 12px;border:1px solid #b6a580;border-radius:7px;background:#344b3e;color:#fff2d0;font:700 13px system-ui;touch-action:manipulation}
+.flight-altitude button:disabled{opacity:.45}
+.flight-altitude button:active{background:#607c57}
+.flight-altitude button:focus-visible{outline:2px solid #ffe3ab;outline-offset:2px}
