@@ -5,27 +5,50 @@ import {contractBoard} from './ContractBoard.js';
 import {mainStoryJournal} from './MainStoryJournal.js';
 import {ADVENTURE_REWARDS} from '../data/adventureSkills.js';
 import {QUESTS,acceptQuest,claimQuest,questStatus} from '../world/Quests.js';
+import {CITY_ID} from '../world/SantuarioCity.js';
 import {saveTownWallet} from '../world/TownLife.js';
 
 const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 const labels={available:'Disponível',active:'Em andamento',ready:'Recompensa disponível',claimed:'Concluída'};
 
-export function renderQuestJournal(game,refresh){
+const QUEST_SECTIONS=Object.freeze([
+  ['all','Tudo'],['story','História'],['requests','Moradores'],['exploration','Exploração'],['contracts','Correio']
+]);
+const townQuest=q=>['fair','sopa','guild-intro'].includes(q.id);
+export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}={}){
   const wallet=game.town?.wallet;
   const list=node('section','');list.className='quest-journal';list.setAttribute('aria-label','Missões do Vale');
   if(!wallet)return list;
-  const board=contractBoard(game,refresh),jump=node('button','✉  Correio do Vale · abrir cartas');jump.className='quest-action';jump.type='button';
-  jump.addEventListener('click',()=>{board.scrollIntoView({block:'start'});board.querySelector('h3')?.focus({preventScroll:true});});
-  list.append(jump,mainStoryJournal(game,refresh),board);
+  const intro=node('header','');intro.className='guild-journal-intro';
+  intro.append(node('small','ROSA DOS VENTOS  /  DIÁRIO DA GUILDA'),
+    node('h3','Escolha seu caminho'),node('p','A história, os pedidos e as expedições são independentes. Você pode explorar no seu ritmo.'));
+  const counts=Object.fromEntries(['available','active','ready','claimed'].map(k=>[k,QUESTS.filter(q=>questStatus(wallet,q)===k).length]));
+  const status=node('p',counts.active+' em andamento · '+counts.ready+' prontas · '+counts.claimed+' concluídas');status.className='guild-journal-status';
+  intro.append(status);list.append(intro);
+  const filters=node('nav','');filters.className='guild-journal-filters';filters.setAttribute('aria-label','Categorias do Diário');
+  for(const [key,label] of QUEST_SECTIONS){
+    const b=node('button',label);b.type='button';b.className='guild-filter';b.dataset.questFocus='filter-'+key;
+    b.setAttribute('aria-pressed',String(section===key));b.addEventListener('click',()=>onSelect(key));filters.append(b);
+  }
+  list.append(filters);
+  if(section==='all'||section==='story')list.append(mainStoryJournal(game,refresh));
+  if(section==='all'||section==='contracts'){
+    const board=contractBoard(game,refresh);
+    const jump=node('button','✉  Correio do Vale · abrir cartas');jump.className='quest-action';jump.type='button';
+    jump.addEventListener('click',()=>{board.scrollIntoView({block:'start'});board.querySelector('h3')?.focus({preventScroll:true});});
+    list.append(jump,board);
+  }
   const bell=bellState(wallet);
-  if(bell?.version===1){
+  if(bell?.version===1&&['all','exploration'].includes(section)){
     const card=node('details','');card.className='popover-entry';card.append(node('summary',BELL_TITLE+' · '+(bell.ending?'concluído':'investigação opcional')),node('p',bellHint(bell)));
     for(const [id,known] of [['tower',true],['dock',bell.marks&1],['garden',bell.marks&2],['gear',bell.gear],[bell.ending,Boolean(bell.ending)]])
       if(known)card.append(node('p',BELL_PAGES[id]));
     list.append(card);
   }
-  list.append(node('p','Aceite uma missão, cumpra os objetivos e volte ao Diário para resgatar as moedas da feira.'));
-  for(const q of QUESTS){
+  if(['all','requests','exploration'].includes(section))
+    list.append(node('p','Aceite uma missão, cumpra os objetivos reais e volte ao Diário para resgatar as moedas da feira.'));
+  for(const q of QUESTS.filter(q=>section==='all'||section==='requests'&&townQuest(q)||section==='exploration'&&!townQuest(q)).sort((a,b)=>Number(b.id==='guild-intro')-Number(a.id==='guild-intro'))){
+
     const status=questStatus(wallet,q),state=wallet.quests?.[q.id];
     const card=node('article','');card.className='popover-entry quest-entry';
     const title=node('strong',q.title);
@@ -37,6 +60,8 @@ export function renderQuestJournal(game,refresh){
       objectives.append(node('li',(done?'✓ Feito: ':'')+description));
     });
     card.append(title,meta,objectives);
+    if(!townQuest(q)&&game.interior?.id===CITY_ID)card.append(node('small','Os destinos desta missão ficam no Vale antigo · saída pelo portão sul.'));
+
     if(status==='available'||status==='ready'){
       const button=node('button',status==='available'?'Aceitar missão':'Receber '+q.coins+' moedas');
       button.type='button';button.className='quest-action';
@@ -44,14 +69,17 @@ export function renderQuestJournal(game,refresh){
       button.setAttribute('aria-label',button.textContent+': '+q.title);
       button.addEventListener('click',()=>{
         if(game.state!=='playing'||game.paused||game.safeZoneOpen)return;
-        const changed=status==='available'?acceptQuest(wallet,q.id):claimQuest(wallet,q.id);
+        const next={...wallet,quests:structuredClone(wallet.quests??{})};
+        const changed=status==='available'?acceptQuest(next,q.id):claimQuest(next,q.id);
         if(!changed)return;
-        saveTownWallet(wallet);refresh(q.id);
+        if(!saveTownWallet(next)){button.textContent='Não foi possível salvar. Tente novamente.';return;}
+        wallet.quests=next.quests;wallet.coins=next.coins;refresh(q.id);
       });
       card.append(button);
     }
     list.append(card);
   }
+  if(!['all','exploration'].includes(section))return list;
   const notes=node('details','');notes.className='popover-entry';
   notes.append(node('summary','Caderno de fauna · '+(game.fieldNotes?.size??0)+' / '+Object.keys(SPECIES).length));
   for(const [id,s] of Object.entries(SPECIES)){

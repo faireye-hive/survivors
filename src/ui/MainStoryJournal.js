@@ -1,4 +1,5 @@
 import {STORY_TITLE,chapterTitles,endings,finishStory,startStory,storyState,storyChapter,storyHint,storyNotes} from '../world/MainStory.js';
+import {CITY_ID} from '../world/SantuarioCity.js';
 import {saveTownWallet} from '../world/TownLife.js';
 const el=(tag,t)=>Object.assign(document.createElement(tag),{textContent:t});
 export function mainStoryJournal(game,refresh){
@@ -8,7 +9,11 @@ export function mainStoryJournal(game,refresh){
   card.append(el('small',step===8?'História principal · concluída':'História principal · opcional'));
   const title=el('strong',STORY_TITLE);title.tabIndex=-1;title.dataset.questFocus='main-story';card.append(title);
   if(step)card.append(el('b','Capítulo '+(storyChapter(step)+1)+' · '+chapterTitles[storyChapter(step)]));
-  card.append(el('p',step===8?endings[s.ending].text:storyHint(step)));
+  const city=game.interior?.id===CITY_ID;
+  const hint=city&&[1,3,6].includes(step)?
+    ({1:'Fale com Gia ou leia o bilhete junto à fonte norte da praça central.',3:'Compare o mapa junto à fonte norte da praça do Novo Santuário.',6:'Regresse à fonte norte da praça e entregue o mapa a Gia.'}[step]):storyHint(step);
+  card.append(el('p',step===8?endings[s.ending].text:hint));
+  if(city&&[2,4,5].includes(step))card.append(el('small','As aventuras externas ainda ficam no Vale antigo: use a saída do portão sul.'));
   const button=(label,act)=>{
     const b=el('button',label);b.type='button';b.className='quest-action';b.dataset.questFocus='main-story';
     b.addEventListener('click',()=>{

@@ -1,3 +1,4 @@
+import {GUILD_LOT} from '../world/Guild.js';
 import {CITY_ID,CITY_NAME,cityLotAt} from '../world/SantuarioCity.js';
 import {AIRSPACE,adjustFlightHeight} from '../world/SunsetFlight.js';
 import {paintNauticalGuide} from './MaritimeGuide.js';
@@ -58,7 +59,7 @@ export class Interface {
     this.classId=savedHeroClass()??'guardian';this.game=null;this.lastHud=0;this.lastWeapons='';
     const preview=document.getElementById('hero-preview');
     if(preview)this.heroPreview=new HeroPreview(preview);
-    this.currentPanel=null;this.miniExpanded=false;this.shopTrigger=null;
+    this.currentPanel=null;this.questSection='all';this.guildDesk=false;this.miniExpanded=false;this.shopTrigger=null;
     for(const id of ['level-screen','pause-screen','end-screen','shop-screen']){
       this.el[id].addEventListener('keydown',event=>this.handleDialogKeys(event,this.el[id]));
     }
@@ -340,17 +341,29 @@ export class Interface {
   toggleInfo(type){
     if(this.miniExpanded)this.setMapExpanded(false);
     if(this.currentPanel===type){this.closeInfo(true);return;}
-    this.currentPanel=type;this.el['hud-info'].hidden=false;
+    this.currentPanel=type;this.guildDesk=false;if(type==='records')this.questSection='all';this.game.input.reset();this.game.syncLook();
+    this.el['hud-info'].hidden=false;
     this.el['hud-info'].scrollTop=0;
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded',String(btn.dataset.hudPanel===type)));
     this.renderInfo();
     this.focus(this.el['hud-info-close']);
   }
+  openGuildBoard(section='requests'){
+    if(this.miniExpanded)this.setMapExpanded(false);
+    this.currentPanel='records';this.guildDesk=true;this.questSection=section;
+    this.el['hud-info'].hidden=false;this.el['hud-info'].scrollTop=0;
+    this.game.input.reset();this.game.syncLook();
+    document.querySelectorAll('[data-hud-panel]').forEach(btn=>btn.setAttribute('aria-expanded',String(btn.dataset.hudPanel==='records')));
+    this.renderInfo();this.focus(this.el['hud-info-close']);return true;
+  }
   closeInfo(returnFocus=false){
     const launcher=[...document.querySelectorAll('[data-hud-panel]')]
       .find(button=>button.dataset.hudPanel===this.currentPanel);
-    this.currentPanel=null;this.el['hud-info'].hidden=true;
+    const wasRecords=this.currentPanel==='records';
+    this.currentPanel=null;this.guildDesk=false;this.el['hud-info'].hidden=true;
+    if(wasRecords){this.game?.input.reset();this.game?.syncLook();}
+
     document.querySelectorAll('[data-hud-panel]').forEach(btn=>
       btn.setAttribute('aria-expanded','false'));
     if(returnFocus)this.focus(launcher);
@@ -377,8 +390,11 @@ export class Interface {
         card.append(name,desc);box.append(card);
       }
     }else if(type==='records'){
-      this.el['hud-info-title'].textContent='Diário de missões';
-      box.append(renderQuestJournal(game,id=>this.renderInfo(id)));
+      this.el['hud-info-title'].textContent=this.guildDesk?'Mural da Rosa dos Ventos':'Diário de missões';
+      box.append(renderQuestJournal(game,id=>this.renderInfo(id),{section:this.questSection,onSelect:key=>{
+        this.questSection=key;panel.scrollTop=0;this.renderInfo('filter-'+key);
+      }}));
+      if(this.questSection==='all'){
       add('h3','Recordes da jornada');
       const best=getProfile();
       add('p','Nesta partida: '+formatTime(game.elapsed)+' · '+game.kills+
@@ -395,6 +411,7 @@ export class Interface {
         supplies.woodPerMinute+' madeira e +'+supplies.stonePerMinute+' pedra por minuto.');
       if(supplies.nextRegion)add('p','Próxima fronteira: '+supplies.nextRegion.wood+' madeira · '+supplies.nextRegion.stone+' pedra · '+supplies.nextRegion.cost+' ouro.');
       add('p','Ouro previsto ao fim da expedição: '+this.el['run-gold-preview'].textContent+'.');
+      }
     }else if(type==='help'){
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
@@ -513,7 +530,7 @@ export class Interface {
     const surfaceName=inVillage(game,p)?(potteryReserved(p.x/50,p.y/50)?'Bairro da Olaria':p.x<WEST_DISTRICT_EDGE?'Bairro Oeste':'Santuário'):
       game.villageActive&&p.y>350&&inFarmland(p.x,p.y)?'Fazenda':meteorDistance(p.x/50,p.y/50)<METEOR.outer?'Cratera da Estrela Caída':(p.x>ORC_VILLAGE.bounds.left*50&&p.x<ORC_VILLAGE.bounds.right*50&&p.y>0&&p.y<ORC_VILLAGE.bounds.bottom*50?ORC_VILLAGE.name:null)??explorationExteriorName(p,game.discoveries)??valleyArea(p)??'Santuário';
     this.el['village-area-name'].textContent=game.eagleFlight?'Voo do Poente':room?(celestial?CELESTIAL_NAME:planet?(PLANETS[room.id].name+' · '+describeSignal(room.id,game.expeditions[room.id])):
-      (room.id===CITY_ID?CITY_NAME:room.id===SEA_ID?SEA_NAME:room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
+      (room.id===CITY_ID?(cityLotAt(room.actor.x/50,room.actor.y/50)?.id===GUILD_LOT?'Rosa dos Ventos':CITY_NAME):room.id===SEA_ID?SEA_NAME:room.id===CINDER_ID?CINDER_NAME:null)??DOORS[room.id]?.name??CAVE_NAMES[room.id]??EXPLORATION_ROOMS[room.id]?.name??VALLEY_NAMES[room.id]):surfaceName;
     const village=Boolean(room)||nearVillageFrontier(game,game.player);
     this.el.hud.dataset.village=String(village);
     const atFarm=room?.id===CITY_ID?room.actor.y/50>45:!room&&!game.eagleFlight&&surfaceName==='Fazenda';

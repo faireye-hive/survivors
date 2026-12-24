@@ -1,18 +1,24 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,CITY_CONTRACT_STOPS,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {GUILD_LOT,GUILD_ART,GUILD_CENTRE,guildClerk} from '../../world/Guild.js';
+import {BY_CONTRACT,optionalStamp} from '../../world/ContractCatalog.js';
 import {createTownActors} from './TownActors.js';
 import {buildValleySky} from './ValleySky.js';
 let cityArt=null,pending=null;
 export function loadCityArt(){
  if(cityArt)return Promise.resolve(cityArt);
- if(!pending)pending=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL+'models/santuario/city.glb').then(g=>{
-  const map=new Map();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh)map.set(o.name,o);});
-  for(const [name] of Object.entries(CITY_ART.assets))for(const level of ['near','far'])if(!map.has(name+'__'+level))throw new Error('Modelo ausente: '+name+'__'+level);
-  for(const entry of CITY_ART.static)if(!map.has(entry.name))throw new Error('Geometria ausente: '+entry.name);
-  cityArt=map;return map;
- }).catch(e=>{pending=null;throw e;});
+ if(!pending){
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),base=import.meta.env.BASE_URL+'models/santuario/';
+  pending=Promise.all([loader.loadAsync(base+'city.glb'),loader.loadAsync(base+'guilda.glb')]).then(models=>{
+   const map=new Map();
+   for(const g of models){g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh)map.set(o.name,o);});}
+   for(const name of [...Object.keys(CITY_ART.assets),GUILD_ART.asset])for(const level of ['near','far'])if(!map.has(name+'__'+level))throw new Error('Modelo ausente: '+name+'__'+level);
+   for(const entry of CITY_ART.static)if(!map.has(entry.name))throw new Error('Geometria ausente: '+entry.name);
+   cityArt=map;return map;
+  }).catch(e=>{pending=null;throw e;});
+ }
  return pending;
 }
 export const loadedCityArt=()=>cityArt;
@@ -71,8 +77,9 @@ export function buildSantuarioCity(){
   const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
- for(const [key] of Object.entries(CITY_ART.assets)){
-  const instances=CITY_ART.instances.filter(a=>a.asset===key);if(!instances.length)continue;
+ const cityInstances=CITY_ART.instances.map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
+ for(const key of [...Object.keys(CITY_ART.assets),GUILD_ART.asset]){
+  const instances=cityInstances.filter(a=>a.asset===key);if(!instances.length)continue;
   const meshes={};
   for(const level of ['near','far']){
    const src=cityArt.get(key+'__'+level);
@@ -81,7 +88,16 @@ export function buildSantuarioCity(){
   }
   batches.set(key,{instances,meshes});
  }
+ // Local, unshadowed lamps illuminate the rooms only around the guild.
+ // This avoids casting extra shadow maps across the entire outdoor city.
+ const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
+  const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
+ });
  const updateFarm=fieldScenery(room);
+ const letters=Object.fromEntries(Object.entries(CITY_CONTRACT_STOPS).map(([id,s])=>{
+  const sign=marker('Correio · '+s.name+'|E · Carta',s.x,s.z,cityGround(s.x,s.z));sign.scale.setScalar(.66);sign.visible=false;room.add(sign);return [id,sign];
+ }));
+ const storyMarker=marker('Fonte da praça|Bilhetes de Gia',CITY_STORY_WELL.x,CITY_STORY_WELL.z,cityGround(CITY_STORY_WELL.x,CITY_STORY_WELL.z));storyMarker.scale.setScalar(.78);room.add(storyMarker);
  const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.forest.x,CITY_STATIONS.forest.z],waterLevel:()=>-1.28});
  room.add(marker('Vale antigo|E · Caminho',1.4,44,cityGround(1.4,44)));
  // A visible, flush storm-drain entrance at the street. The actual galleries
@@ -95,7 +111,13 @@ export function buildSantuarioCity(){
  let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
  function update(game,x,z,first,reduced){
   updateFarm(game.farm);
-  residents.update(game.interior.people,game.interior.time,{x,z},reduced);
+  const guildNear=Math.hypot(x-GUILD_CENTRE.x,z-GUILD_CENTRE.z)<13;
+  for(const light of guildLights)light.visible=guildNear;
+  const clerk=guildClerk(game.town),people=clerk?[...game.interior.people,clerk]:game.interior.people;
+  residents.update(people,game.interior.time,{x,z},reduced);
+  const mail=game.town?.wallet?.contracts?.active,events=mail?[BY_CONTRACT.get(mail.id)?.steps[mail.step]?.event,!mail.extraDone&&optionalStamp(mail)?.event]:[];
+  for(const [id,sign] of Object.entries(letters))sign.visible=events.includes('stop:'+id);
+  storyMarker.visible=Boolean(game.town?.wallet?.quests?.mainStory);
   const far=first?84:72,yaw=game.gaze?.yaw??0;
   if(Math.hypot(x-lastX,z-lastZ)<1.7&&far===lastFar&&Math.abs(yaw-lastYaw)<.13)return;
   lastX=x;lastZ=z;lastFar=far;lastYaw=yaw;
@@ -105,7 +127,7 @@ export function buildSantuarioCity(){
     const dx=a.x-x,dz=-a.y-z,d=Math.hypot(dx,dz);if(d>far+10)continue;
     if(first&&d>22&&dx*Math.sin(yaw)-dz*Math.cos(yaw)<d*(d>48?.22:-.35))continue;
     // Keep expensive interior geometry only within human walking distance.
-    const near=d<(key==='sobrado'?16:key==='muro'||key==='torre'?14:22),mesh=near?meshes.near:meshes.far;
+    const near=d<(key==='sobrado'||key==='guilda'?16:key==='muro'||key==='torre'?14:22),mesh=near?meshes.near:meshes.far;
     dummy.position.set(a.x,a.h,-a.y);dummy.rotation.set(0,a.r,0);dummy.scale.set(...[a.scale[0],a.scale[2],a.scale[1]]);dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,matrix.multiplyMatrices(dummy.matrix,mesh.userData.decode));
    }
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;

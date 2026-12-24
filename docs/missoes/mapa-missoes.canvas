@@ -1,0 +1,543 @@
+{
+  "nodes": [
+    {
+      "id": "guild",
+      "type": "text",
+      "x": 580,
+      "y": 100,
+      "width": 740,
+      "height": 130,
+      "text": "### CASA DA ROSA DOS VENTOS\nGuilda de aventureiros · Sobrado noroeste da praça\nMural de pedidos • recepção • Atlas • Diário\n\n_IMPLEMENTADA · cidade principal_",
+      "color": "3"
+    },
+    {
+      "id": "main",
+      "type": "text",
+      "x": 38,
+      "y": 315,
+      "width": 340,
+      "height": 100,
+      "text": "### 01  CAMPANHA\nO mapa dos ausentes",
+      "color": "3"
+    },
+    {
+      "id": "gia",
+      "type": "text",
+      "x": 38,
+      "y": 462,
+      "width": 340,
+      "height": 120,
+      "text": "### Carta de Gia\nA carta no mapa e o bilhete do poço.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "pistas",
+      "type": "text",
+      "x": 38,
+      "y": 616,
+      "width": 340,
+      "height": 120,
+      "text": "### Duas pistas, uma necessária\nGruta do Eco OU Ruínas do Dao.\nA segunda é opcional.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "poco",
+      "type": "text",
+      "x": 38,
+      "y": 770,
+      "width": 340,
+      "height": 120,
+      "text": "### Volta ao poço\nRecuperar o nome de Luzia.\n+12 moedas uma vez.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "cinder",
+      "type": "text",
+      "x": 38,
+      "y": 924,
+      "width": 340,
+      "height": 120,
+      "text": "### Estrela Caída\nCratera → Cidade de Cinza.\nLer o memorial.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "temple",
+      "type": "text",
+      "x": 38,
+      "y": 1078,
+      "width": 340,
+      "height": 120,
+      "text": "### Monte das Brasas\nSubida → vulcão → templo.\nEcos dos planetas opcionais.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "ending",
+      "type": "text",
+      "x": 38,
+      "y": 1232,
+      "width": 340,
+      "height": 120,
+      "text": "### Regressar a Gia\nPoço → Diário: bordar os nomes\nOU compartilhar rotas. +32 moedas.\n\n_E_",
+      "color": "3"
+    },
+    {
+      "id": "town",
+      "type": "text",
+      "x": 406,
+      "y": 315,
+      "width": 340,
+      "height": 100,
+      "text": "### 02  CIDADE VIVA\nPedidos de moradores",
+      "color": "4"
+    },
+    {
+      "id": "welcome",
+      "type": "text",
+      "x": 406,
+      "y": 462,
+      "width": 340,
+      "height": 120,
+      "text": "### Rosa dos Ventos\nRecepção → mural → Atlas.\n\n_E_",
+      "color": "4"
+    },
+    {
+      "id": "daily",
+      "type": "text",
+      "x": 406,
+      "y": 616,
+      "width": 340,
+      "height": 120,
+      "text": "### Comida e comércio\nLia: primeiras trocas · João: sopa.\nAna: colheita e venda.\n\n_E / P_",
+      "color": "4"
+    },
+    {
+      "id": "jobs",
+      "type": "text",
+      "x": 406,
+      "y": 770,
+      "width": 340,
+      "height": 120,
+      "text": "### Ofícios e serviços\nHugo: ferramentas · Bento: água.\nGia: iluminação das ruas.\n\n_P_",
+      "color": "4"
+    },
+    {
+      "id": "build",
+      "type": "text",
+      "x": 406,
+      "y": 924,
+      "width": 340,
+      "height": 120,
+      "text": "### Projetos da comunidade\nReparo do poço ou casa de viajantes.\nEscolher e construir em etapas.\n\n_P_",
+      "color": "4"
+    },
+    {
+      "id": "world",
+      "type": "text",
+      "x": 774,
+      "y": 315,
+      "width": 340,
+      "height": 100,
+      "text": "### 03  EXPEDIÇÕES\nRuínas e território",
+      "color": "5"
+    },
+    {
+      "id": "sewer",
+      "type": "text",
+      "x": 774,
+      "y": 462,
+      "width": 340,
+      "height": 120,
+      "text": "### Galerias da cidade\nSinais do trabalhador · comporta.\nAcesso existente; novos arcos.\n\n_E / P_",
+      "color": "5"
+    },
+    {
+      "id": "ruins",
+      "type": "text",
+      "x": 774,
+      "y": 616,
+      "width": 340,
+      "height": 120,
+      "text": "### Pedreiras e ruínas\nMapear trilhas · inscrições Dao.\nSegredos e atalhos.\n\n_E / P_",
+      "color": "5"
+    },
+    {
+      "id": "meteor",
+      "type": "text",
+      "x": 774,
+      "y": 770,
+      "width": 340,
+      "height": 120,
+      "text": "### Cratera e submundo\nInvestigar a luz e voltar à superfície.\nO sino: barca OU enfermaria.\n\n_E / P_",
+      "color": "5"
+    },
+    {
+      "id": "mountain",
+      "type": "text",
+      "x": 774,
+      "y": 924,
+      "width": 340,
+      "height": 120,
+      "text": "### Montanha e territórios\nAbrigo · subida · Furna dos dragões.\nPosto e praça dos orcs.\n\n_E / P_",
+      "color": "5"
+    },
+    {
+      "id": "travel",
+      "type": "text",
+      "x": 1142,
+      "y": 315,
+      "width": 340,
+      "height": 100,
+      "text": "### 04  FAUNA E VIAGEM\nAventura sem combate obrigatório",
+      "color": "6"
+    },
+    {
+      "id": "fauna",
+      "type": "text",
+      "x": 1142,
+      "y": 462,
+      "width": 340,
+      "height": 120,
+      "text": "### Naturalistas\nCira: observar comportamento.\nDomar com skill do Andarilho.\n\n_E / P_",
+      "color": "6"
+    },
+    {
+      "id": "elves",
+      "type": "text",
+      "x": 1142,
+      "y": 616,
+      "width": 340,
+      "height": 120,
+      "text": "### Bosques e povos\nAjudar a aldeia élfica.\nRecompensa em relação e acesso.\n\n_P_",
+      "color": "6"
+    },
+    {
+      "id": "eagle",
+      "type": "text",
+      "x": 1142,
+      "y": 770,
+      "width": 340,
+      "height": 120,
+      "text": "### Casa da Falcoeira\nEscada → terraço → voo arcade.\nPouso no mesmo local.\n\n_E / P_",
+      "color": "6"
+    },
+    {
+      "id": "coast",
+      "type": "text",
+      "x": 1142,
+      "y": 924,
+      "width": 340,
+      "height": 120,
+      "text": "### Porto das Marés\nBarco · farol · pesca · ilhas.\nNovos relatos e segredos.\n\n_E / P_",
+      "color": "6"
+    },
+    {
+      "id": "planets",
+      "type": "text",
+      "x": 1142,
+      "y": 1078,
+      "width": 340,
+      "height": 120,
+      "text": "### Templo e planetas\nSelene → Nimbo → Âmbar (riscos 1–3).\nEcos opcionais; acesso preservado.\n\n_E / P_",
+      "color": "6"
+    },
+    {
+      "id": "contracts",
+      "type": "text",
+      "x": 1510,
+      "y": 315,
+      "width": 340,
+      "height": 100,
+      "text": "### 05  CONTRATOS\nRenováveis e independentes"
+    },
+    {
+      "id": "post",
+      "type": "text",
+      "x": 1510,
+      "y": 462,
+      "width": 340,
+      "height": 120,
+      "text": "### Correio do Vale\n9 cartas autorais existentes.\n3 ofertas por edição.\n\n_E_"
+    },
+    {
+      "id": "types",
+      "type": "text",
+      "x": 1510,
+      "y": 616,
+      "width": 340,
+      "height": 120,
+      "text": "### Três famílias\nMalotes • cartografia • fauna.\nDesvios opcionais.\n\n_E_"
+    },
+    {
+      "id": "rotation",
+      "type": "text",
+      "x": 1510,
+      "y": 770,
+      "width": 340,
+      "height": 120,
+      "text": "### Ofertas relevantes\nDisponibilidade real por região,\nestoque e horário; sem repetição.\n\n_P_"
+    },
+    {
+      "id": "claim",
+      "type": "text",
+      "x": 1510,
+      "y": 924,
+      "width": 340,
+      "height": 120,
+      "text": "### Entrega e recibo\nUm pagamento por trabalho.\nSem expiração de carta aceita.\n\n_E_"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1",
+      "fromNode": "guild",
+      "fromSide": "bottom",
+      "toNode": "main",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-2",
+      "fromNode": "main",
+      "fromSide": "bottom",
+      "toNode": "gia",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-3",
+      "fromNode": "gia",
+      "fromSide": "bottom",
+      "toNode": "pistas",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-4",
+      "fromNode": "pistas",
+      "fromSide": "bottom",
+      "toNode": "poco",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-5",
+      "fromNode": "poco",
+      "fromSide": "bottom",
+      "toNode": "cinder",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-6",
+      "fromNode": "cinder",
+      "fromSide": "bottom",
+      "toNode": "temple",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-7",
+      "fromNode": "temple",
+      "fromSide": "bottom",
+      "toNode": "ending",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "3"
+    },
+    {
+      "id": "edge-8",
+      "fromNode": "guild",
+      "fromSide": "bottom",
+      "toNode": "town",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "edge-9",
+      "fromNode": "town",
+      "fromSide": "left",
+      "toNode": "welcome",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "edge-10",
+      "fromNode": "town",
+      "fromSide": "left",
+      "toNode": "daily",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "edge-11",
+      "fromNode": "town",
+      "fromSide": "left",
+      "toNode": "jobs",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "edge-12",
+      "fromNode": "town",
+      "fromSide": "left",
+      "toNode": "build",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "4"
+    },
+    {
+      "id": "edge-13",
+      "fromNode": "guild",
+      "fromSide": "bottom",
+      "toNode": "world",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "edge-14",
+      "fromNode": "world",
+      "fromSide": "left",
+      "toNode": "sewer",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "edge-15",
+      "fromNode": "world",
+      "fromSide": "left",
+      "toNode": "ruins",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "edge-16",
+      "fromNode": "world",
+      "fromSide": "left",
+      "toNode": "meteor",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "edge-17",
+      "fromNode": "world",
+      "fromSide": "left",
+      "toNode": "mountain",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "5"
+    },
+    {
+      "id": "edge-18",
+      "fromNode": "guild",
+      "fromSide": "bottom",
+      "toNode": "travel",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-19",
+      "fromNode": "travel",
+      "fromSide": "left",
+      "toNode": "fauna",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-20",
+      "fromNode": "travel",
+      "fromSide": "left",
+      "toNode": "elves",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-21",
+      "fromNode": "travel",
+      "fromSide": "left",
+      "toNode": "eagle",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-22",
+      "fromNode": "travel",
+      "fromSide": "left",
+      "toNode": "coast",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-23",
+      "fromNode": "travel",
+      "fromSide": "left",
+      "toNode": "planets",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "6"
+    },
+    {
+      "id": "edge-24",
+      "fromNode": "guild",
+      "fromSide": "bottom",
+      "toNode": "contracts",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "color": ""
+    },
+    {
+      "id": "edge-25",
+      "fromNode": "contracts",
+      "fromSide": "left",
+      "toNode": "post",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": ""
+    },
+    {
+      "id": "edge-26",
+      "fromNode": "contracts",
+      "fromSide": "left",
+      "toNode": "types",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": ""
+    },
+    {
+      "id": "edge-27",
+      "fromNode": "contracts",
+      "fromSide": "left",
+      "toNode": "rotation",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": ""
+    },
+    {
+      "id": "edge-28",
+      "fromNode": "contracts",
+      "fromSide": "left",
+      "toNode": "claim",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": ""
+    }
+  ]
+}

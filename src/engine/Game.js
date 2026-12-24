@@ -1,4 +1,5 @@
-import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
@@ -190,10 +191,10 @@ export class Game {
     }
   }
   syncLook(){
-    this.input?.setLookEnabled?.(this.viewMode===FIRST&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen);
+    this.input?.setLookEnabled?.(this.viewMode===FIRST&&this.state==='playing'&&!this.paused&&!this.safeZoneOpen&&!(this.interior?.id===CITY_ID&&this.ui?.currentPanel==='records'));
   }
   turnView(dx,dy){
-    if(this.viewMode!==FIRST||this.state!=='playing'||this.paused||this.safeZoneOpen)return;
+    if(this.viewMode!==FIRST||this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior?.id===CITY_ID&&this.ui?.currentPanel==='records')return;
     this.gaze=rotateGaze(this.gaze,dx,dy);
     if(this.eagleFlight?.phase==='cruise'){
       const yaw=Math.PI-this.gaze.yaw;
@@ -477,7 +478,11 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
-    if(room.id===CITY_ID){this.nearbyInteraction=cityInteraction(room,this);this.interactionHint=this.nearbyInteraction?.label??null;return;}
+    if(room.id===CITY_ID){
+      const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
+      this.nearbyInteraction=[local,post].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.interactionHint=this.nearbyInteraction?.label??null;return;
+    }
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
@@ -523,6 +528,7 @@ export class Game {
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     if(room.id===CITY_ID){
+      if(this.ui?.currentPanel==='records'){p.vx=p.vy=0;this.input.reset();stepCityPeople(room,this.town,dt);return;}
       const speed=this.player.speed*.93,n=moveInCity(p,v.x*speed*dt,v.y*speed*dt);
       p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
       if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
@@ -858,12 +864,28 @@ export class Game {
   }
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
-    if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(this.safeZoneOpen||this.paused||target.kind==='project'||this.interior?.id===CITY_ID&&this.ui?.currentPanel==='records')return false;
     if(target.kind==='city-door')return this.enterSantuarioCity();
     if(target.kind==='city-sewer')return this.enterCitySewer();
+    if(target.kind==='guild-point'){
+      const result=visitGuild(this,target.key,saveTownWallet);
+      if(!result.ok){if(result.message)this.explorationNotice(result.message);return false;}
+      this.explorationNotice(result.message,7);
+      if(target.key==='atlas'){this.ui.setMapExpanded?.(true);this.input.reset();return true;}
+      this.ui.openGuildBoard?.(target.key==='archive'?'story':'requests');return true;
+    }
+    if(target.kind==='city-story-well'){
+      const s=storyState(this.town.wallet);
+      if(this.interior?.id!==CITY_ID||!nearCityStoryWell(this.interior.actor)||!storyWellPrompt(s))return false;
+      this.explorationNotice(this.recordStory('well')||(s.ending?endings[s.ending].well:storyHint(s.step)),14);return true;
+    }
     if(target.kind==='city-resident'){
       const r=this.nearbyTownResident(target.key);if(!r||this.interior?.id!==CITY_ID)return false;
       if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
+      if(r.id==='gia'&&storyState(this.town.wallet)){
+        const s=storyState(this.town.wallet);
+        this.explorationNotice(this.recordStory('gia')||(s.ending?endings[s.ending].gia:storyHint(s.step)),14);return true;
+      }
       this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
     }
     if(target.kind==='dispatch-stop'){

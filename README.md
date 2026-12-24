@@ -243,3 +243,5 @@ Os [ofícios do Santuário](docs/OFICIOS_DO_SANTUARIO.md) descrevem onde encontr
 No Santuário, abra o Diário para ler cartas de moradores: leve encomendas pela cidade, investigue pistas em ruínas ou observe animais no ambiente. [Como jogar e escrever novas cartas](docs/CORREIO_DO_VALE.md).
 
 [Atlas de expansão do Novo Santuário](docs/art/santuario-regiao/README.md): proposta de terreno, montanha, cratera, galerias, fauna, porto e terraço da falcoeira.
+
+A [Casa da Rosa dos Ventos](docs/missoes/README.md) fica no sobrado com estandartes verdes a noroeste da praça do Novo Santuário. Entre pela porta, leia o mural, fale com Elara e visite o Atlas. O arquivo fica no andar superior; as missões novas ainda dependem da expansão regional.
