@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {TOWN_ANCHORS,TOWN_DUTY_YAW} from '../../world/TownLife.js';
 import {createWorkRig} from './TownWorkRig.js';
 import {occupationPose} from './TownChoreography.js';
+import {npcGait} from './NpcPose.js';
 import {loadNpcArt,loadedNpcArt,npcAppearanceId,npcScale} from './NpcArt.js';
 import {riverWaterLevel} from '../../world/ValleyRiver.js';
 import {surfaceElevation} from '../../world/Volcano.js';
@@ -221,6 +222,7 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       // across the bounded 39m neighbourhood rather than changing identity.
       const model=appearance&&(farLod?appearance.far:appearance.near);
       const modelKey=model?'blender:'+npcId+':'+(articulated?'upper':'full')+(farLod?'_far':''):articulated?'ofício:'+key:key;
+      const anatomy=model&&appearance.rig;
       const torsoPart=model&&(articulated?model.upper:model.full);
       const legPart=model&&model.leg;
       let upperMesh,legMesh=legs;
@@ -243,12 +245,12 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
       const id=hash(p.id);
       const animated=p.moving&&!reducedMotion&&d2<DETAIL_RADIUS**2;
       const phase=(Number.isFinite(time)?time:0)*9.5+(id%100)*.77;
-      const stride=animated?Math.sin(phase)*.47:0;
-      const bob=animated?Math.abs(Math.sin(phase))*.024:0;
+      const gait=anatomy?npcGait(anatomy,appearance.sole,phase,animated):{stride:animated?Math.sin(phase)*.47:0,bob:animated?Math.abs(Math.sin(phase))*.024:0};
+      const {stride,bob}=gait;
       transform.position.set(p.x,ground.y+bob,p.z);
       const direction=Number.isFinite(p.yaw)?p.yaw:0;
       transform.rotation.y=articulated?(Number.isFinite(p.dutyYaw)?p.dutyYaw:direction):Math.PI-direction;
-      const size=(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
+      const size=anatomy?1:(npcId?npcScale(npcId):null)??((p.id==='hugo'||p.id==='elsa')?1:.92+(id%9)*.019);
       if(key.startsWith('orc-'))transform.scale.set(size*1.18,size*1.12,size*1.16);
       else transform.scale.setScalar(key.startsWith('goblin-')?size*.82:size);
       transform.updateMatrix();
@@ -263,13 +265,14 @@ export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=T
         }
         // Torso rotates around the pelvis instead of tipping the whole person,
         // tool or workbench. The arm rig uses the same shoulder contact.
-        stance.position.set(0,.78*(1-Math.cos(pose.lean))-crouch,-.78*Math.sin(pose.lean));
+        const pivot=anatomy?.torsoPivot??.78;
+        stance.position.set(0,pivot*(1-Math.cos(pose.lean))-crouch,-pivot*Math.sin(pose.lean));
         stance.rotation.x=pose.lean;stance.updateMatrix();base.multiplyMatrices(transform.matrix,stance.matrix);
         stamp(upperMesh,base,torsoPart);
-        rig.actor(transform.matrix,pose,model?appearance.cloth:styles[key][0],model?appearance.skin:SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail,Boolean(model&&detailed));
+        rig.actor(transform.matrix,pose,model?appearance.cloth:styles[key][0],model?appearance.skin:SKIN[Object.keys(styles).indexOf(key)%SKIN.length],detail,Boolean(model&&detailed),anatomy?appearance:null,npcId);
       }else stamp(upperMesh,transform.matrix,torsoPart);
       for(const side of [-1,1]){
-        local.position.set(side*.108,.644-crouch*.45,0);local.rotation.x=stride*side-crouch*2;local.updateMatrix();
+        local.position.set(side*(anatomy?.hipX??.108),(anatomy?.hipY??.644)-crouch*.45,0);local.rotation.x=stride*side-crouch*2;local.updateMatrix();
         world.multiplyMatrices(transform.matrix,local.matrix);
         stamp(legMesh,world,legPart);
       }

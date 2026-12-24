@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Vector
 p=Path(bpy.data.filepath).parent
 st=json.loads((p/'escala.json').read_text())['scaleById']
+model=json.loads((p.parents[2]/'public/models/santuario/npcs.json').read_text())
 scene=bpy.context.scene
 chosen={'elara':(-1.8,'Elara · 1,68 m'),'hugo':(-.62,'Hugo · 1,81 m'),'ana':(.62,'Ana · 1,73 m'),'felix':(1.8,'Félix · 1,86 m')}
 for o in list(scene.objects):
@@ -16,8 +17,9 @@ for o in list(scene.objects):
  old_x=o.location.x
  arr=list(st);i=arr.index(id);old_center=(i%7-3)*.86
  leg=o.instance_collection.name.endswith('pernas')
- o.location=(chosen[id][0]+((-.108 if old_x<old_center else .108)*st[id] if leg else 0),0,.644*st[id] if leg else 0)
- o.scale=(st[id],)*3
+ scale=model[id]['scale'];rig=model[id].get('rig') or {};hipX=rig.get('hipX',.108);hipY=rig.get('hipY',.644)
+ o.location=(chosen[id][0]+((-hipX if old_x<old_center else hipX)*scale if leg else 0),0,hipY*scale if leg else 0)
+ o.scale=(scale,)*3
 def mat(name,rgb):
  m=bpy.data.materials.new(name);m.diffuse_color=(*rgb,1);m.use_nodes=True
  m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(*rgb,1)

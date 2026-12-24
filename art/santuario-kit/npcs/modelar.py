@@ -381,14 +381,17 @@ def export_geometry(name,source,offset=(0,0,0)):
   for p in me.polygons:
    fs.append(tuple(base+i for i in p.vertices));smooth.append(p.use_smooth)
    mat=me.materials[p.material_index] if me.materials else None
-   colors.append(tuple(mat.diffuse_color) if mat else (1,1,1,1))
+   attr=me.color_attributes.get('Color')
+   if attr and attr.domain in ('POINT','CORNER'):
+    colors.append([tuple(attr.data[me.loops[li].vertex_index if attr.domain=='POINT' else li].color) for li in p.loop_indices])
+   else:colors.append([tuple(mat.diffuse_color) if mat else (1,1,1,1)]*len(p.loop_indices))
  me=bpy.data.meshes.new(name);me.from_pydata(vs,[],fs);me.update()
  o=bpy.data.objects.new(name,me);EXPORT.objects.link(o)
  ca=me.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
  me.color_attributes.active_color=ca
  for i,p in enumerate(me.polygons):
   p.use_smooth=smooth[i]
-  for j in p.loop_indices:ca.data[j].color=colors[i]
+  for j,c in zip(p.loop_indices,colors[i]):ca.data[j].color=c
  me.materials.append(WHITE)
  return o
 def render_settings(path,resx,resy):
@@ -407,30 +410,69 @@ def camera(loc,target,ortho):
 WHITE=material('#ffffff')
 # White material supplies vertex color to runtime and to GLB.
 EXPORT=collection('EXPORT_RUNTIME')
+exec(compile((HERE/'referencia'/'personagens.py').read_text(),str(HERE/'referencia'/'personagens.py'),'exec'))
 metadata={}
 limit=os.environ.get('NPC_LIMIT')
 for i,row in enumerate(PEOPLE):
  id,name,sex,skin,hair,cloth,accent,job,style=row
  if limit and id not in limit.split(','):continue
- COL=collection(id+' · tronco');body(sex,skin,hair,cloth,accent,job,i)
- face(sex,skin,hair,i,style);headwear(job,skin,hair,cloth,accent);upper=COL
- COL=collection(id+' · braços');static_arms(sex,skin,cloth,accent);arms=COL
- COL=collection(id+' · pernas');leg(sex,cloth,accent,job);legs=COL
+ reference=id in REFPAL
+ extra={}
+ COL=collection(id+' · tronco')
+ if reference:
+  ref_upper(id)
+  pal=REFPAL[id];skin,hair,cloth,accent=(pal[k] for k in ('skin','hair','cloth','accent'))
+  bpy.context.view_layer.update()
+  crown=REFDATA[id]['crown'];top=max((o.matrix_world@v.co).z for o in COL.objects if o.type=='MESH' for v in o.data.vertices)
+  if top>crown+.001:
+   mul=(pal['height']-crown)/(top-crown)
+   for o in COL.objects:
+    if o.type!='MESH':continue
+    m=o.matrix_world.copy();inv=m.inverted()
+    for vert in o.data.vertices:
+     p=m@vert.co
+     if p.z>crown:p.z=crown+(p.z-crown)*mul;vert.co=inv@p
+ else:
+  body(sex,skin,hair,cloth,accent,job,i);face(sex,skin,hair,i,style);headwear(job,skin,hair,cloth,accent)
+ upper=COL
+ if reference:
+  for part in ('sleeve','forearm','hand_l','hand_r'):
+   COL=collection(id+' · '+part);COL.use_fake_user=True
+   if part.startswith('hand_'):ref_hand(id,part[-1])
+   else:ref_limb(id,part)
+   extra[part]=COL
+ COL=collection(id+' · braços')
+ if reference:ref_static(id,extra)
+ else:static_arms(sex,skin,cloth,accent)
+ arms=COL
+ COL=collection(id+' · pernas')
+ if reference:ref_leg(id)
+ else:leg(sex,cloth,accent,job)
+ legs=COL
  bpy.context.view_layer.update()
  export_geometry('npc_'+id+'_upper',upper.objects)
  export_geometry('npc_'+id+'_full',list(upper.objects)+list(arms.objects))
  export_geometry('npc_'+id+'_leg',legs.objects)
- if not limit:
+ for part,c in extra.items():export_geometry('npc_'+id+'_'+part,c.objects)
+ if reference:
+  for key,maxtris in [('upper',30000),('full',34000)]:
+   o=bpy.data.objects['npc_'+id+'_'+key];o.data.calc_loop_triangles();n=len(o.data.loop_triangles)
+   if n>maxtris:
+    bpy.context.view_layer.objects.active=o
+    d=o.modifiers.new('Orçamento da arte de referência','DECIMATE');d.ratio=maxtris/n;d.use_collapse_triangulate=True;bpy.ops.object.modifier_apply(modifier=d.name)
+   print('REF_NEAR',id,key,n,'=>',maxtris if n>maxtris else n)
+ if not limit or reference:
   for key,ratio in (('upper',.28),('full',.28),('leg',.4)):
    src=bpy.data.objects['npc_'+id+'_'+key]
    far=src.copy();far.data=src.data.copy();far.name=src.name+'_far';EXPORT.objects.link(far)
    bpy.context.view_layer.objects.active=far
    m=far.modifiers.new('LOD distância','DECIMATE');m.ratio=ratio;m.use_collapse_triangulate=True
    bpy.ops.object.modifier_apply(modifier=m.name)
- metadata[id]={'name' :name,'gender':'woman' if sex=='f' else 'man','skin':skin,'cloth':cloth,'hair':hair,'accent':accent,'profession':job,'height':round(STATURE['baseCrownMeters']*STATURE['scaleById'][id],3),'scale':STATURE['scaleById'][id]}
+ metadata[id]={'name':name,'gender':'woman' if sex=='f' else 'man','skin':skin,'cloth':cloth,'hair':hair,'accent':accent,'profession':job,'height':REFPAL[id]['height'] if reference else round(STATURE['baseCrownMeters']*STATURE['scaleById'][id],3),'scale':1 if reference else STATURE['scaleById'][id]}
+ if reference:metadata[id]['rig']=REFPAL[id]['rig']
  # Move source to hidden rendering collection after export; individual objects
  # remain accessible/editable. Instances use collections regardless of linking.
- for c in [upper,arms,legs]:scene.collection.children.unlink(c)
+ for c in [upper,arms,legs,*extra.values()]:scene.collection.children.unlink(c)
 # export only generated meshes; no lights or source duplicates
 bpy.ops.object.select_all(action='DESELECT')
 for o in EXPORT.objects:o.select_set(True)
@@ -450,12 +492,13 @@ for i,id in enumerate(metadata):
  x=(i-mid)*step
  if n>7:x=(i%7-3)*step
  z=0 if n<=7 or i<7 else -2.03
- scale=STATURE['scaleById'][id]
+ scale=metadata[id]['scale']
  for suffix in (' · tronco',' · braços'):
   c=bpy.data.collections[id+suffix];inst=render_collection(c,(x,0,z));inst.scale=(scale,)*3;art.append(inst)
  c=bpy.data.collections[id+' · pernas']
  for s in [-1,1]:
-  inst=render_collection(c,(x+s*.108*scale,0,z+.644*scale));inst.scale=(scale,)*3;art.append(inst)
+  rig=metadata[id].get('rig');hx=rig['hipX'] if rig else .108;hy=rig['hipY'] if rig else .644
+  inst=render_collection(c,(x+s*hx*scale,0,z+hy*scale));inst.scale=(scale,)*3;art.append(inst)
 # Save a source file with originals held by collection instances.
 scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.28,.32,.36,1)
 scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.35
@@ -463,10 +506,11 @@ target=(0,0,.95 if n<=7 else -.1)
 area('Luz principal',(-4,-5,6),950,(1,.85,.70),4,target)
 area('Preenchimento',(4,-4,3),650,(.68,.83,1),4,target)
 area('Contraluz',(0,3,5),1000,(1,.79,.56),3,target)
-cam=camera((.0,-8,1.1 if n<=7 else .2),target,max(2.15,step*(min(n,7)+.18)))
+cam=camera((.0,-8,1.1 if n<=7 else .2),target,max(3.00 if limit else 2.15,step*(min(n,7)+.18)))
 render_settings(HERE/('preview.png' if limit else 'moradores.png'),1440 if n>3 else 1000,1120 if n>7 else 720)
 if not limit:
  bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'Moradores-do-Santuario.blend'),compress=True)
+else:bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'Referencia-Preview.blend'),compress=True)
 bpy.ops.render.render(write_still=True)
 # Bust portrait with isolated selected source; move only preview instance positions.
 if not limit:
@@ -479,11 +523,11 @@ if 'elara' in metadata:
  for inst in art:
   inst.hide_render=not inst.instance_collection.name.startswith('elara')
   if not inst.hide_render:
-   inst.location.x-=.86 if limit else 3*.86
+   inst.location.x-=((list(metadata).index('elara')-(len(metadata)-1)/2)*.86) if limit else 3*.86
    if not limit:inst.location.z+=2.03
- scene.camera.location=(.42,-3.2,1.65*STATURE['scaleById']['elara'])
- scene.camera.rotation_euler=(Vector((0,0,1.57*STATURE['scaleById']['elara']))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
- scene.camera.data.ortho_scale=.69
+ scene.camera.location=(.9,-3.2,1.53)
+ scene.camera.rotation_euler=(Vector((0,0,1.49))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
+ scene.camera.data.ortho_scale=.49
  render_settings(HERE/('rosto-preview.png' if limit else 'elara-3-4.png'),960,960)
  bpy.ops.render.render(write_still=True)
 print('NPC_EXPORT_OK',list(metadata),out)
