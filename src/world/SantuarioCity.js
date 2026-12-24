@@ -238,8 +238,8 @@ export function stepCityPeople(room,town,dt){
   p.visible=p.cityNode!==target||!(source.sleep??!source.visible);
   p.dutyYaw=p.moving?p.yaw:manual?source.dutyYaw:
    p.duty==='housekeep'?Math.PI:(TOWN_DUTY_YAW[target]??p.yaw);
-  p.preyCaught=!p.moving&&p.duty==='hunt'&&town.economy.tick-(n.craftedAt??-Infinity)<2;
-  p.preyVisible=!p.moving&&p.duty==='hunt'&&!p.preyCaught&&town.economy.woodland.game>0;
+  p.preyCaught=!p.moving&&p.duty==='hunt'&&n.huntPhase==='caught';
+  p.preyVisible=!p.moving&&p.duty==='hunt'&&n.huntPhase==='aim'&&town.economy.woodland.game>0;
   p.preyPoint=p.preyVisible?{x:anchor.hunt[0]-1.85,z:anchor.hunt[1]+2.10}:null;
   p.label=p.moving?(p.carrying?'Leva mercadorias à feira':'A caminho do destino'):
    approved?(source.plannedLabel??source.label):'Prepara o posto de trabalho';p.role=source.role;

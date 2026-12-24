@@ -22,7 +22,7 @@ mera intenção de chegar ao trabalho.
 |---|---|---:|---|---|
 | Ana | campo | 5 | plantar/cuidar 292,50; colher 18,75 | levar grãos à feira |
 | Bento | margem do rio | 6 | encher baldes 49,00 | transportar água; margem seca |
-| Cira | clareira de caça | 5 | caça 33,75 | levar carne/couro, procurar quando escasso |
+| Cira | clareira de caça | 7 | mira e coleta 60,00 | mira presa real por 3,75 s; captura única, transporte de carne/couro |
 | Davi | mata | 5 | coleta 258,75 | varreu a rua 64,50 s, perto de casa |
 | Elsa | bosque | 10 | cortar lenha 75,00 | transportar madeira |
 | Félix | pedreira | 9 | mineração 288,75 | transportar minério |
@@ -45,7 +45,7 @@ produção física por cada golpe, sem consumir as parcelas privadas do jogador.
 ## Resultados
 
 - Registros em cinco dias: produção de todos os 15 tipos de mercadoria,
-  487 itens vendidos e 330 comprados por moradores; 5 aulas. Nenhuma venda,
+  487 itens vendidos e 331 comprados por moradores; 5 aulas. Nenhuma venda,
   compra ou produção fora do posto (testes com a fotografia real da
   presença antes de cada tick).
 - 7.200 passos de simulação por morador; cada deslocamento foi no máximo
@@ -55,6 +55,9 @@ produção física por cada golpe, sem consumir as parcelas privadas do jogador.
 - 30 dias adicionais de simulação resultaram em 1.802 itens vendidos,
   1.530 comprados, 30 aulas, todos os 15 tipos produzidos e estoque
   finito; escassez pausa fabricação em vez de gerar produtos fictícios.
+- Cira só inicia a mira se presente, com presa disponível e espaço na carga;
+  a captura usa o tick seguinte, cancela ao sair e não repete o lote. A pose
+  de arco é observável antes de desaparecer a presa; sem presa, inspeciona.
 - Casas e posições na feira distintas; dormir só oculta o morador depois
   de chegar a casa. Transporte mantém carga real, inclusive itens dos
   artesãos. Bebida, alimento e remédio não são consumidos em trânsito.

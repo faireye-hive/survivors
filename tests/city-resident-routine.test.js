@@ -6,6 +6,7 @@ import {cityRoom,stepCityPeople,cityPresence,cityWalkHeight,cityGround,CITY_STAT
 import {guildClerk,guildClerkOpen} from '../src/world/Guild.js';
 import {writeCalendar,readCalendar,VALLEY_DAY_SECONDS} from '../src/world/ValleyClock.js';
 import {Game} from '../src/engine/Game.js';
+import {occupationPose} from '../src/render/three/TownChoreography.js';
 const by=Object.fromEntries(TOWN_RESIDENTS.map(r=>[r.id,r]));
 const outputs={water:'bento',grain:'ana',meat:'cira',hide:'cira',herbs:'davi',fibre:'davi',wood:'elsa',ore:'felix',
  meals:'joao',clothes:'gia',medicine:'nara',swords:'hugo',armour:'hugo',bows:'ines',arrows:'ines'};
@@ -107,4 +108,38 @@ test('Elara trabalha na recepção em horário próprio; margem de Bento permane
  t.economy.tick=80;assert.equal(guildClerk(t),null);
  const {x,z}=CITY_STATIONS.water,h=cityGround(x,z);
  assert.notEqual(cityWalkHeight({x:x*50,y:z*50,h},x,z),null);assert.ok(cityRiverX(z)-6.72-x>1.8);
+});
+
+test('Cira mira uma presa real antes da captura, sem duplicar produto ou caçar após sair',()=>{
+ const t=createTownLife(),room=cityRoom({yaw:0},{home:true}),e=t.economy;
+ stepCityPeople(room,t,0);
+ const c=room.people.find(p=>p.id==='cira'),n=e.residents.cira;
+ let aimed=0,caught=0,prior=e.woodland.game,meat=0;
+ for(let i=0;i<360/.25;i++){
+  advance(t,room,.25);
+  const total=e.stats.produced.meat??0;
+  if(c.preyVisible){
+   assert.equal(c.cityNode,'hunt');assert.equal(c.duty,'hunt');assert.equal(n.huntPhase,'aim');assert.equal(c.preyCaught,false);
+   assert.ok(e.woodland.game>0);assert.equal(occupationPose(c,i*.25,0).action,'hunt');aimed+=.25;
+  }
+  if(total>meat){assert.ok(aimed>=3.75);assert.equal(total-meat,5);assert.equal(c.cityNode,'hunt');assert.equal(c.preyCaught,true);caught++;}
+  if(c.preyCaught)assert.equal(c.preyVisible,false);
+  if(c.moving){assert.equal(c.preyVisible,false);assert.equal(c.preyCaught,false);}
+  if(e.woodland.game<prior)assert.equal(total-meat,5);
+  meat=total;prior=e.woodland.game;
+ }
+ assert.ok(aimed>=3.75&&caught>0);
+ // Interromper o turno de mira enquanto em trânsito deve cancelar a captura.
+ const second=createTownLife().economy,m=second.residents.cira;
+ second.tick=30;second.carry=0;second.onsite={cira:'hunt'};
+ stepTownEconomy(second,TOWN_TICK_SECONDS);
+ assert.equal(m.huntPhase,'aim');const available=second.woodland.game;
+ second.onsite.cira=null;stepTownEconomy(second,TOWN_TICK_SECONDS);
+ assert.equal(m.huntPhase,'search');assert.equal(second.woodland.game,available);
+ assert.equal(m.cargo.meat,undefined);
+ second.onsite.cira='hunt';stepTownEconomy(second,TOWN_TICK_SECONDS);
+ assert.equal(m.huntPhase,'aim');assert.equal(second.woodland.game,available);
+ stepTownEconomy(second,TOWN_TICK_SECONDS);assert.equal(m.huntPhase,'caught');
+ assert.equal(second.woodland.game,available-1);assert.equal(m.cargo.meat,5);
+ stepTownEconomy(second,TOWN_TICK_SECONDS);assert.equal(m.cargo.meat,5);
 });

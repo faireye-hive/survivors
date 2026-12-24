@@ -210,6 +210,20 @@ function work(state,n,r){
   // instead of allocating a new purchase on every frame.
   const afternoon=townHour(state)>r.schedule.meal;
   const batch=2*day+Number(afternoon);
+  if(r.role==='hunter'){
+    // One economic tick (3.75 s) for the visible bow draw before acquiring
+    // the prey. Only an occupied hunting post enters this phase. Interruption
+    // cancels the pending catch; no resource is reserved or minted yet.
+    n.huntPhase='search';
+    const space=Object.keys(choices[0][1]).some(id=>available(n.cargo,id)<OUTPUT_LIMIT);
+    if(n.lastCraft!==batch&&state.woodland.game>0&&space){
+      if(n.huntBatch!==batch||n.huntReadyAt!==state.tick){
+        n.huntBatch=batch;n.huntReadyAt=state.tick+1;n.huntPhase='aim';n.lastCraftOK=true;
+        return 'Mira a presa na clareira';
+      }
+    }
+    n.huntBatch=null;n.huntReadyAt=null;
+  }
   if(n.lastCraft!==batch){
     n.lastCraft=batch;n.lastCraftOK=false;
     const source=r.role==='hunter'?'game':r.role==='woodworker'?'timber':null;
@@ -224,7 +238,13 @@ function work(state,n,r){
       }
     }
   }
-  if(n.lastCraftOK===false)return r.role==='hunter'?'Procura rastros na mata':r.role==='woodworker'?'Inspeciona o bosque':'Confere as provisões da oficina';
+  if(r.role==='hunter'){
+    if(n.lastCraftOK&&state.tick-(n.craftedAt??-Infinity)<2){
+      n.huntPhase='caught';return 'Recolhe a caça';
+    }
+    return 'Procura rastros na mata';
+  }
+  if(n.lastCraftOK===false)return r.role==='woodworker'?'Inspeciona o bosque':'Confere as provisões da oficina';
   return WORK_LABEL[r.role];
 }
 function needs(state,n){
@@ -307,6 +327,7 @@ function tick(state){
       let duty=here&&n.lastCraftOK===false?'inspect':DUTY[r.role];
       if(r.role==='farmer'&&label==='Colhe grãos')duty='harvest';
       if(r.role==='farmer'&&label==='Confere o celeiro cheio')duty='inspect';
+      if(r.role==='hunter'&&here&&n.huntPhase==='search')duty='inspect';
       // Sharpen only real blades in the smith's batch, never mint a second sword.
       if(r.role==='smith'&&here&&n.cargo.swords>0&&state.tick>n.craftedAt+1&&state.tick%8>=4){
         duty='sharpen';label='Afia a lâmina da encomenda';
@@ -315,6 +336,7 @@ function tick(state){
     }else{
       a=activity(r,'rest',r.home,h>=21||h<5?'Dorme em casa':'Descansa em casa');
     }
+    if(r.role==='hunter'&&(a.kind!=='work'||!a.onsite)){n.huntPhase='search';n.huntBatch=null;n.huntReadyAt=null;}
     n.activity=a;
   }
 }

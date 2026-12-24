@@ -112,9 +112,9 @@ export function updateTownLife(life,dt,{presence=null}={}){
     if(!next){
       if(!presence)economy.onsite[r.id]=r.node;
       r.label=r.plannedLabel;r.carrying=null;r.duty=r.plannedDuty??'rest';
-      r.preyCaught=r.duty==='hunt'&&economy.tick-(economy.residents[r.id].craftedAt??-Infinity)<2;
+      r.preyCaught=r.duty==='hunt'&&economy.residents[r.id].huntPhase==='caught';
       r.preyPoint=r.id==='cira'?preyPoint:null;
-      r.preyVisible=r.duty==='hunt'&&!r.preyCaught&&economy.woodland.game>0;r.jobPhase=r.duty==='rest'?'rest':'work';
+      r.preyVisible=r.duty==='hunt'&&economy.residents[r.id].huntPhase==='aim'&&economy.woodland.game>0;r.jobPhase=r.duty==='rest'?'rest':'work';
       r.dutyYaw=r.duty==='housekeep'?Math.PI:(TOWN_DUTY_YAW[r.node]??r.yaw);
       r.moving=false;r.visible=!r.sleep;
       // Each resident stops at a slightly different point by doors and stalls.
