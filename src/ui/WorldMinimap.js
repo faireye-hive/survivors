@@ -1,4 +1,5 @@
 import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,cityRiverX} from '../world/SantuarioCity.js';
+import {CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
 import {GUILD_CENTRE,GUILD_LOT} from '../world/Guild.js';
 import {contractStopPoint} from '../world/ContractActions.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
@@ -223,6 +224,7 @@ function interior(ctx,map,game,expanded){
     for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.id===GUILD_LOT?'#406b56':l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
+    for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null);
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
