@@ -127,6 +127,7 @@ export class Renderer3D{
     this.trailCompass.render(this.gpu,this.camera.aspect,game.gaze??DEFAULT_GAZE,time,
       Math.hypot(actor.vx||0,actor.vy||0)>4,Boolean(this.motionPreference?.matches));
   }
+  isCityAnimalVisible(id){return this.interiors.get(CITY_ID)?.fauna?.visible(id)===true;}
   renderInterior(game){
     const {id,actor,time}=game.interior;
     let setting=this.interiors.get(id);
@@ -230,7 +231,7 @@ export class Renderer3D{
     }
     if(setting.city)setting.sky.update(game.town.economy,camera,x,walkingLevel,z,this.dpr,reduced);
     this.gpu.render(setting.scene,camera);
-    if(setting.city)this.cityRenderInfo={...this.gpu.info.render};
+    if(setting.city)this.cityRenderInfo={...this.gpu.info.render,fauna:{...setting.fauna.stats}};
     if(first)this.renderCompass(game,actor,time);
   }
   render(game){
