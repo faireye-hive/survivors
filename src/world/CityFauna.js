@@ -1,6 +1,6 @@
-// Fixed, peaceful fauna of the Novo Santuário. Metres, never spawned from
+// Habitat-driven, peaceful fauna of the Novo Santuário. Metres, never spawned from
 // player position; no XP, loot, combat slots or town stock consumption.
-import {CITY_ID,CITY_UNIT,CITY_FIELDS,CITY_LOTS,cityGround,cityWalkHeight} from './SantuarioCity.js';
+import {CITY_ID,CITY_UNIT,CITY_FIELDS,CITY_LOTS,CITY_ART,CITY_STATIONS,CITY_BOUNDS,cityRiverX,cityGround,cityWalkHeight} from './SantuarioCity.js';
 import {valleyElapsed,VALLEY_HOUR_SECONDS} from './ValleyClock.js';
 
 const freeze=Object.freeze,TAU=Math.PI*2,EPS=1e-7;
@@ -15,38 +15,116 @@ export const CITY_FAUNA_SPECIES=freeze({
 });
 const jobs=freeze({roaming:'Explora o habitat',watching:'Observa o ambiente',seekFood:'Procura alimento',eating:'Alimenta-se',
  seekWater:'Vai ao bebedouro',drinking:'Bebe água',seekDen:'Volta ao abrigo',sleeping:'Descansa no abrigo',fleeing:'Afasta-se com cautela'});
-const region=(id,species,name,x,z,count,radius,range,kind)=>({id,species,name,x,z,count,radius,range,kind});
+// Regions identify authored biomes, not spawn coordinates. A stable seed,
+// terrain, vegetation and water determine a group's actual home range.
+const region=(id,species,name,x,z,count,radius,range,kind,spread=12)=>freeze({id,species,name,x,z,count,radius,range,kind,spread});
+export const CITY_FAUNA_SEED=0xE7E2026;
+export const CITY_FAUNA_MAX_ANIMALS=21;
 const regions=[
  region('bosque-oeste','fox','Bosque do Poente',-77,25,2,.48,5.5,'chuva'),
  region('altos-noroeste','ibex','Altos do Noroeste',-81,-67,3,.60,5,'chuva'),
  region('prado-sudoeste','rabbit','Prado das Tocas',-48,63,3,.35,4.4,'chuva'),
- region('pastagem-sudeste','sheep','Pastagem do Santuário',40,58,3,.72,4.6,'bebedouro'),
- region('margem-leste','duck','Margem Leste do Rio',90,-34,3,.48,5,'chuva')
+ region('pastagem-sudeste','sheep','Pastagem do Santuário',40,58,3,.72,4.6,'bebedouro',9),
+ region('margem-leste','duck','Margem Leste do Rio',90,-34,3,.48,5,'chuva'),
+ region('mata-norte','fox','Mata das Sombras',-87,-30,2,.48,5.5,'chuva'),
+ region('colinas-norte','ibex','Colinas do Norte',-18,-82,2,.60,5,'chuva',9),
+ region('margem-sudeste','duck','Margem Meridional',89,63,3,.48,5,'chuva',9)
 ];
 const round=n=>Math.round(n*1000)/1000;
-function makeHabitat(h){
+const trees=CITY_ART.instances.filter(a=>['abeto','betula','carvalho','macieira'].includes(a.asset));
+const understory=CITY_ART.instances.filter(a=>a.asset==='sub-bosque');
+const sites=[...Object.values(CITY_STATIONS),{x:-61,z:21}];
+function hash(seed,...values){
+ let h=seed>>>0;for(const v of values){h=Math.imul(h^v,0x45d9f3b);h^=h>>>16;}
+ return (h>>>0)/4294967296;
+}
+export function cityFaunaEnvironment(x,z){
+ const height=cityGround(x,z);
+ const treeCount=trees.filter(t=>Math.hypot(x-t.x,z+t.y)<12).length;
+ const brushCount=understory.filter(t=>Math.hypot(x-t.x,z+t.y)<10).length;
+ const slope=Math.max(Math.abs(cityGround(x+2,z)-cityGround(x-2,z)),
+  Math.abs(cityGround(x,z+2)-cityGround(x,z-2)))/4;
+ return freeze({height:round(height),treeCount,brushCount,slope:round(slope),
+  riverDistance:round(Math.abs(x-cityRiverX(z)))});
+}
+// Distinct affinities: foxes choose cover, ibex uplands, rabbits edges of
+// vegetation, sheep open flat grassland, ducks low ground on the riverbank.
+export function cityFaunaAffinity(species,e){
+ const {height,treeCount,brushCount,slope,riverDistance}=e;
+ switch(species){
+  case 'fox':return treeCount>=1?2*treeCount+1.1*brushCount-slope*3:-Infinity;
+  case 'ibex':return height>=3?height*1.4+Math.min(.4,slope)*5-Math.max(0,treeCount-3)*.7:-Infinity;
+  case 'rabbit':return Math.abs(height)<4&&treeCount<=6?6-Math.abs(treeCount-2)*1.2+Math.min(brushCount,3)-slope*8:-Infinity;
+  case 'sheep':return Math.abs(height)<3&&slope<=.12&&treeCount<=2?7-treeCount*2-slope*18:-Infinity;
+  case 'duck':return riverDistance>=10&&riverDistance<=26&&slope<=.22?10-Math.abs(riverDistance-17)*.5-Math.max(0,height)*2-slope*8:-Infinity;
+  default:return -Infinity;
+ }
+}
+function makeHabitat(h,angle,first,environment){
  const spec=CITY_FAUNA_SPECIES[h.species],y=cityGround(h.x,h.z)+.055;
- // River collision stops before its water surface. Real visible shallow
- // basins allow drinking without pretending the animals enter the river.
  const water=freeze({id:h.id+'-agua',habitat:h.id,x:h.x,z:h.z,y,radius:h.radius,surfaceY:y+.085,height:.14,kind:h.kind});
  const animals=Array.from({length:h.count},(_,i)=>{
-  const angle=i*TAU/h.count,c=Math.cos(angle),s=Math.sin(angle);
+  const a=angle+i*TAU/h.count,c=Math.cos(a),s=Math.sin(a);
   const p=(r,t=0)=>freeze([round(h.x+c*r-s*t),round(h.z+s*r+c*t)]);
-  const stand=h.radius+spec.footprint+.06;
-  // Individual sectors avoid overlapping the herd, including when watering.
+  const scale=[1,.94,1.04][i],stand=h.radius+spec.footprint*scale+.06;
   const path=freeze([p(stand),p(h.range*.78,-1.05),p(h.range,.55),p(h.range*.78,1.55)]);
-  return freeze({id:'city-'+h.species+'-'+(i+1),species:h.species,habitat:h.id,path,waterNode:0,foodNode:1,roamNode:2,denNode:3,
-    water:water.id,scale:[1,.94,1.04][i],index:i});
+  return freeze({id:'city-'+h.species+'-'+(first+i+1),species:h.species,habitat:h.id,path,waterNode:0,foodNode:1,roamNode:2,denNode:3,
+    water:water.id,scale,index:i});
  });
- return freeze({id:h.id,species:h.species,name:h.name,x:h.x,z:h.z,waters:freeze([water]),animals:freeze(animals)});
+ return freeze({id:h.id,species:h.species,name:h.name,x:h.x,z:h.z,range:h.range,environment,waters:freeze([water]),animals:freeze(animals)});
 }
-export const CITY_FAUNA_HABITATS=freeze(regions.map(makeHabitat));
-export const CITY_FAUNA_WATER=freeze(CITY_FAUNA_HABITATS.flatMap(h=>h.waters));
-export const CITY_FAUNA_ANIMALS=freeze(CITY_FAUNA_HABITATS.flatMap(h=>h.animals));
-export const CITY_FAUNA_LIMIT=CITY_FAUNA_ANIMALS.length;
-const habitatById=freeze(Object.fromEntries(CITY_FAUNA_HABITATS.map(h=>[h.id,h])));
-const waterById=freeze(Object.fromEntries(CITY_FAUNA_WATER.map(w=>[w.id,w])));
-const configById=freeze(Object.fromEntries(CITY_FAUNA_ANIMALS.map(a=>[a.id,a])));
+function basinValid(h){
+ const w=h.waters[0];
+ // Check whole rim, not just the centre; a bath must sit above the terrain,
+ // outside wells, fields and collision geometry.
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16,x=w.x+w.radius*Math.cos(a),z=w.z+w.radius*Math.sin(a);
+  if(Math.abs(cityGround(x,z)-w.y+.055)>.12||cityWalkHeight({x:w.x*CITY_UNIT,y:w.z*CITY_UNIT,h:w.y},x,z)===null)return false;
+ }
+ return true;
+}
+// Compile once on static map geometry. Candidate count and phase variants
+// are explicitly bounded; the best valid cluster wins, not the first random
+// location. Entire sectors must be traversable, never just their centres.
+export function planCityFauna(seed=CITY_FAUNA_SEED){
+ const result=[],counts={},stats={candidates:0,layouts:0,omitted:[]};
+ let total=0;
+ for(const [index,h] of regions.entries()){
+  if(total+h.count>CITY_FAUNA_MAX_ANIMALS)break;
+  // Reserve species IDs even when a habitat can no longer be placed.
+  const first=counts[h.species]??0;counts[h.species]=first+h.count;
+  const candidates=[];
+  for(let dx=-h.spread;dx<=h.spread;dx+=3)for(let dz=-h.spread;dz<=h.spread;dz+=3){
+   const x=h.x+dx,z=h.z+dz;stats.candidates++;
+   const radius=h.range+2,b=CITY_BOUNDS;
+   if(x<b.left+radius||x>b.right-radius||z<b.top+radius||z>b.bottom-radius)continue;
+   if(result.some(r=>Math.hypot(r.x-x,r.z-z)<r.range+h.range+8))continue;
+   if(sites.some(p=>Math.hypot(p.x-x,p.z-z)<h.range+5))continue;
+   if(!validPoint(h.species,x,z,1,[]))continue;
+   const environment=cityFaunaEnvironment(x,z),affinity=cityFaunaAffinity(h.species,environment);
+   if(!Number.isFinite(affinity))continue;
+   const score=affinity-Math.hypot(dx,dz)*.09+hash(seed,index,x,z)*.55;
+   candidates.push({x,z,score,environment});
+  }
+  candidates.sort((a,b)=>b.score-a.score||a.x-b.x||a.z-b.z);
+  let chosen;
+  for(const c of candidates.slice(0,28)){
+   for(let j=0;j<6;j++){
+    stats.layouts++;
+    const angle=TAU*(hash(seed,index,c.x,c.z)*.5+j/6);
+    const layout=makeHabitat({...h,x:c.x,z:c.z},angle,first,c.environment);
+    if(!basinValid(layout))continue;
+    const waters=[...result.flatMap(r=>r.waters),...layout.waters];
+    if(!layout.animals.every(a=>a.path.every((p,i)=>validEdge(a.species,p,a.path[(i+1)%a.path.length],a.scale,waters))))continue;
+    chosen=layout;break;
+   }
+   if(chosen)break;
+  }
+  if(!chosen){stats.omitted.push(h.id);continue;}
+  result.push(chosen);total+=h.count;
+ }
+ return freeze({habitats:freeze(result),stats:freeze({...stats,omitted:freeze(stats.omitted)})});
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),location=p=>({x:p[0],z:p[1]});
 function onRoad(x,z,r){
  // Same directions as the authored Blender street layout (Blender y=-z).
@@ -58,13 +136,13 @@ function onRoad(x,z,r){
  if(78-r<x&&x<116+r&&Math.abs(y-2*Math.sin((x-85)*.045))<2.1+r)return true;
  return Math.abs(x)<2.4+r&&Math.abs(y)>40-r;
 }
-export function cityFaunaPointValid(species,x,z,scale=1,{basins=true}={}){
+function validPoint(species,x,z,scale,waters){
  const spec=Object.hasOwn(CITY_FAUNA_SPECIES,species)?CITY_FAUNA_SPECIES[species]:null;
  if(!spec||![x,z,scale].every(Number.isFinite)||scale<=0)return false;
  const r=spec.footprint*scale,h=cityGround(x,z)+.055;
  if(onRoad(x,z,r)||CITY_FIELDS.some(f=>Math.abs(x-f.x)<=f.w/2+r+.55&&Math.abs(z-f.z)<=f.d/2+r+.55)||
  CITY_LOTS.some(l=>x>=l.left-r-.55&&x<=l.right+r+.55&&z>=l.top-r-.55&&z<=l.bottom+r+.55))return false;
- if(basins&&CITY_FAUNA_WATER.some(w=>Math.hypot(x-w.x,z-w.z)<w.radius+r+.02))return false;
+ if(sites.some(p=>Math.hypot(x-p.x,z-p.z)<3+r)||waters.some(w=>Math.hypot(x-w.x,z-w.z)<w.radius+r+.02))return false;
  for(let i=0;i<=8;i++){
   const a=i*TAU/8,ox=i===8?x:x+r*Math.cos(a),oz=i===8?z:z+r*Math.sin(a);
   const floor=cityWalkHeight({x:x*CITY_UNIT,y:z*CITY_UNIT,h},ox,oz);
@@ -72,23 +150,31 @@ export function cityFaunaPointValid(species,x,z,scale=1,{basins=true}={}){
  }
  return true;
 }
-export function cityFaunaEdgeValid(species,a,b,scale=1){
+function validEdge(species,a,b,scale,waters){
  const spec=Object.hasOwn(CITY_FAUNA_SPECIES,species)?CITY_FAUNA_SPECIES[species]:null;if(!spec||!Array.isArray(a)||!Array.isArray(b)||![a[0],a[1],b[0],b[1]].every(Number.isFinite))return false;
  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),count=Math.max(1,Math.ceil(L*8));
  let prior=null;
  for(let i=0;i<=count;i++){
   const t=i/count,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,h=cityGround(x,z);
-  if(!cityFaunaPointValid(species,x,z,scale))return false;
+  if(!validPoint(species,x,z,scale,waters))return false;
   if(prior!==null&&Math.abs(h-prior)>spec.slope*(L/count)+.012)return false;
   prior=h;
  }
  return true;
 }
-let permitted;
-function validPopulation(){
- // Check support every 12.5 cm once on static terrain. If a future map
- // edit breaks a habitat, omit that animal instead of spawning in a wall.
- return permitted??=CITY_FAUNA_ANIMALS.filter(a=>a.path.every((p,i)=>cityFaunaEdgeValid(a.species,p,a.path[(i+1)%a.path.length],a.scale)));
+export const CITY_FAUNA_PLAN=planCityFauna();
+export const CITY_FAUNA_HABITATS=CITY_FAUNA_PLAN.habitats;
+export const CITY_FAUNA_WATER=freeze(CITY_FAUNA_HABITATS.flatMap(h=>h.waters));
+export const CITY_FAUNA_ANIMALS=freeze(CITY_FAUNA_HABITATS.flatMap(h=>h.animals));
+export const CITY_FAUNA_LIMIT=CITY_FAUNA_ANIMALS.length;
+const habitatById=freeze(Object.fromEntries(CITY_FAUNA_HABITATS.map(h=>[h.id,h])));
+const waterById=freeze(Object.fromEntries(CITY_FAUNA_WATER.map(w=>[w.id,w])));
+const configById=freeze(Object.fromEntries(CITY_FAUNA_ANIMALS.map(a=>[a.id,a])));
+export function cityFaunaPointValid(species,x,z,scale=1,{basins=true}={}){
+ return validPoint(species,x,z,scale,basins?CITY_FAUNA_WATER:[]);
+}
+export function cityFaunaEdgeValid(species,a,b,scale=1){
+ return validEdge(species,a,b,scale,CITY_FAUNA_WATER);
 }
 const hour=elapsed=>mod(6+elapsed/VALLEY_HOUR_SECONDS,24);
 const sleepingAt=(a,t)=>CITY_FAUNA_SPECIES[a.species].rest.some(([start,end])=>{
@@ -100,7 +186,7 @@ function activity(a,k){
 }
 export function createCityFauna(clock=null){
  const elapsed=valleyElapsed(clock);
- const animals=validPopulation().map(cfg=>{
+ const animals=CITY_FAUNA_ANIMALS.map(cfg=>{
   const start=location(cfg.path[cfg.denNode]);
   const a={...cfg,...start,ground:cityGround(start.x,start.z)+.055,yaw:TAU*cfg.index/3,
    phase:TAU*cfg.index/3,speed:0,moving:false,headDown:false,visible:true,node:cfg.denNode,edge:null,goal:cfg.roamNode,

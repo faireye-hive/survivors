@@ -3,7 +3,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {cityGround} from '../../../../world/SantuarioCity.js';
-import {CITY_ANIMAL_POSES,CITY_ANIMAL_SUPPORTS} from './CityAnimalPoses.js';
+import {CITY_ANIMAL_SUPPORTS} from './CityAnimalPoses.js';
+import {animalMotionMode,animalMotionFrame,createAnimalMotion} from './CityAnimalMotion.js';
 
 // Static URLs are compatible with both the Vite build and raw ESM page.
 const urls={
@@ -81,43 +82,6 @@ function fallback(species){
  const far=new T.Mesh(mergeGeometries(baked),material);for(const b of baked)b.dispose();
  return {root,far};
 }
-// Authored Blender poses retain species-specific flexion and foot placement.
-const mix=(a,b,f)=>(a??0)+((b??0)-(a??0))*f;
-function authoredAnimation(model,j,a,time,reduced){
- const p=CITY_ANIMAL_POSES[a.species],phase=a.phase??0,s=Math.sin(phase),speed=reduced?0:Math.min(1,Math.max(0,a.speed||0));
- const moving=speed>0&&!['sleeping','eating','drinking','watching'].includes(a.activity);
- let from=p.idle,to=p.idle,f=0,amount=1,hop=0;
- if(a.activity==='sleeping')to=p.sleep,f=1;
- else if(a.activity==='drinking')to=p.drink,f=1;
- else if(a.activity==='eating'||a.headDown)to=p.forage,f=1;
- else if(moving){
-  if(a.species==='rabbit'&&a.activity==='fleeing'){to=p.hop;f=Math.abs(s);hop=.045*f*speed;amount=speed;}
-  else{from=p.walkA;to=p.walkB;f=(1-s)*.5;amount=speed;}
- }else if(a.activity==='watching')to=p.alert,f=1;
- for(const k of Object.keys(j)){
-  const x=from.rotations[k]??[0,0,0],y=to.rotations[k]??[0,0,0];
-  const idle=reduced||a.activity==='sleeping'||moving?0:Math.sin(time*2.1+phase)*.024;
-  rotate(j,k,mix(x[0],y[0],f)*amount+(k==='Skull'?idle:0),mix(x[1],y[1],f)*amount,mix(x[2],y[2],f)*amount);
- }
- // Ground contact calculated from actual foot support pivots; no geometry
- // scans or allocations per frame. The rest pose uses artist's root offset.
- let lift=mix(from.rootYOffset,to.rootYOffset,f)*amount+hop;
- if(moving&&hop===0){
-  const supports=CITY_ANIMAL_SUPPORTS[a.species],torso=j.Torso?.n;
-  if(torso){
-   model.updateMatrixWorld(true);let min=Infinity;
-   for(const [k,point] of Object.entries(supports)){
-    const foot=j[k]?.n;if(!foot)continue;
-    // The saved neutral support point is in asset space. Convert into
-    // neutral pivot space once, before the first animation (see mounting).
-    const q=foot.userData.citySupport;
-    if(q){supportVector.fromArray(q);foot.localToWorld(supportVector);model.worldToLocal(supportVector);min=Math.min(min,supportVector.y);}
-   }
-   if(Number.isFinite(min))lift=-min;
-  }
- }
- return {lift,roll:0};
-}
 const supportVector=new T.Vector3();
 function prepareSupports(model,j,sp){
  const values=CITY_ANIMAL_SUPPORTS[sp];model.updateMatrixWorld(true);
@@ -137,39 +101,59 @@ function prepareSupports(model,j,sp){
   foot.userData.citySupports=points;
  }
 }
-function groundSupport(model,j,fallback=0){
+function groundSupport(model,j,roll,fallback=0){
  model.updateMatrixWorld(true);let min=Infinity;
  for(const k of ['FLK','FRK','HLK','HRK']){
   const foot=j[k]?.n;if(!foot)continue;
   for(const point of foot.userData.citySupports??[]){
-   supportVector.fromArray(point);foot.localToWorld(supportVector);model.worldToLocal(supportVector);min=Math.min(min,supportVector.y);
+   supportVector.fromArray(point);foot.localToWorld(supportVector);model.worldToLocal(supportVector);min=Math.min(min,supportVector.y*Math.cos(roll)+supportVector.x*Math.sin(roll));
   }
  }
  return Number.isFinite(min)?-min:fallback;
 }
-function animation(j,a,time,reduced){
- const sp=a.species,m=models[sp],rest=a.activity==='sleeping',lower=a.activity==='drinking'||a.headDown||a.activity==='eating';
- const moving=!reduced&&a.speed>.001&&!['sleeping','eating','drinking','watching','swimming'].includes(a.activity);
- const speed=moving?Math.min(1,a.speed):0,phase=a.phase??time*7,s=Math.sin(phase);
- for(const [k,sign] of [['FL',1],['FR',-1],['HL',-1],['HR',1]]){
-  const direction=sp==='rabbit'?(k.startsWith('F')?1:-1):sign;
-  rotate(j,k,rest?(k.startsWith('F')?-.72:.72):s*m.stride*speed*direction);
-  rotate(j,k+'K',rest?-.70:-Math.max(0,s*direction)*.34*speed);
+// Transitions affect pose only. World movement, phase and identity remain
+// simulation-owned. Blend from the last displayed angles over a short interval.
+function animate(entry,a,time,reduced){
+ const mode=animalMotionMode(a,reduced),j=entry.joints;
+ const frame=animalMotionFrame(a,time,reduced,entry.motion);
+ if(entry.mode!==mode){
+  entry.mode=mode;entry.transition=entry.first?-Infinity:time;entry.previousRoll=entry.roll??frame.roll;
+  entry.previousAir=entry.air??frame.air;
+  for(const [k,v] of Object.entries(entry.displayed))entry.origin[k].set(v);
  }
- const pitch=rest?.32:lower?(sp==='ibex'?.77:sp==='sheep'?.67:sp==='duck'?.27:sp==='fox'?.57:.26):speed*.06*s;
- const y=rest?0:lower?.02:reduced?0:.13*Math.sin(time*1.1+phase),neck=j.Neck;
- rotate(j,'Neck',neck?pitch*.68:0,y*.55);rotate(j,'Skull',neck?pitch*.32:pitch,neck?y*.45:y);
- rotate(j,'Tail',sp==='rabbit'?-.06:0,reduced?0:Math.sin(time*2.3)*.11);
- for(const [k,side] of [['EarL',-1],['EarR',1]])rotate(j,k,reduced?0:.05*Math.sin(time*1.5),0,rest?side*.23:(reduced?0:side*.045*Math.sin(time*3.4)));
- for(const [k,side] of [['WingL',-1],['WingR',1]])rotate(j,k,0,0,reduced?0:side*.055*Math.sin(time*2.8));
- return {lift:rest?(sp==='duck'||sp==='rabbit'?-.025:-m.h*.18):sp==='rabbit'&&moving?Math.max(0,s)*.055*speed:0,roll:sp==='duck'&&moving?.085*s*speed:0};
+ const span=mode==='sleep'?.50:mode==='drink'||mode==='forage'?.27:.18;
+ const p=reduced||entry.first?1:Math.max(0,Math.min(1,(time-entry.transition)/span));
+ const blend=p*p*(3-2*p),lerp=(a,b)=>a+(b-a)*blend;
+ for(const [k,v] of Object.entries(frame.rotations)){
+  const from=entry.origin[k],display=entry.displayed[k];
+  for(let i=0;i<3;i++)display[i]=lerp(from[i],v[i]);
+  rotate(j,k,...display);
+ }
+ entry.roll=lerp(entry.previousRoll??0,frame.roll);
+ entry.air=lerp(entry.previousAir??0,frame.air);
+ // Most body displacement is solved from the actual supported sole points.
+ // Authored sleep poses may rest on the belly instead of the lowest foot.
+ const model=entry.pivot.children[0],support=groundSupport(model,j,entry.roll,frame.lift);
+ const target=mode==='sleep'?Math.max(frame.lift,support):support;
+ // Once poses are blended, ground contact is recomputed every frame; never
+ // interpolate a stale ground correction (otherwise paws can enter terrain).
+ entry.lift=target+entry.air;
+ entry.first=false;
+ return {roll:entry.roll,lift:entry.lift};
+}
+function initializeMotion(entry,model,sp,quality){
+ entry.joints=joints(model);prepareSupports(model,entry.joints,quality==='near'?sp:null);
+ entry.motion=createAnimalMotion(entry.joints);
+ entry.displayed=Object.fromEntries(Object.keys(entry.joints).map(k=>[k,new Float32Array(3)]));
+ entry.origin=Object.fromEntries(Object.keys(entry.joints).map(k=>[k,new Float32Array(3)]));
+ entry.mode=null;entry.first=true;entry.roll=0;entry.air=0;entry.lift=0;
 }
 export class CityAnimals{
  constructor(scene,{load=url=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)}={}){
   this.scene=scene;this.group=new T.Group();this.group.name='Novo Santuário · fauna';scene.add(this.group);
   this.load=load;this.models=new Map();this.entries=new Map();this.alive=true;
   this.shadowGeometry=new T.CircleGeometry(1,16);this.shadowMaterial=new T.MeshBasicMaterial({color:'#263624',opacity:.18,transparent:true,depthWrite:false});
-  this.shadow=new T.InstancedMesh(this.shadowGeometry,this.shadowMaterial,18);this.shadow.count=0;this.shadow.frustumCulled=false;
+  this.shadow=new T.InstancedMesh(this.shadowGeometry,this.shadowMaterial,24);this.shadow.count=0;this.shadow.frustumCulled=false;
   this.shadow.instanceMatrix.setUsage(T.DynamicDrawUsage);this.group.add(this.shadow);this.dummy=new T.Object3D();this.stats={visible:0,near:0,far:0,fallback:0};
  }
  assets(sp){let a=this.models.get(sp);if(!a){a={...fallback(sp),model:null,loading:false,retry:0};this.models.set(sp,a);}return a;}
@@ -191,10 +175,9 @@ export class CityAnimals{
    if(near&&!art.model&&!art.loading&&performance.now()>=art.retry)this.request(sp,art);
    const quality=near?(art.model?'near':'fallback'):'far';
    if(!e){const pivot=new T.Group();pivot.name='Animal · '+id;this.group.add(pivot);e={pivot,species:sp,quality:null};this.entries.set(id,e);}
-   if(e.quality!==quality||e.species!==sp){e.pivot.clear();const model=(quality==='near'?art.model:quality==='fallback'?art.root:art.far).clone(true);e.pivot.add(model);e.joints=joints(model);if(quality==='near')prepareSupports(model,e.joints,sp);e.species=sp;e.quality=quality;}
+   if(e.quality!==quality||e.species!==sp){e.pivot.clear();const model=(quality==='near'?art.model:quality==='fallback'?art.root:art.far).clone(true);e.pivot.add(model);if(quality!=='far')initializeMotion(e,model,sp,quality);e.species=sp;e.quality=quality;}
    const scale=a.scale??1,h=Number.isFinite(a.ground)?a.ground:cityGround(x,z)+.055;
-   const pose=quality==='far'?{lift:0,roll:0}:quality==='near'&&CITY_ANIMAL_POSES[sp]?authoredAnimation(e.pivot.children[0],e.joints,a,time,reduced):animation(e.joints,a,time,reduced),root=e.pivot;
-   if(quality==='near'&&!CITY_ANIMAL_POSES[sp]&&a.speed>0&&a.activity!=='sleeping')pose.lift=groundSupport(root.children[0],e.joints,pose.lift);
+   const pose=quality==='far'?{lift:0,roll:0}:animate(e,a,time,reduced),root=e.pivot;
    root.visible=true;root.position.set(x,h+pose.lift*scale,z);root.rotation.set(0,a.yaw||0,pose.roll);root.scale.setScalar(scale);stats.visible++;stats[quality]++;
    if(d<24&&this.shadow.count<this.shadow.instanceMatrix.count){
     const m=models[sp];this.dummy.position.set(x,cityGround(x,z)+.025,z);this.dummy.rotation.set(-Math.PI/2,0,-(a.yaw||0));this.dummy.scale.set(m.body[0]*1.2*scale,m.body[2]*.9*scale,1);this.dummy.updateMatrix();this.shadow.setMatrixAt(this.shadow.count++,this.dummy.matrix);
