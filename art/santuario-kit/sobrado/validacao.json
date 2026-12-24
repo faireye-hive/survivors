@@ -1,0 +1,29 @@
+{
+  "raio_avatar_m": 0.27,
+  "grade_m": 0.1,
+  "pavimento_terreo": {
+    "pontos_grade": 6260,
+    "alvos": {
+      "sala_frente_esq": true,
+      "cozinha_frente_dir": true,
+      "fundo_esq": true,
+      "fundo_dir": true,
+      "patamar": true
+    }
+  },
+  "pavimento_superior": {
+    "pontos_grade": 4922,
+    "alvos": {
+      "sala_frente_esq": true,
+      "cozinha_frente_dir": true,
+      "fundo_esq": true,
+      "fundo_dir": true,
+      "patamar": true
+    }
+  },
+  "metodo": "AABB conservadora no perfil altura 0,26…1,80m; piso superior exclui vão da escada; não é simulação no jogo.",
+  "escada_altura_livre_2m": {
+    "passaram": 54,
+    "total": 54
+  }
+}

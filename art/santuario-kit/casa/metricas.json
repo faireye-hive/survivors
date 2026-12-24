@@ -1,0 +1,18 @@
+{
+  "humano_m": 1.8,
+  "largura_entrada_m": 1.16,
+  "pe_direito_m": 2.9,
+  "largura_m": 9,
+  "profundidade_m": 10,
+  "objetos_modelo": 2008,
+  "triangulos_sem_estudio": 69550,
+  "pontos_alcancaveis_grade_10cm": 4445,
+  "alcance_por_comodo": {
+    "hall": true,
+    "living": true,
+    "kitchen": true,
+    "storage": true,
+    "bedroom": true
+  },
+  "metodo": "AABB inflada por raio 0,27m, faixa altura 0,26..1,8m; modelo Blender, não engine do jogo"
+}
