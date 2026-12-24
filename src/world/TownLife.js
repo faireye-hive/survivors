@@ -75,9 +75,9 @@ export const TOWN_DUTY_YAW=Object.freeze({forge:Math.PI,river:Math.PI/2,copse:-.
 const preyPoint=Object.freeze({x:-17.25,z:-27.80});
 // Positions shared with fixed props; household duties face the threshold.
 const fixedStance=(r)=>r.node==='forge'||r.node==='hunt'||r.node==='copse'||r.node==='river'||r.duty==='housekeep';
-const carryType=Object.freeze({water:'water',woodworker:'wood',hunter:'meat',farmer:'grain',miner:'ore'});
+const carryType=Object.freeze({water:'water',woodworker:'wood',hunter:'meat',farmer:'grain',miner:'ore',forager:'herbs',tailor:'clothes',smith:'swords',bowyer:'bows',cook:'meals',healer:'medicine'});
 function travelling(r,n){
-  const key=carryType[r.role];r.carrying=r.target==='market'&&key&&n.cargo[key]>0?key:null;
+  const key=carryType[r.role];r.carrying=r.target==='market'?(key&&n.cargo[key]>0?key:Object.keys(n.cargo).find(g=>n.cargo[g]>0)??null):null;
   r.duty=r.carrying==='wood'?'haulWood':r.carrying==='water'?'haulWater':'walk';
   r.jobPhase=r.carrying?'carry':'travel';r.dutyYaw=r.yaw;
   r.preyVisible=false;r.preyCaught=false;
@@ -87,9 +87,13 @@ function travelling(r,n){
     r.target==='market'?'A caminho da feira':r.target?.startsWith('home-')?'Volta para casa':'A caminho do destino';
 
 }
-export function updateTownLife(life,dt){
+// A different loaded settlement can supply its actual presence map. The old
+// valley still advances its shadow routes, but cannot authorize city work.
+export function updateTownLife(life,dt,{presence=null}={}){
   if(!Number.isFinite(dt)||dt<=0)return;
-  const economy=life.economy,ticked=stepTownEconomy(economy,dt)>0;
+  const economy=life.economy;
+  economy.onsite=presence??Object.fromEntries(life.people.map(r=>[r.id,r.route.length?null:r.node]));
+  const ticked=stepTownEconomy(economy,dt)>0;
   for(const r of life.people){
     if(ticked||r.target===null){
       const base=townActivity(economy,r.id);
@@ -106,11 +110,11 @@ export function updateTownLife(life,dt){
     }
     const next=r.route[0];
     if(!next){
-      economy.onsite[r.id]=r.node;
+      if(!presence)economy.onsite[r.id]=r.node;
       r.label=r.plannedLabel;r.carrying=null;r.duty=r.plannedDuty??'rest';
-      r.preyCaught=r.duty==='hunt'&&economy.tick-(economy.residents[r.id].craftedAt??-Infinity)<2;
+      r.preyCaught=r.duty==='hunt'&&economy.residents[r.id].huntPhase==='caught';
       r.preyPoint=r.id==='cira'?preyPoint:null;
-      r.preyVisible=r.duty==='hunt'&&!r.preyCaught&&economy.woodland.game>0;r.jobPhase=r.duty==='rest'?'rest':'work';
+      r.preyVisible=r.duty==='hunt'&&economy.residents[r.id].huntPhase==='aim'&&economy.woodland.game>0;r.jobPhase=r.duty==='rest'?'rest':'work';
       r.dutyYaw=r.duty==='housekeep'?Math.PI:(TOWN_DUTY_YAW[r.node]??r.yaw);
       r.moving=false;r.visible=!r.sleep;
       // Each resident stops at a slightly different point by doors and stalls.
@@ -120,14 +124,14 @@ export function updateTownLife(life,dt){
       r.z+=(z+(dining?.30:fixedStance(r)?0:.1+.12*(r.index%3))-r.z)*a;
       continue;
     }
-    economy.onsite[r.id]=null;
+    if(!presence)economy.onsite[r.id]=null;
     const [x,z]=TOWN_ANCHORS[next];
     const dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz),s=dt*(1.95+.025*(r.index%8));
     r.visible=true;r.moving=d>.04;
     if(d>s){r.x+=s*dx/d;r.z+=s*dz/d;r.yaw=Math.atan2(dx,dz);}
     else{r.x=x;r.z=z;r.node=next;r.route.shift();}
     travelling(r,economy.residents[r.id]);
-    if(!r.route.length)economy.onsite[r.id]=r.node;
+    if(!presence&&!r.route.length)economy.onsite[r.id]=r.node;
   }
 }
 export function findTownResident(life,id,player,range=108){

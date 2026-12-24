@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,CITY_CONTRACT_STOPS,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,CITY_CONTRACT_STOPS,cityGround,cityRiverX,CITY_STATIONS} from '../../world/SantuarioCity.js';
 import {GUILD_LOT,GUILD_ART,GUILD_CENTRE,guildClerk} from '../../world/Guild.js';
 import {BY_CONTRACT,optionalStamp} from '../../world/ContractCatalog.js';
 import {createTownActors} from './TownActors.js';
@@ -98,7 +98,7 @@ export function buildSantuarioCity(){
   const sign=marker('Correio · '+s.name+'|E · Carta',s.x,s.z,cityGround(s.x,s.z));sign.scale.setScalar(.66);sign.visible=false;room.add(sign);return [id,sign];
  }));
  const storyMarker=marker('Fonte da praça|Bilhetes de Gia',CITY_STORY_WELL.x,CITY_STORY_WELL.z,cityGround(CITY_STORY_WELL.x,CITY_STORY_WELL.z));storyMarker.scale.setScalar(.78);room.add(storyMarker);
- const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.copse.x,CITY_STATIONS.copse.z],waterLevel:()=>-1.28});
+ const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.copse.x,CITY_STATIONS.copse.z],quarry:[CITY_STATIONS.quarry.x,CITY_STATIONS.quarry.z],farmPlot:[CITY_STATIONS.farm.x,CITY_STATIONS.farm.z],gatherPlot:[CITY_STATIONS.forest.x,CITY_STATIONS.forest.z],waterLevel:()=>-1.28,waterReach:p=>cityRiverX(p.z)-6-p.x});
  room.add(marker('Vale antigo|E · Caminho',1.4,44,cityGround(1.4,44)));
  // A visible, flush storm-drain entrance at the street. The actual galleries
  // use the shared sewer scene; the hatch is not a fake solid floor opening.

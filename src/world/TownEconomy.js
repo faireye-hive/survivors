@@ -190,7 +190,8 @@ function work(state,n,r){
   const day=townDay(state);
   if(r.role==='farmer'){
     if(state.field.readyAt!==null&&state.tick>=state.field.readyAt){
-      if(produce(state,n,{grain:15})){state.field.readyAt=null;state.field.harvests++;}
+      if(!produce(state,n,{grain:15}))return 'Confere o celeiro cheio';
+      state.field.readyAt=null;state.field.harvests++;
       return 'Colhe grãos';
     }
     if(state.field.readyAt===null){
@@ -209,6 +210,20 @@ function work(state,n,r){
   // instead of allocating a new purchase on every frame.
   const afternoon=townHour(state)>r.schedule.meal;
   const batch=2*day+Number(afternoon);
+  if(r.role==='hunter'){
+    // One economic tick (3.75 s) for the visible bow draw before acquiring
+    // the prey. Only an occupied hunting post enters this phase. Interruption
+    // cancels the pending catch; no resource is reserved or minted yet.
+    n.huntPhase='search';
+    const space=Object.keys(choices[0][1]).some(id=>available(n.cargo,id)<OUTPUT_LIMIT);
+    if(n.lastCraft!==batch&&state.woodland.game>0&&space){
+      if(n.huntBatch!==batch||n.huntReadyAt!==state.tick){
+        n.huntBatch=batch;n.huntReadyAt=state.tick+1;n.huntPhase='aim';n.lastCraftOK=true;
+        return 'Mira a presa na clareira';
+      }
+    }
+    n.huntBatch=null;n.huntReadyAt=null;
+  }
   if(n.lastCraft!==batch){
     n.lastCraft=batch;n.lastCraftOK=false;
     const source=r.role==='hunter'?'game':r.role==='woodworker'?'timber':null;
@@ -223,7 +238,13 @@ function work(state,n,r){
       }
     }
   }
-  if(n.lastCraftOK===false)return r.role==='hunter'?'Procura rastros na mata':r.role==='woodworker'?'Inspeciona o bosque':'Confere as provisões da oficina';
+  if(r.role==='hunter'){
+    if(n.lastCraftOK&&state.tick-(n.craftedAt??-Infinity)<2){
+      n.huntPhase='caught';return 'Recolhe a caça';
+    }
+    return 'Procura rastros na mata';
+  }
+  if(n.lastCraftOK===false)return r.role==='woodworker'?'Inspeciona o bosque':'Confere as provisões da oficina';
   return WORK_LABEL[r.role];
 }
 function needs(state,n){
@@ -232,6 +253,9 @@ function needs(state,n){
   // Extreme unmet needs cost health gradually; there is no automatic death.
   if(n.hunger>91||n.thirst>91)n.health=cap(n.health-.75,1,100);
   else if(n.hunger<62&&n.thirst<62)n.health=cap(n.health+.30,1,100);
+  // Needs accumulate on the road, but consuming a reserve waits for an
+  // occupied waypoint instead of playing a hidden eating gesture in transit.
+  if(state.onsite&&state.onsite[n.id]==null)return null;
   if(n.thirst>=62&&available(n.stock,'water')>0){
     debit(n.stock,'water',1);n.thirst=cap(n.thirst-72,0,100);return 'water';
   }
@@ -279,9 +303,10 @@ function tick(state){
     if(open&&shift!==null&&n.lastVisit!==3*day+shift&&n.visit==null)n.visit=shift;
     if(open&&n.deliverAt!=null&&state.tick>=n.deliverAt&&n.visit==null)n.visit=3;
     let a;
-    if(result==='water')a=activity(r,'water',n.activity?.location??r.home,'Bebe da reserva','drink');
-    else if(result==='meal')a=activity(r,'meal',n.activity?.location??r.home,'Faz uma refeição','eat');
-    else if(result==='heal')a=activity(r,'heal',n.activity?.location??r.home,'Usa seus remédios','heal');
+    const occupied=state.onsite?.[r.id]??n.activity?.location??r.home;
+    if(result==='water')a=activity(r,'water',occupied,'Bebe da reserva','drink');
+    else if(result==='meal')a=activity(r,'meal',occupied,'Faz uma refeição','eat');
+    else if(result==='heal')a=activity(r,'heal',occupied,'Usa seus remédios','heal');
     else if(n.visit!=null){
       const waiting=present(state,r.id,'market')&&!present(state,'lia','market');
       a=activity(r,'market','market',waiting?'Espera a comerciante na banca':'Compra e vende na feira',waiting?'inspect':'market');
@@ -301,14 +326,17 @@ function tick(state){
       let label=here?work(state,n,r):WORK_LABEL[r.role]??'Seguem os trabalhos';
       let duty=here&&n.lastCraftOK===false?'inspect':DUTY[r.role];
       if(r.role==='farmer'&&label==='Colhe grãos')duty='harvest';
+      if(r.role==='farmer'&&label==='Confere o celeiro cheio')duty='inspect';
+      if(r.role==='hunter'&&here&&n.huntPhase==='search')duty='inspect';
       // Sharpen only real blades in the smith's batch, never mint a second sword.
       if(r.role==='smith'&&here&&n.cargo.swords>0&&state.tick>n.craftedAt+1&&state.tick%8>=4){
         duty='sharpen';label='Afia a lâmina da encomenda';
       }
-      a=activity(r,'work',r.work,label,duty);
+      a={...activity(r,'work',r.work,label,duty),onsite:here};
     }else{
       a=activity(r,'rest',r.home,h>=21||h<5?'Dorme em casa':'Descansa em casa');
     }
+    if(r.role==='hunter'&&(a.kind!=='work'||!a.onsite)){n.huntPhase='search';n.huntBatch=null;n.huntReadyAt=null;}
     n.activity=a;
   }
 }

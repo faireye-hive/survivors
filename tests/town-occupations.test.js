@@ -73,6 +73,8 @@ test('caça e lenha esgotam, recuperam apenas na manhã simulada e respeitam os 
   const s=createTownEconomy();s.tick=34;s.onsite={cira:'hunt',elsa:'copse'};
   const tick=()=>stepTownEconomy(s,TOWN_TICK_SECONDS);
   s.woodland.game=1;s.woodland.timber=1;tick();
+  assert.equal(s.residents.cira.huntPhase,'aim');assert.equal(s.residents.cira.cargo.meat,undefined);
+  assert.equal(s.woodland.game,1);tick();
   assert.equal(s.residents.cira.cargo.meat,5);assert.equal(s.residents.elsa.cargo.wood,6);
   assert.deepEqual(s.woodland,{game:0,timber:0});
   s.tick=60;tick();assert.equal(s.residents.cira.cargo.meat,5);assert.equal(s.residents.elsa.cargo.wood,6);

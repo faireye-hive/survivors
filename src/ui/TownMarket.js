@@ -24,6 +24,7 @@ export function createTownMarket(game){
     list.replaceChildren();
     if(person.id==='lia'){
       if(!marketOpen(e)){list.append(node('p','A feira abre das 07:00 às 20:00.'));return;}
+      if(e.onsite&&e.onsite.lia!=='market'){list.append(node('p','Lia ainda não está na banca. Volte quando ela chegar.'));return;}
       for(const [id,good] of Object.entries(TOWN_GOODS)){
         const p=townPrice(e,id),n=e.market.stock[id],held=w.stock[id]??0,row=node('section');
         row.className='town-market-row';

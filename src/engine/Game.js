@@ -1,4 +1,4 @@
-import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
@@ -528,12 +528,12 @@ export class Game {
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     if(room.id===CITY_ID){
-      if(this.ui?.currentPanel==='records'){p.vx=p.vy=0;this.input.reset();stepCityPeople(room,this.town,dt);return;}
+      if(this.ui?.currentPanel==='records'){p.vx=p.vy=0;this.input.reset();stepCityPeople(room,this.town,dt);this.town.economy.onsite=cityPresence(room);return;}
       const speed=this.player.speed*.93,n=moveInCity(p,v.x*speed*dt,v.y*speed*dt);
       p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
       if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
       this.farmTimer-=dt;if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
-      stepCityPeople(room,this.town,dt);this.updateRoomTarget();
+      stepCityPeople(room,this.town,dt);this.town.economy.onsite=cityPresence(room);this.updateRoomTarget();
       if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
       if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);return;
     }
@@ -610,7 +610,9 @@ export class Game {
       this.turnView(dx*440*dt,dy*385*dt);
     }
     if(this.town){
-      updateTownLife(this.town,dt);
+      const inCity=this.interior?.id===CITY_ID;
+      updateTownLife(this.town,dt,{presence:inCity?cityPresence(this.interior):null});
+      if(!inCity&&this.town.cityPeople)stepCityPeople({people:this.town.cityPeople},this.town,dt);
       const e=this.town.economy;
       if(e.tick-this.calendarSavedTick>=8){writeCalendar(e);this.calendarSavedTick=e.tick;}
     }

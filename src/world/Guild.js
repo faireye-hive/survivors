@@ -37,7 +37,7 @@ export function guildTarget(room,town,key){
 export function guildClerk(town){
  if(!guildClerkOpen(town))return null;
  return {id:'elara-guild',name:'Elara',role:'teacher',title:'Escrivã',x:-23.30,z:-12.35,
-   visible:true,moving:false,yaw:0,dutyYaw:0,duty:'teach',label:'Organiza os relatos da guilda'};
+   visible:true,moving:false,yaw:0,dutyYaw:0,duty:'scribe',jobPhase:'work',label:'Organiza os relatos da guilda'};
 }
 // Copy the progress ledger first. No change is adopted on a failed save.
 // Other quests, coins and contract records remain in the same wallet.
