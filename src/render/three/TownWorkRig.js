@@ -1,6 +1,7 @@
 // Local, instanced theatrical props only. They never award a good, hit an enemy,
 // create a town order or change navigation. All three shape pools are bounded.
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bucketLanding} from './TownChoreography.js';
 const INK={iron:'#535863',steel:'#9bafb0',wood:'#8d6848',ash:'#c6a57a',woodEnd:'#c69a68',
   brass:'#be965a',soil:'#746352',straw:'#b6a36a',leaf:'#628253',water:'#6da5ad',white:'#d3c8ad',deep:'#514034'};
@@ -9,7 +10,7 @@ const scratch=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t
 const off=(p,x=0,y=0,z=0)=>[p[0]+x,p[1]+y,p[2]+z];
 export function createWorkRig(batch){
   // Lazy: the old orc village without these town duties needs zero new assets.
-  let meshes;const cur=new T.Object3D(),world=new T.Matrix4(),d=new T.Vector3(),swatches=new Map();
+  let meshes,limbMeshes,limbMaterial;const cur=new T.Object3D(),world=new T.Matrix4(),d=new T.Vector3(),swatches=new Map();
   let rootMatrix=null;
   const white=geo=>{
     const a=new Float32Array(geo.getAttribute('position').count*3);a.fill(1);
@@ -21,8 +22,35 @@ export function createWorkRig(batch){
       ball:batch(white(new T.IcosahedronGeometry(.5,0)),POOL,'Ofícios · mãos')};
     return meshes;
   };
+  // Complement the authored Blender shoulders with rounded tapered sleeves
+  // and forearms. A small palm/finger silhouette replaces the old faceted
+  // sphere for these actors, but the exact hand and tool targets stay intact.
+  const rounded=profile=>white(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),10));
+  function handShape(side){
+    const pieces=[];
+    const add=(x,y,z,a,b,c,rz=0)=>{
+      const g=new T.SphereGeometry(.5,8,5);
+      g.scale(a,b,c).rotateZ(rz).translate(x,y,z);pieces.push(g);
+    };
+    add(0,-.085,0,.76,.69,.70);
+    for(let i=0;i<4;i++)add(side*(i-1.5)*.185,.22+(i===0||i===3?-.045:0),.13,.23,.44,.50);
+    add(side*.34,-.005,-.06,.27,.39,.45,side*.36);
+    const g=mergeGeometries(pieces);for(const p of pieces)p.dispose();return white(g);
+  }
+  const enhancedParts=()=>{
+    if(!limbMeshes){
+      limbMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
+      limbMeshes={
+        sleeve:batch(rounded([[0,-.53],[.47,-.52],[.52,-.37],[.49,-.12],[.44,.24],[.43,.44],[.34,.53],[0,.54]]),POOL,'Ofícios · mangas',limbMaterial),
+        forearm:batch(rounded([[0,-.51],[.48,-.50],[.58,-.29],[.54,.02],[.43,.37],[.39,.51],[0,.52]]),POOL,'Ofícios · antebraços',limbMaterial),
+        handL:batch(handShape(-1),POOL,'Ofícios · mãos esquerdas',limbMaterial),
+        handR:batch(handShape(1),POOL,'Ofícios · mãos direitas',limbMaterial)
+      };
+    }
+    return limbMeshes;
+  };
   function stamp(kind,color){
-    const m=parts()[kind];if(m.count>=POOL)return;
+    const m=['sleeve','forearm','handL','handR'].includes(kind)?enhancedParts()[kind]:parts()[kind];if(m.count>=POOL)return;
     if(!swatches.has(color))swatches.set(color,new T.Color(color));
     cur.updateMatrix();world.multiplyMatrices(rootMatrix,cur.matrix);
     m.setColorAt(m.count,swatches.get(color));m.setMatrixAt(m.count++,world);
@@ -36,7 +64,7 @@ export function createWorkRig(batch){
     cur.scale.set(diameter,len,breadth);cur.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));stamp(kind,ink);
   }
   const box=(...args)=>item('box',...args),ball=(...args)=>item('ball',...args);
-  function limbs(o,cloth,skin){
+  function limbs(o,cloth,skin,enhanced){
     for(const [side,hand] of [[-1,o.left],[1,o.right]]){
       const sh=[side*.255,.78+.54*Math.cos(o.lean)-o.crouch,.54*Math.sin(o.lean)];
       // Elbow pole faces slightly outward/back; fixed two-link bones fold as the
@@ -46,7 +74,12 @@ export function createWorkRig(batch){
       const fold=pole.map((v,i)=>v-u[i]*dot),l=Math.hypot(...fold)||1;
       const h=Math.sqrt(Math.max(.0001,.277**2-(len/2)**2));
       const elbow=sh.map((v,i)=>v+(hand[i]-v)/2+fold[i]*h/l);
-      beam(sh,elbow,.137,cloth);beam(elbow,hand,.088,skin);ball(skin,hand,[.116,.13,.10]);
+      if(enhanced){
+        beam(sh,elbow,.153,cloth,'sleeve');beam(elbow,hand,.091,skin,'forearm');
+        cur.position.fromArray(hand);cur.scale.set(.111,.137,.095);
+        d.set(hand[0]-elbow[0],hand[1]-elbow[1],hand[2]-elbow[2]).normalize();
+        cur.quaternion.setFromUnitVectors(up,d);stamp(side<0?'handL':'handR',skin);
+      }else{beam(sh,elbow,.137,cloth);beam(elbow,hand,.088,skin);ball(skin,hand,[.116,.13,.10]);}
     }
   }
   function bucket(hand,p,full){
@@ -146,10 +179,10 @@ export function createWorkRig(batch){
     for(const x of [-.078,.078])ball('#8c755b',[x,.074,-.07],[.093,.116,.18]);
   }
   return {
-    begin(){if(meshes)for(const m of Object.values(meshes))m.count=0;},
-    actor(matrix,o,cloth,skin,detail){rootMatrix=matrix;limbs(o,cloth,skin);if(detail)stationaryTool(o);},
+    begin(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))m.count=0;},
+    actor(matrix,o,cloth,skin,detail,enhanced=false){rootMatrix=matrix;limbs(o,cloth,skin,enhanced);if(detail)stationaryTool(o);},
     station,woodlot,quarryHare,
-    finish(){if(meshes)for(const m of Object.values(meshes))if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}},
-    dispose(){swatches.clear();meshes=null;}
+    finish(){for(const pool of [meshes,limbMeshes])if(pool)for(const m of Object.values(pool))if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}},
+    dispose(){swatches.clear();limbMaterial?.dispose();meshes=null;limbMeshes=null;limbMaterial=null;}
   };
 }

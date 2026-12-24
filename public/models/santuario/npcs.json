@@ -1,0 +1,142 @@
+{
+  "ana": {
+    "name": "Ana",
+    "gender": "woman",
+    "skin": "#be9573",
+    "cloth": "#586b40",
+    "hair": "#462c21",
+    "accent": "#c3a360",
+    "profession": "farmer",
+    "height": 1.82
+  },
+  "bento": {
+    "name": "Bento",
+    "gender": "man",
+    "skin": "#997050",
+    "cloth": "#31595d",
+    "hair": "#282a2b",
+    "accent": "#c1a36f",
+    "profession": "water",
+    "height": 1.82
+  },
+  "cira": {
+    "name": "Cira",
+    "gender": "woman",
+    "skin": "#bc805c",
+    "cloth": "#6a5140",
+    "hair": "#372522",
+    "accent": "#b68b57",
+    "profession": "hunter",
+    "height": 1.82
+  },
+  "davi": {
+    "name": "Davi",
+    "gender": "man",
+    "skin": "#d3a27d",
+    "cloth": "#54664d",
+    "hair": "#563b27",
+    "accent": "#c1a669",
+    "profession": "forager",
+    "height": 1.82
+  },
+  "elsa": {
+    "name": "Elsa",
+    "gender": "woman",
+    "skin": "#d9a888",
+    "cloth": "#735844",
+    "hair": "#876039",
+    "accent": "#d6ba82",
+    "profession": "woodworker",
+    "height": 1.82
+  },
+  "felix": {
+    "name": "Félix",
+    "gender": "man",
+    "skin": "#ac7657",
+    "cloth": "#4d565d",
+    "hair": "#2d2825",
+    "accent": "#b8966a",
+    "profession": "miner",
+    "height": 1.82
+  },
+  "gia": {
+    "name": "Gia",
+    "gender": "woman",
+    "skin": "#e2b496",
+    "cloth": "#71516f",
+    "hair": "#733c26",
+    "accent": "#d7af7f",
+    "profession": "tailor",
+    "height": 1.82
+  },
+  "hugo": {
+    "name": "Hugo",
+    "gender": "man",
+    "skin": "#b38361",
+    "cloth": "#695049",
+    "hair": "#4a3128",
+    "accent": "#d0a874",
+    "profession": "smith",
+    "height": 1.82
+  },
+  "ines": {
+    "name": "Inês",
+    "gender": "woman",
+    "skin": "#b58d72",
+    "cloth": "#726541",
+    "hair": "#302b26",
+    "accent": "#bca16c",
+    "profession": "fletcher",
+    "height": 1.82
+  },
+  "joao": {
+    "name": "João",
+    "gender": "man",
+    "skin": "#dbb08c",
+    "cloth": "#92583b",
+    "hair": "#573f32",
+    "accent": "#e1cba0",
+    "profession": "cook",
+    "height": 1.82
+  },
+  "lia": {
+    "name": "Lia",
+    "gender": "woman",
+    "skin": "#ab7758",
+    "cloth": "#9a624a",
+    "hair": "#3c2928",
+    "accent": "#e1b879",
+    "profession": "merchant",
+    "height": 1.82
+  },
+  "mara": {
+    "name": "Mara",
+    "gender": "woman",
+    "skin": "#e2bda0",
+    "cloth": "#515c7e",
+    "hair": "#b7a28c",
+    "accent": "#d3b57d",
+    "profession": "teacher",
+    "height": 1.82
+  },
+  "nara": {
+    "name": "Nara",
+    "gender": "woman",
+    "skin": "#96674f",
+    "cloth": "#56806e",
+    "hair": "#302b25",
+    "accent": "#d9d0a0",
+    "profession": "healer",
+    "height": 1.82
+  },
+  "elara": {
+    "name": "Elara",
+    "gender": "woman",
+    "skin": "#e7b99d",
+    "cloth": "#315b52",
+    "hair": "#663a2a",
+    "accent": "#d3b27b",
+    "profession": "reception",
+    "height": 1.82
+  }
+}
