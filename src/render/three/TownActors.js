@@ -155,7 +155,7 @@ function lower(source){
 }
 const sleeper=(person)=>person.activity==='dormindo'||person.action==='sleep'||person.state==='sleep';
 const coordinate=(p)=>Number.isFinite(p?.x)&&Number.isFinite(p?.z);
-export function createTownActors(scene){
+export function createTownActors(scene,{ground:groundAt=surfaceElevation,forge=TOWN_ANCHORS.forge,grove:grovePoint=TOWN_ANCHORS.copse,waterLevel=riverWaterLevel}={}){
   const root=new T.Group();root.name='Santuário · moradores';scene?.add(root);
   const source=sources();
   const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94});
@@ -176,7 +176,7 @@ export function createTownActors(scene){
   // 55 cm ahead of Hugo. This matrix stays fixed as he walks to market.
   const grove=new T.Object3D(),quarry=new T.Object3D();
   for(const [obj,anchor] of [[fixture,'forge'],[grove,'copse']]){
-    const [x,z]=TOWN_ANCHORS[anchor];obj.position.set(x,surfaceElevation(x,z),z);
+    const [x,z]=anchor==='forge'?forge:grovePoint;obj.position.set(x,groundAt(x,z),z);
     obj.rotation.y=TOWN_DUTY_YAW[anchor];obj.updateMatrix();
   }
   function update(people,time,player,reducedMotion=false){
@@ -207,7 +207,7 @@ export function createTownActors(scene){
       }
       let ground=cache.get(p.id);
       if(ground?.x!==p.x||ground?.z!==p.z){
-        ground={x:p.x,z:p.z,y:surfaceElevation(p.x,p.z)};
+        ground={x:p.x,z:p.z,y:groundAt(p.x,p.z)};
         if(cache.size>=LIMIT*4)cache.clear();
         cache.set(p.id,ground);
       }
@@ -226,10 +226,10 @@ export function createTownActors(scene){
       let crouch=0;
       if(articulated){
         const detail=d2<DETAIL_RADIUS**2,pose=occupationPose(p,Number.isFinite(time)?time:0,id,reducedMotion||!detail);
-        if(pose.action==='drawWater')pose.waterLevel=(riverWaterLevel(p.z)-ground.y)/size;
+        if(pose.action==='drawWater')pose.waterLevel=(waterLevel(p.z)-ground.y)/size;
         crouch=pose.crouch;
         if(p.preyVisible&&p.duty==='hunt'&&coordinate(p.preyPoint)&&detail){
-          const q=p.preyPoint;quarry.position.set(q.x,surfaceElevation(q.x,q.z),q.z);
+          const q=p.preyPoint;quarry.position.set(q.x,groundAt(q.x,q.z),q.z);
           quarry.rotation.y=-1.15;quarry.updateMatrix();rig.quarryHare(quarry.matrix,reducedMotion?0:time);
         }
         // Torso rotates around the pelvis instead of tipping the whole person,

@@ -1,3 +1,5 @@
+import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
 import {loadDragonArt,loadedDragonArt} from '../render/three/assets/aerie/Delivery.js';
 import {AERIE_ID,observationNear,updateNestGuard} from '../world/DragonAerie.js';
@@ -261,6 +263,25 @@ export class Game {
     Object.assign(room.actor,{x:here.point.x,y:here.point.y});room.hintUntil=8;
     this.interior=room;this.afterValleyTransition();return true;
   }
+  enterSantuarioCity(){
+    const near=()=>this.state==='playing'&&!this.paused&&!this.safeZoneOpen&&!this.interior&&this.villageActive&&Math.hypot(this.player.x-CITY_ENTRY.x,this.player.y-CITY_ENTRY.y)<=CITY_ENTRY.range;
+    if(!near())return false;
+    if(!loadedCityArt()){
+      if(this.cityLoadingFor===this.player)return true;
+      const traveler=this.player;this.cityLoadingFor=traveler;
+      this.explorationNotice('Carregando o novo Santuário…',12);
+      loadCityArt().then(()=>{if(this.cityLoadingFor===traveler)this.cityLoadingFor=null;if(this.player===traveler&&near())this.enterSantuarioCity();},()=>{
+        if(this.cityLoadingFor===traveler)this.cityLoadingFor=null;if(this.player===traveler&&near())this.explorationNotice('Não foi possível carregar a cidade. Aperte E para tentar novamente.');
+      });return true;
+    }
+    this.interior=cityRoom(this.gaze);stepCityPeople(this.interior,this.town,0);
+    this.interactionMessage="Bem-vindo ao Santuário ampliado";this.interactionMessageTime=3;
+    this.gaze={yaw:0,pitch:-.04};this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
+  }
+  nearbyTownResident(id){
+    if(this.interior?.id===CITY_ID)return cityNearResident(this.interior,id);
+    return this.interior?null:findTownResident(this.town,id,this.player);
+  }
   enterRoom(id){
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior||!Object.hasOwn(DOORS,id))return false;
     const door=DOORS[id];
@@ -291,6 +312,10 @@ export class Game {
   leaveRoom(){
     if(!this.interior||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     const room=this.interior;
+    if(room.id===CITY_ID){
+      if(!nearCityReturn(room.actor))return false;
+      this.gaze=room.outsideGaze;this.interior=null;this.input.reset();this.syncLook();this.farm=getFarm();this.updateInteractionTarget();this.ui.update(this,true);return true;
+    }
     if(room.id===SEA_ID)return false; // Only the return sign takes the ferry home.
     if(isPlanet(room.id)){
       if(!nearPlanetReturn(room.actor))return false;
@@ -416,6 +441,7 @@ export class Game {
   }
   updateRoomTarget(){
     const room=this.interior,p=room.actor;
+    if(room.id===CITY_ID){this.nearbyInteraction=cityInteraction(room,this);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
@@ -460,6 +486,15 @@ export class Game {
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
+    if(room.id===CITY_ID){
+      const speed=this.player.speed*.93,n=moveInCity(p,v.x*speed*dt,v.y*speed*dt);
+      p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
+      if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+      this.farmTimer-=dt;if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
+      stepCityPeople(room,this.town,dt);this.updateRoomTarget();
+      if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
+      if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);return;
+    }
     if(room.id===SEA_ID){
       const {turn,miss}=tickSea(room,dt,movement,v);
       if(this.viewMode===FIRST){this.gaze.yaw+=turn;p.facing=this.gaze.yaw-Math.PI/2;}
@@ -674,6 +709,8 @@ export class Game {
     if(this.eagleFlight){this.interactionHint=flightHint(this.eagleFlight);this.nearbyInteraction={kind:"eagle-land",label:this.interactionHint,dist:0};return;}
     if(this.interior){this.updateRoomTarget();return;}
     const region=this.campaign.region,baseX=region*1800,p=this.player,options=[];
+    const cityDistance=Math.hypot(p.x-CITY_ENTRY.x,p.y-CITY_ENTRY.y);
+    if(this.villageActive&&cityDistance<=CITY_ENTRY.range)options.push({kind:'city-door',...CITY_ENTRY,dist:cityDistance,label:'E · Entrar no Santuário ampliado'});
     const eagle=roostTarget(this);if(eagle)options.push(eagle);
     const letterStop=contractStop(this);if(letterStop)options.push(letterStop);
     if(this.villageActive)options.push(...nearbyOrchardTargets(this.farm,p));
@@ -786,6 +823,12 @@ export class Game {
   interact(){
     const target=this.nearbyInteraction;if(!target)return false;
     if(this.safeZoneOpen||this.paused||target.kind==='project')return false;
+    if(target.kind==='city-door')return this.enterSantuarioCity();
+    if(target.kind==='city-resident'){
+      const r=this.nearbyTownResident(target.key);if(!r||this.interior?.id!==CITY_ID)return false;
+      if(['lia','mara','nara'].includes(r.id))return this.ui.openTownMarket?.(r)??false;
+      this.explorationNotice(r.name+' · '+r.title+' — '+r.label+'.',4);return true;
+    }
     if(target.kind==='dispatch-stop'){
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;

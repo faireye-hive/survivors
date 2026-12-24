@@ -1,0 +1,63 @@
+{
+  "dimensoes_m": [
+    12,
+    10
+  ],
+  "altura_piso_superior_m": 3.12,
+  "pe_direito_m": 2.85,
+  "entrada_livre_m": [
+    1.34,
+    2.28
+  ],
+  "passagem_porta": {
+    "passaram": 16,
+    "total": 16
+  },
+  "escada": {
+    "passaram": 54,
+    "total": 54,
+    "subida": 0.17333333333333334,
+    "profundidade": 0.26,
+    "largura": 1.38
+  },
+  "geometria": {
+    "01 Fundação e pisos": {
+      "objetos": 461,
+      "triangulos": 27660
+    },
+    "02 Fachada - removível": {
+      "objetos": 523,
+      "triangulos": 30788
+    },
+    "03 Laterais e fundo": {
+      "objetos": 641,
+      "triangulos": 38460
+    },
+    "04 Telhado - removível": {
+      "objetos": 835,
+      "triangulos": 49807
+    },
+    "05 Divisórias": {
+      "objetos": 24,
+      "triangulos": 1440
+    },
+    "06 Escada e balaustrada": {
+      "objetos": 64,
+      "triangulos": 3840
+    },
+    "07 Mobília térreo": {
+      "objetos": 130,
+      "triangulos": 7592
+    },
+    "08 Mobília pavimento superior": {
+      "objetos": 91,
+      "triangulos": 5380
+    },
+    "09 Jardim e detalhes": {
+      "objetos": 857,
+      "triangulos": 13492
+    }
+  },
+  "triangulos": 178459,
+  "metodo": "Raios BVH através da entrada e verticais sobre cada degrau; não é teste do motor."
+}

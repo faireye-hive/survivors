@@ -1,0 +1,107 @@
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {createTownActors} from './TownActors.js';
+import {buildValleySky} from './ValleySky.js';
+let cityArt=null,pending=null;
+export function loadCityArt(){
+ if(cityArt)return Promise.resolve(cityArt);
+ if(!pending)pending=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL+'models/santuario/city.glb').then(g=>{
+  const map=new Map();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh)map.set(o.name,o);});
+  for(const [name] of Object.entries(CITY_ART.assets))for(const level of ['near','far'])if(!map.has(name+'__'+level))throw new Error('Modelo ausente: '+name+'__'+level);
+  for(const entry of CITY_ART.static)if(!map.has(entry.name))throw new Error('Geometria ausente: '+entry.name);
+  cityArt=map;return map;
+ }).catch(e=>{pending=null;throw e;});
+ return pending;
+}
+export const loadedCityArt=()=>cityArt;
+const material=(color)=>new T.MeshStandardMaterial({color,roughness:.9});
+function marker(text,x,z,h){
+ const group=new T.Group();group.position.set(x,h,z);
+ const board=new T.Mesh(new T.BoxGeometry(1.65,.68,.08),material('#52402d'));board.position.y=1.45;group.add(board);
+ const post=new T.Mesh(new T.BoxGeometry(.10,1.5,.10),material('#806144'));post.position.y=.75;group.add(post);
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;const ctx=canvas.getContext('2d');ctx.fillStyle='#284c40';ctx.fillRect(0,0,768,256);ctx.strokeStyle='#dec08c';ctx.lineWidth=12;ctx.strokeRect(10,10,748,236);
+ ctx.font='bold 52px Georgia';ctx.fillStyle='#f4e7c4';ctx.textAlign='center';ctx.textBaseline='middle';
+ const words=text.split('|');words.forEach((s,i)=>ctx.fillText(s,384,words.length>1?86+i*80:128,700));
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.58,.58),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));sign.position.set(0,1.45,.048);group.add(sign);
+ const circle=new T.Mesh(new T.RingGeometry(.66,.73,30),new T.MeshBasicMaterial({color:'#e5c782',side:T.DoubleSide}));circle.rotation.x=-Math.PI/2;circle.position.y=.04;group.add(circle);
+ group.traverse(o=>{if(o.isMesh){o.userData.ownGeometry=o.userData.ownMaterial=true;if(o===sign)o.userData.ownTexture=true;}});
+ return group;
+}
+export function cityEntranceMarker(ground){return marker('Novo Santuário|E · Entrada',CITY_ENTRY.x/50,CITY_ENTRY.y/50,ground(CITY_ENTRY.x/50,CITY_ENTRY.y/50));}
+function fieldScenery(room){
+ const entries=CITY_FIELDS.map(f=>{
+  const group=new T.Group();group.name=f.id;room.add(group);
+  const crops=new T.InstancedMesh(new T.ConeGeometry(.13,1,4),material('#a4be50'),84);
+  const obstacles=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),material('#746957'),24);
+  crops.count=0;obstacles.count=0;group.add(crops,obstacles);
+  return {f,crops,obstacles};
+ });
+ let previous='';const dummy=new T.Object3D();
+ return farm=>{
+  if(!farm)return;
+  const signature=farm.plots.map(p=>[p.id,p.blocked,p.cropId,p.ready,Math.floor(4*(p.cropId?1-Math.max(0,p.readyAt-farm.now)/p.durationMs:0))]).join('|');
+  if(signature===previous)return;previous=signature;
+  for(const {f,crops,obstacles} of entries){
+   const p=farm.plots.find(q=>q.id===f.id);crops.count=0;obstacles.count=0;if(!p)continue;
+   if(p.blocked){for(let i=0;i<12;i++){const x=f.x+Math.sin(i*2.8)*3,z=f.z+Math.cos(i*1.8)*5;
+    dummy.position.set(x,cityGround(x,z)+.28,z);dummy.scale.setScalar(.48+(i%5)*.18);dummy.rotation.set(0,i,0);dummy.updateMatrix();obstacles.setMatrixAt(obstacles.count++,dummy.matrix);}
+    obstacles.material.color.set(p.obstacle==='brush'?'#668249':p.obstacle==='stump'?'#806246':'#8c8571');obstacles.instanceMatrix.needsUpdate=true;
+   }else if(p.cropId){
+    const growth=p.ready?1:Math.max(.15,Math.min(.98,1-(p.readyAt-farm.now)/p.durationMs)),h=.16+growth*.63;
+    for(let a=0;a<7;a++)for(let b=0;b<12;b++){const x=f.x-3.5+a*1.15,z=f.z-5.2+b*.91;dummy.position.set(x,cityGround(x,z)+h/2+.11,z);
+     dummy.scale.set(p.cropId==='carrot'?.8:1,h,1);dummy.rotation.set(0,(a+b)*.7,0);dummy.updateMatrix();crops.setMatrixAt(crops.count++,dummy.matrix);}
+    crops.material.color.set(p.ready?(p.cropId==='carrot'?'#578538':'#d0ac4d'):'#75933a');crops.instanceMatrix.needsUpdate=true;
+   }
+   crops.computeBoundingSphere();obstacles.computeBoundingSphere();
+  }
+ };
+}
+export function buildSantuarioCity(){
+ if(!cityArt)return null;
+ const scene=new T.Scene(),room=new T.Group();scene.add(room);scene.name=CITY_NAME;scene.background=new T.Color('#9ab5bb');scene.fog=new T.Fog('#9ab5bb',52,110);
+ const hemi=new T.HemisphereLight('#ffeacb','#606445',2.35),sun=new T.DirectionalLight('#ffe4b5',2.7),rim=new T.DirectionalLight('#c3d9e1',.4);rim.position.set(12,8,-15);sun.position.set(-25,45,18);scene.add(hemi,sun,sun.target,rim);
+ const sky=buildValleySky(scene,hemi,sun,rim);
+ sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:55});sun.shadow.normalBias=.035;sun.shadow.bias=-.0003;
+ // glTF contains one mesh for each reusable LOD or spatial chunk. No
+ // thousands of independent Blender brick/tile objects at runtime.
+ const statics=new T.Group();room.add(statics);
+ for(const entry of CITY_ART.static){
+  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
+ }
+ const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
+ for(const [key] of Object.entries(CITY_ART.assets)){
+  const instances=CITY_ART.instances.filter(a=>a.asset===key);if(!instances.length)continue;
+  const meshes={};
+  for(const level of ['near','far']){
+   const src=cityArt.get(key+'__'+level);
+   meshes[level]=new T.InstancedMesh(src.geometry,src.material,instances.length);
+   meshes[level].userData.decode=src.matrixWorld.clone();meshes[level].name=key+' • '+level;meshes[level].count=0;meshes[level].castShadow=level==='near';meshes[level].receiveShadow=true;meshes[level].frustumCulled=false;meshes[level].instanceMatrix.setUsage(T.DynamicDrawUsage);room.add(meshes[level]);
+  }
+  batches.set(key,{instances,meshes});
+ }
+ const updateFarm=fieldScenery(room);
+ const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.forest.x,CITY_STATIONS.forest.z],waterLevel:()=>-1.28});
+ room.add(marker('Voltar ao|Santuário antigo',1.4,44,cityGround(1.4,44))); // return orientation visible from gate
+ let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
+ function update(game,x,z,first,reduced){
+  updateFarm(game.farm);
+  residents.update(game.interior.people,game.interior.time,{x,z},reduced);
+  const far=first?84:72,yaw=game.gaze?.yaw??0;
+  if(Math.hypot(x-lastX,z-lastZ)<1.7&&far===lastFar&&Math.abs(yaw-lastYaw)<.13)return;
+  lastX=x;lastZ=z;lastFar=far;lastYaw=yaw;
+  for(const [key,{instances,meshes}] of batches){
+   meshes.near.count=meshes.far.count=0;
+   for(const a of instances){
+    const dx=a.x-x,dz=-a.y-z,d=Math.hypot(dx,dz);if(d>far+10)continue;
+    if(first&&d>22&&dx*Math.sin(yaw)-dz*Math.cos(yaw)<d*(d>48?.22:-.35))continue;
+    // Keep expensive interior geometry only within human walking distance.
+    const near=d<(key==='sobrado'?16:key==='muro'||key==='torre'?14:22),mesh=near?meshes.near:meshes.far;
+    dummy.position.set(a.x,a.h,-a.y);dummy.rotation.set(0,a.r,0);dummy.scale.set(...[a.scale[0],a.scale[2],a.scale[1]]);dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,matrix.multiplyMatrices(dummy.matrix,mesh.userData.decode));
+   }
+   for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
+  }
+ }
+ return {scene,room,cutaway:[],city:true,update,sky,dispose:()=>{residents.dispose();sky.dispose();sun.shadow.dispose();}};
+}
