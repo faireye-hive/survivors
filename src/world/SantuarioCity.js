@@ -4,6 +4,8 @@ import plan from '../../art/santuario-kit/implantacao/planta.json' with {type:'j
 import art from './SantuarioCity.data.json' with {type:'json'};
 import {FARM_FIELDS} from './Farmland.js';
 import {TOWN_RESIDENTS} from './TownEconomy.js';
+import {guildTarget,GUILD_LOT,GUILD_ART} from './Guild.js';
+import {storyState,storyWellPrompt} from './MainStory.js';
 export const CITY_ID='santuario-ampliado', CITY_NAME='Novo Santuário', CITY_UNIT=50;
 export const CITY_ENTRY=Object.freeze({x:83,y:56,range:114});
 export const CITY_SPAWN=Object.freeze({x:0,z:8});
@@ -16,6 +18,17 @@ const smooth=t=>(t=clamp(t,0,1),t*t*(3-2*t));
 const type={casa:'residencia',sobrado:'sobrado',forja:'forja',olaria:'olaria'};
 export const CITY_LOTS=Object.freeze(plan.lotes.map(o=>Object.freeze({...o,asset:type[o.tipo],x:o.centro[0],z:-o.centro[1],h:o.centro[2],left:o.limites[0],right:o.limites[2],top:-o.limites[3],bottom:-o.limites[1],doorX:o.acesso[0],doorZ:-o.acesso[1]})));
 export const CITY_FIELDS=Object.freeze(plan.campos.map((o,i)=>Object.freeze({...o,z:-o.y,id:FARM_FIELDS[i].id})));
+export const CITY_STORY_WELL=Object.freeze({x:-5,z:-3.1,range:1.3});
+export const CITY_CONTRACT_STOPS=Object.freeze({
+ well:{x:-4.3,z:-4.2,name:'Fonte da praça',hint:'lado leste da fonte norte'},
+ kitchen:{x:18,z:4,name:'Cozinha do João',hint:'rua a leste da praça'},
+ loom:{x:-18,z:4,name:'Tear da Gia',hint:'passeio sudoeste da praça'},
+ school:{x:20,z:-23,name:'Escola da Mara',hint:'bairro norte, acesso pela rua transversal'},
+ forge:{x:-36,z:-6,name:'Forja do Hugo',hint:'porta sul da forja'},
+ workshop:{x:36,z:23,name:'Oficina de madeira',hint:'rua sudeste, diante do lote'},
+ clinic:{x:36,z:-6,name:'Botica da Nara',hint:'bairro nordeste, calçada diante do lote'},
+ market:{x:-5.8,z:3.1,name:'Feira da praça',hint:'junto à banca oeste'}
+});
 export const CITY_STATIONS=Object.freeze({market:{x:-6,z:3.4},kitchen:{x:20,z:6},forge:{x:-36,z:-6},clinic:{x:36,z:-6},school:{x:20,z:-23},water:{x:60,z:-7},farm:{x:0,z:53},forest:{x:-56,z:20},quarry:{x:-55,z:-16}});
 export function cityRiverX(z){const y=-z;return 70+3.5*Math.sin(y*.035)*smooth(Math.abs(y)/22);}
 function plateau(y){const a=Math.abs(y);return y<0?.32-.12*smooth((a-2.8)/2.5)-.20*smooth((a-18.6)/4.9):.32+.23*smooth((y-2.8)/2.5)+.45*smooth((y-18.6)/4.9);}
@@ -39,7 +52,7 @@ export function cityGround(x,z){
  const a=rawGround(i,-j),b=rawGround(i+1,-j),c=rawGround(i,-j-1),d=rawGround(i+1,-j-1);
  return u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u;
 }
-const nav=Object.fromEntries(Object.entries(art.nav).map(([name,levels])=>[name,Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,{...g,bytes:Uint8Array.from(atob(g.bits),c=>c.charCodeAt(0))}]))]));
+const nav=Object.fromEntries(Object.entries({...art.nav,guilda:GUILD_ART.nav}).map(([name,levels])=>[name,Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,{...g,bytes:Uint8Array.from(atob(g.bits),c=>c.charCodeAt(0))}]))]));
 function blockedGrid(g,x,y){
  const i=Math.round((x-g.origin[0])/g.step),j=Math.round((y-g.origin[1])/g.step);
  if(i<0||i>=g.width||j<0||j>=g.height)return true;
@@ -77,7 +90,7 @@ export function cityWalkHeight(actor,x,z){
  if(landscapeBlocked(x,z))return null;
  const l=cityLotAt(x,z),prev=cityLotAt(actor.x/U,actor.y/U);
  if(!l){if(prev&&actor.h>prev.h+1.3)return null;return cityGround(x,z)+.055;}
- const [lx,ly]=local(l,x,z),level=actor.h-l.h,levels=nav[l.asset];
+ const [lx,ly]=local(l,x,z),level=actor.h-l.h,levels=nav[l.id===GUILD_LOT?'guilda':l.asset];
  if(l.asset==='sobrado'){
   // Actual stair run: 18 treads, y=-1.84..2.84, one continuous walking envelope.
   const stair=lx>-.19&&lx<1.19&&ly>=-1.94&&ly<=2.84;
@@ -105,6 +118,7 @@ export function cityRoom(gaze,{home=false}={}){
 }
 const at=(p,x,z,range)=>Math.hypot(p.x-x*U,p.y-z*U)<=range*U;
 export const nearCityReturn=p=>Math.hypot(p.x-CITY_RETURN.x,p.y-CITY_RETURN.y)<=CITY_RETURN.range;
+export const nearCityStoryWell=p=>at(p,CITY_STORY_WELL.x,CITY_STORY_WELL.z,CITY_STORY_WELL.range)&&p.h<1.4;
 export const nearCitySewer=p=>at(p,CITY_SEWER.x,CITY_SEWER.z,CITY_SEWER.range);
 export const nearCityKitchen=p=>at(p,CITY_STATIONS.kitchen.x,CITY_STATIONS.kitchen.z,2.3);
 const anchor={
@@ -140,6 +154,8 @@ export function stepCityPeople(room,town,dt){
 export function cityNearResident(room,id,p=room.actor,range=108){return room.people.find(r=>r.id===id&&r.visible&&Math.hypot(p.x-r.x*U,p.y-r.z*U)<=range);}
 export function cityInteraction(room,game){
  const p=room.actor,targets=[];
+ const guild=guildTarget(room,game.town);if(guild)targets.push(guild);
+ const story=storyWellPrompt(storyState(game.town?.wallet));if(story&&nearCityStoryWell(p))targets.push({kind:'city-story-well',x:CITY_STORY_WELL.x*U,y:CITY_STORY_WELL.z*U,label:'E · '+story});
  if(nearCityReturn(p))targets.push({kind:'room-exit',x:CITY_RETURN.x,y:CITY_RETURN.y,label:'E · Caminho para o Vale antigo'});
  if(nearCitySewer(p))targets.push({kind:'city-sewer',x:CITY_SEWER.x*U,y:CITY_SEWER.z*U,label:'E · Descer às galerias'});
  for(const f of CITY_FIELDS){const plot=game.farm.plots.find(q=>q.id===f.id);if(!plot||(!plot.ready&&plot.cropId)||!at(p,f.x,f.z,4.0))continue;

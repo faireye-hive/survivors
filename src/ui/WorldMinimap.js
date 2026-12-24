@@ -1,4 +1,6 @@
-import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,cityRiverX} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,cityRiverX} from '../world/SantuarioCity.js';
+import {GUILD_CENTRE,GUILD_LOT} from '../world/Guild.js';
+import {contractStopPoint} from '../world/ContractActions.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
 import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {frontierPortal} from '../world/FrontierPortal.js';
@@ -218,9 +220,13 @@ function interior(ctx,map,game,expanded){
     m.path([[0,-43*U],[0,80*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
     for(const z of [-40,40])for(const [a,b] of [[-48,-2],[2,48]])m.path([[a*U,z*U],[b*U,z*U]],'#745235',2);
     for(const x of [-48,48])for(const [a,b] of [[-40,-2],[2,40]])m.path([[x*U,a*U],[x*U,b*U]],'#745235',2);
-    for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
+    for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.id===GUILD_LOT?'#406b56':l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
+    m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null);
+    m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null);
+    const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
+    if(stop)m.dot(stop.x*U,stop.z*U,'#8e4440',3.3,expanded?'Correio':null);
     m.dot(CITY_SEWER.x*U,CITY_SEWER.z*U,'#51415d',3,expanded?'Galerias':null);
     m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Vale antigo':null);return;
   }

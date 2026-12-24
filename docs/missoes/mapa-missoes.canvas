@@ -7,7 +7,7 @@
       "y": 100,
       "width": 740,
       "height": 130,
-      "text": "### CASA DA ROSA DOS VENTOS\nGuilda de aventureiros · Sobrado noroeste da praça\nMural de pedidos • recepção • Atlas • Diário\n\n_PROPOSTA · cidade principal_",
+      "text": "### CASA DA ROSA DOS VENTOS\nGuilda de aventureiros · Sobrado noroeste da praça\nMural de pedidos • recepção • Atlas • Diário\n\n_IMPLEMENTADA · cidade principal_",
       "color": "3"
     },
     {
@@ -97,7 +97,7 @@
       "y": 462,
       "width": 340,
       "height": 120,
-      "text": "### Rosa dos Ventos\nRecepção → mural → primeiro pedido.\n\n_P_",
+      "text": "### Rosa dos Ventos\nRecepção → mural → Atlas.\n\n_E_",
       "color": "4"
     },
     {

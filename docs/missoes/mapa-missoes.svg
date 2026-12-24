@@ -36,7 +36,7 @@
 <text x="950" y="137" text-anchor="middle" font-size="29" font-weight="700" fill="#F7F3E7">CASA DA ROSA DOS VENTOS</text>
 <text x="950" y="168" text-anchor="middle" font-size="20" fill="#F7F3E7">Guilda de aventureiros · Sobrado noroeste da praça</text>
 <text x="950" y="188" text-anchor="middle" font-size="20" fill="#F7F3E7">Mural de pedidos • recepção • Atlas • Diário</text>
-<text x="950" y="217" text-anchor="middle" font-size="15" font-weight="700" fill="#e9cb8e">PROPOSTA · cidade principal</text>
+<text x="950" y="217" text-anchor="middle" font-size="15" font-weight="700" fill="#e9cb8e">IMPLEMENTADA · cidade principal</text>
 </g>
 <g><rect x="38" y="315" width="340" height="100" rx="10" fill="#b68c4e" stroke="#b68c4e" stroke-width="1.5"/>
 <text x="53" y="344"  font-size="19" font-weight="700" fill="#F7F3E7">01  CAMPANHA</text>
@@ -90,8 +90,8 @@
 <g><rect x="406" y="462" width="340" height="120" rx="10" fill="#e3eddf" stroke="#63866a" stroke-width="1.5"/>
 <rect x="406" y="471" width="5" height="102" rx="2.5" fill="#63866a"/>
 <text x="421" y="491"  font-size="18" font-weight="700" fill="#293e37">Rosa dos Ventos</text>
-<text x="421" y="517"  font-size="15" fill="#293e37">Recepção → mural → primeiro pedido.</text>
-<text x="732" y="569" text-anchor="end" font-size="12" font-weight="700" fill="#63866a">P</text>
+<text x="421" y="517"  font-size="15" fill="#293e37">Recepção → mural → Atlas.</text>
+<text x="732" y="569" text-anchor="end" font-size="12" font-weight="700" fill="#63866a">E</text>
 </g>
 <g><rect x="406" y="616" width="340" height="120" rx="10" fill="#e3eddf" stroke="#63866a" stroke-width="1.5"/>
 <rect x="406" y="625" width="5" height="102" rx="2.5" fill="#63866a"/>
@@ -217,4 +217,4 @@
 <text x="1525" y="999"  font-size="15" fill="#293e37">Sem expiração de carta aceita.</text>
 <text x="1836" y="1031" text-anchor="end" font-size="12" font-weight="700" fill="#787d7c">E</text>
 </g>
-<rect x="410" y="1260" width="1440" height="115" rx="12" fill="#e0e6d7" stroke="#9aa994"/><text x="435" y="1290" font-size="21" font-weight="700" fill="#3b5d4a">REGRAS DE PROGRESSÃO</text><text x="435" y="1323" font-size="19" fill="#3d5147">Mural recomenda rotas, NPCs e descoberta iniciam missões. Projetos deixam mudanças no mundo.</text><text x="435" y="1352" font-size="19" fill="#3d5147">O jogador escolhe o que fazer: não forçar grind, duplicar prêmio ou bloquear aventuras antigas.</text><text x="38" y="1411" font-size="16" fill="#776d55">PROPOSTA DE DESIGN • Não é captura do jogo. Novas missões e guilda ainda serão implementadas.</text></g></svg>
+<rect x="410" y="1260" width="1440" height="115" rx="12" fill="#e0e6d7" stroke="#9aa994"/><text x="435" y="1290" font-size="21" font-weight="700" fill="#3b5d4a">REGRAS DE PROGRESSÃO</text><text x="435" y="1323" font-size="19" fill="#3d5147">Mural recomenda rotas, NPCs e descoberta iniciam missões. Projetos deixam mudanças no mundo.</text><text x="435" y="1352" font-size="19" fill="#3d5147">O jogador escolhe o que fazer: não forçar grind, duplicar prêmio ou bloquear aventuras antigas.</text><text x="38" y="1411" font-size="16" fill="#776d55">MAPA DE DESIGN • Guilda e apresentação implementadas; as demais propostas ainda serão desenvolvidas.</text></g></svg>

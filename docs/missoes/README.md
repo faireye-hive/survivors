@@ -1,16 +1,26 @@
 # Guilda do Novo Santuário — arquitetura das missões (proposta)
 
-> Planta de design, não funcionalidades já jogáveis. Base: PR #80, que colocou o nascimento na praça e ligou as galerias existentes à cidade. O Vale antigo continua como transição até a migração regional.
+> **Primeira etapa implementada nesta PR:** guilda em escala real no sobrado-10, com recepção, mural, Atlas, arquivo superior, missão Rosa dos Ventos e o mesmo Diário da aventura; Correio e fonte da campanha têm pontos no Novo Santuário. As novas aventuras regionais abaixo continuam propostas. O Vale antigo permanece acessível pelo portão sul.
+
+## Como usar no jogo
+
+1. Nasça na praça. Avance até o cruzamento central, vire à esquerda (oeste) e procure o sobrado com estandartes verdes e a placa Rosa dos Ventos, a noroeste. Entre pela porta livre.
+2. À esquerda, pressione **E** (toque no botão de interação em celular) junto ao balcão de Elara. A apresentação é aceita sem cobrar moedas; ela explica a guilda.
+3. Feche o Diário, visite o mural no quarto da direita e a mesa do Atlas nos fundos. As três interações físicas vão marcando os objetivos.
+4. Abra o Diário para receber 4 moedas uma única vez. O arquivo no piso superior é acessível pela escada e abre a História. Não há teleporte dentro da guilda.
+5. Use os filtros para consultar as missões anteriores. O Correio tem pontos de retirada/entrega no Novo Santuário e no Vale antigo, com texto e marca adaptação à região. Locais externos ainda exigem passar pelo portão sul. O Diário continua abrindo fora da guilda.
+
+[Modelo editável e guia de reprodução](../../art/santuario-kit/guilda/README.md).
 
 ## Onde fica a guilda
 
 ![Localização proposta da guilda](local-guilda.svg)
 
-**Casa da Rosa dos Ventos**, no sobrado-10 (12 × 10 m), a noroeste da praça central. Coordenadas físicas do lote: X −20 m, Z −13 m; entrada voltada à praça em X −20, Z −5,18 m. O edifício existe, mas precisa ser remodelado no Blender; não modificar o sobrado-16, reservado à falcoeira. O caminho a partir do nascimento (0, 8 m) passa pelo cruzamento central e segue para oeste; cerca de 35 m de caminhada. Conservar o acesso à forja, às casas, à escola e ao mercado.
+**Casa da Rosa dos Ventos**, no sobrado-10 (12 × 10 m), a noroeste da praça central. Coordenadas físicas do lote: X −20 m, Z −13 m; entrada voltada à praça em X −20, Z −5,18 m. O edifício foi remodelado em Blender, com mobília própria e sinalização. O sobrado-16 continua residencial e reservado à futura falcoeira. O caminho a partir do nascimento (0, 8 m) passa pelo cruzamento central e segue para oeste; cerca de 35 m de caminhada. Conservar o acesso à forja, às casas, à escola e ao mercado.
 
 - Térreo: recepção e escrivã, mural de contratos, mesa com mapa regional, banco/espera, posto de entrega. Porta e corredor livres, um balcão acessível sem saltar. Placa de madeira com rosa dos ventos visível da rua. Fazer levantamento de paredes/escadas antes de alterar o modelo.
 - Andar superior: arquivo de mapas e troféus, sala de expedições, balcão de relatos de descobertas. Progressão visual por capítulos, sem bloquear escadas.
-- Horário: todo dia. NPC da recepção segue o calendário existente; fora do horário, o mural e caixa de recados ficam disponíveis. O Diário continua acessível em qualquer local, inclusive no celular.
+- Horário: Elara atende à recepção das 07:00 às 20:00 pelo calendário existente. Fora desse período, um bilhete em seu balcão permite iniciar ou continuar a visita; mural e Atlas continuam disponíveis. O Diário continua acessível em qualquer local, inclusive no celular.
 - O mural mostra **3–5 ofertas úteis** e sua origem, região, objetivos, risco, duração estimada, recompensa e pré-requisito. A recepção é a introdução, não uma obrigação para toda missão. Ações descobertas durante exploração e conversas com moradores também entram no Diário.
 - A guilda administra registros e recomenda rotas; não cria uma segunda carteira nem vende acesso compulsório a cada lugar.
 
@@ -33,7 +43,7 @@ Não reescrever o desfecho nem invalidar saves. Estados e IDs de eventos permane
 | 7 | escolha `names` ou `paths` | Bordar os nomes ou compartilhar as rotas no Diário (+32 moedas uma vez). |
 | 8 | encerrada | O poço muda conforme a escolha. As novas histórias podem continuar sem invalidar esse final. |
 
-**Migração:** poço, Gia e pistas precisam de âncoras no Novo Santuário; até isso acontecer, a guilda indica corretamente o Vale antigo. Não confundir localização nova proposta com conteúdo jogável. Os portais nunca consultam rank da guilda nem a conclusão da campanha para bloquear acesso já existente.
+**Migração:** Gia e a fonte central agora registram os mesmos eventos; as pistas externas continuam no Vale antigo até a migração do terreno regional. Não confundir localização nova proposta com conteúdo jogável. Os portais nunca consultam rank da guilda nem a conclusão da campanha para bloquear acesso já existente.
 
 ## Primeira carteira de missões
 
@@ -47,7 +57,7 @@ Legenda: **E** = existente no jogo anterior/atual, reaproveitar eventos e recomp
 | stone | E | O que a pedra guarda · Mara | Gruta + duas inscrições Dao | 18 moedas |
 | orcs | E | Além da paliçada · Conselho | Visitar posto e praça dos orcs sem obrigar combate | 24 moedas |
 | dragoes | E | A terceira asa · Cartógrafos | Observar casca e parede na Furna das Três Brasas | 30 moedas |
-| guild-intro | P | Rosa dos Ventos · escrivã | Entrar na guilda, ler mapa, escolher um trabalho simples | Sem requisitos; mapa e confiança inicial |
+| guild-intro | E | Rosa dos Ventos · Elara | Visite a recepção, leia o mural e consulte o Atlas; receba pelo Diário | 4 moedas, sem pré-requisitos |
 | seed-garden | P | A primeira colheita · Ana | Limpar lote, plantar, colher, entregar parte da colheita | tutorial opcional; só entrega consome itens |
 | broken-tool | P | Ferramenta cansada · Hugo | Diagnosticar ferramenta, levar minério/lenha, retirar reparo | fornecedor real; desconto único na próxima manutenção |
 | clean-water | P | Poço sem água · Bento | Inspecionar captação, identificar obstrução, limpar e validar fluxo | após acesso às galerias; melhora serviço de água |
@@ -77,15 +87,21 @@ Legenda: **E** = existente no jogo anterior/atual, reaproveitar eventos e recomp
 - Contratos renováveis são uma camada de rotina, não “missões infinitas” únicas. O Correio existente tem 9 cartas autorais e uma carta aceita por vez; preservar isso. Depois adicionar variações **validadas** por estoque, estação/horário, espécie e rota, com cooldown por família e histórico limitado. Nunca encher o quadro com ofertas inacessíveis ou repetidas.
 - Uma expedição deve favorecer escolhas: caminho seguro, mais longo, alternativa de investigação, ou perigo voluntário. Não exigir combate de todas as classes. Tarefas de agricultores, artesãos e naturalistas recompensam habilidade/serviços, não só moedas.
 - Classes oferecem maneiras diferentes (guardião abre passagem segura, mago interpreta pista, andarilho acalma animal); caminho alternativo disponível. Sem exigir comprar habilidade anterior para continuar a campanha.
-- Mural em três abas: **História**, **Pedidos dos moradores**, **Exploração**; Diário: disponível, em andamento, pronta para entregar, concluída. Mostrar apenas próxima etapa no mapa, ocultar segredos até descoberta. Permitir fixar 1 missão principal e 1 secundária. Não obrigar voltar à guilda para toda conclusão.
+- Mural e Diário têm filtros **Tudo**, **História**, **Moradores**, **Exploração**, **Correio**; Diário: disponível, em andamento, pronta para entregar, concluída. Mostrar apenas próxima etapa no mapa, ocultar segredos até descoberta. Permitir fixar 1 missão principal e 1 secundária. Não obrigar voltar à guilda para toda conclusão.
 
 ## Implementação incremental e QA
 
-1. Modelar a guilda em Blender substituindo apenas o módulo sobrado-10, com entrada, escadas e balcão utilizáveis; render real em primeira pessoa. Sem mexer no terraço da falcoeira.
-2. Colocar mural, NPC e mapa usando a mesma grade física de colisão/Atlas. Primeira entrega: `guild-intro`, visualização do Diário e as atuais missões, sem alterar a economia.
-3. Adaptar as 5 missões existentes e a campanha ao Novo Santuário por localização real, mantendo IDs/flags/coins e caminhos do Vale antigo durante migração.
+1. **Concluído:** modelar a guilda em Blender substituindo apenas o módulo sobrado-10, com entrada, escadas e balcão utilizáveis; render real em primeira pessoa. Sem mexer no terraço da falcoeira.
+2. **Concluído:** colocar mural, NPC e mapa usando a mesma grade física de colisão/Atlas. Primeira entrega: `guild-intro`, visualização do Diário e as atuais missões, sem alterar a economia.
+3. **Parcial:** adaptar as 5 missões existentes e a campanha ao Novo Santuário por localização real, mantendo IDs/flags/coins e caminhos do Vale antigo durante migração.
 4. Adicionar 3–5 missões autorais por região quando os respectivos terrenos estiverem prontos; eventos validados por interação, posição e estado real. Escolha definitiva só após confirmação no jogo.
 5. Expandir contratos/rotinas com regras de disponibilidade. Testar recarga, duas entregas consecutivas, reaceitação, navegação teclado/toque, NPC ausente e missão já concluída. Nunca guardar coordenadas transitórias em flags permanentes: salvar IDs de região/objetivo.
 6. Testar ciclo de 10 dias de jogo com limite de ofertas e estoque, nenhum softlock, sem spam de monstros nem queda de performance por renderizar quadros/NPCs fora de alcance.
 
 Referências de código: [MainStory](../../src/world/MainStory.js), [Quests](../../src/world/Quests.js), [Correio](../CORREIO_DO_VALE.md), [Atlas regional](../art/santuario-regiao/README.md), [TownEconomy](../../src/world/TownEconomy.js).
+
+## Validação da primeira implementação
+
+- 441 testes Node (5 novos específicos da guilda, incluindo caminhada desde praça, quatro destinos interiores, horário de Elara, recarga/pagamento único, os oito pontos urbanos do Correio e conexão da fonte com a campanha). Build Vite aprovado.
+- Chromium desktop: carregamento da cidade, caminhada com W através da porta, recepção, mural, filtros, Atlas e arquivo; apresentação resgatada uma vez e mantida após recarregar. Celular em viewport 412 × 780: toque para receber a apresentação e navegar nos filtros. Sem erros JavaScript. As coordenadas usadas nos testes de navegador aproximam o personagem dos móveis; a navegação completa e escadas são verificadas pelos testes físicos separados.
+- O GLB independente tem 1,95 MB e duas LODs, com uma malha e material por nível. Luzes de sala locais e sem mapa de sombra extra. Não foi medido FPS em computador Ryzen 4600G.

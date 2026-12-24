@@ -1,5 +1,5 @@
 import {BY_CONTRACT,optionalStamp} from '../world/ContractCatalog.js';
-import {inTown,openBoard,boardAction} from '../world/ContractActions.js';
+import {inTown,openBoard,boardAction,contractStepText} from '../world/ContractActions.js';
 import {letterKey,payout} from '../world/TownContracts.js';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 export function contractBoard(g,refresh){
@@ -20,8 +20,8 @@ export function contractBoard(g,refresh){
  if(b.active){
    const a=b.active,s=BY_CONTRACT.get(a.id),ready=a.step===s.steps.length,card=el('article',null,'dispatch-active');
    card.append(el('small',ready?'✦ SELO COMPLETO':'▣ EM SUA BOLSA'),el('h4',s.title),el('p',s.letter),el('small',s.author+' · '+payout(a)+' moedas'));
-   const l=el('ol');s.steps.forEach((k,i)=>{const n=el('li',(i<a.step?'✓ ':i===a.step?'Agora: ':'Depois: ')+k.text);if(i===a.step)n.setAttribute('aria-current','step');l.append(n);});card.append(l);
-   card.append(el('p',a.extraDone?'✓ Selo opcional guardado (+3 moedas).':'Desvio opcional · +3 moedas: '+optionalStamp(a).text,'dispatch-note'));
+   const l=el('ol');s.steps.forEach((k,i)=>{const n=el('li',(i<a.step?'✓ ':i===a.step?'Agora: ':'Depois: ')+contractStepText(g,k));if(i===a.step)n.setAttribute('aria-current','step');l.append(n);});card.append(l);
+   card.append(el('p',a.extraDone?'✓ Selo opcional guardado (+3 moedas).':'Desvio opcional · +3 moedas: '+contractStepText(g,optionalStamp(a)),'dispatch-note'));
    if(ready)button(card,'Receber '+payout(a)+' moedas','claim',letterKey(a));
    else {const cancel=el('details');cancel.append(el('summary','Não quero continuar esta carta'));cancel.append(el('p','Devolver libera a bolsa sem custo. Esta oferta não volta na mesma edição.'));button(cancel,'Confirmar devolução','cancel',letterKey(a));card.append(cancel);}
    root.append(card);
@@ -30,7 +30,7 @@ export function contractBoard(g,refresh){
     const s=BY_CONTRACT.get(o.id),spent=!!(b.used&(1<<i)),d=el('details',null,'dispatch-letter'),sum=el('summary');
     sum.append(el('small',s.kind+(o.need?' · pedido urgente':'')),el('strong',s.title),el('span',spent?'Encerrada':payout(o)+' moedas'));d.append(sum);
     d.append(el('p',s.letter),el('small','Assinada por '+s.author));
-    if(!spent){d.append(el('p','Primeira pista: '+s.steps[0].text));button(d,'Aceitar carta','accept',letterKey({cycle:b.cycle,id:o.id}));}root.append(d);
+    if(!spent){d.append(el('p','Primeira pista: '+contractStepText(g,s.steps[0])));button(d,'Aceitar carta','accept',letterKey({cycle:b.cycle,id:o.id}));}root.append(d);
    }
  }
  if(b.last){const s=BY_CONTRACT.get(b.last.id),r=el('details',null,'dispatch-receipt');r.append(el('summary','Último recibo · '+s.title),el('p',s.ending),el('small','Pagamento registrado: '+payout(b.last)+' moedas.'));root.append(r);}

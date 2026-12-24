@@ -4,7 +4,7 @@ import {cleanStory} from './MainStory.js';
 // Progress, payout and wallet balance live in the same local save record.
 export const QUESTS=Object.freeze([
   {id:'fair',title:'Primeiras trocas',source:'Lia · Santuário',coins:8,
-    goals:[['fair:buy','Compre um item de Lia na feira do Bairro Norte.'],
+    goals:[['fair:buy','Compre um item de Lia na feira do Novo Santuário ou do Vale antigo.'],
       ['fair:sell','Venda um item da bolsa a Lia (07:00–20:00).']]},
   {id:'stone',title:'O que a pedra guarda',source:'Mara · Bairro Norte',coins:18,
     goals:[['site:eco','Entre na Gruta do Eco pelo caminho do portão norte.'],
@@ -17,9 +17,13 @@ export const QUESTS=Object.freeze([
     goals:[['site:tres-brasas','Na estrada do vulcão, siga o desvio para o norte antes da subida e entre na Furna das Três Brasas.'],
       ['aerie:shell','Registre a casca azul junto à entrada da câmara; a família não deve ser perturbada.'],
       ['aerie:wall','Na parede oeste, compare a asa de pedra com as marcas na casca.']]},
-  {id:'sopa',title:'A primeira mesa do Santuário',source:'João · Cozinha do Bairro Norte',coins:8,
-    goals:[['sopa:panela','Prepare a sopa de boas-vindas na cozinha do Bairro Norte, aberta à noite.'],
-      ['sopa:mesa','Sirva a primeira panela para inaugurar a mesa.']]}
+  {id:'sopa',title:'A primeira mesa do Santuário',source:'João · Cozinha do Santuário',coins:8,
+    goals:[['sopa:panela','Prepare a sopa de boas-vindas na cozinha do Santuário, aberta à noite.'],
+      ['sopa:mesa','Sirva a primeira panela para inaugurar a mesa.']]},
+  {id:'guild-intro',title:'Rosa dos Ventos',source:'Elara · Guilda do Novo Santuário',coins:4,
+    goals:[['guild:desk','Visite a recepção da guilda (sobrado a noroeste da praça).'],
+      ['guild:board','Leia o mural de missões dentro da guilda.'],
+      ['guild:atlas','Consulte o Atlas na mesa de mapas da guilda.']]}
 ].map(q=>Object.freeze({...q,goals:Object.freeze(q.goals.map(Object.freeze))})));
 const byId=new Map(QUESTS.map(q=>[q.id,q]));
 const all=q=>(1<<q.goals.length)-1;
