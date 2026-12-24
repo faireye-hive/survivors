@@ -1,4 +1,4 @@
-import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,cityRiverX} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,cityRiverX} from '../world/SantuarioCity.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
 import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {frontierPortal} from '../world/FrontierPortal.js';
@@ -221,7 +221,8 @@ function interior(ctx,map,game,expanded){
     for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
-    m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Retorno':null);return;
+    m.dot(CITY_SEWER.x*U,CITY_SEWER.z*U,'#51415d',3,expanded?'Galerias':null);
+    m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Vale antigo':null);return;
   }
   if(id===SEA_ID){
     m.box(interiorView(room).bounds,'#78a9ae');

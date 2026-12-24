@@ -25,7 +25,7 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 
 ## Zona Segura
 
-Escolha **Entrar no Santuário** para caminhar pela vila: mercado, oficina,
+Escolha **Entrar no Novo Santuário**: o herói nasce na praça central. O portão sul leva provisoriamente ao Vale antigo, onde continuam as aventuras originais. A tampa das galerias, a nordeste da praça, conecta a cidade ao esgoto existente (a saída da praça retorna ao Novo Santuário; as demais levam ao Vale antigo). Na cidade, mercado, oficina,
 poço e canteiros aparecem no mesmo mapa 3D. Perto de um canteiro, use **E**
 (ou toque no botão de ação) para plantar ou colher. Use **Q** ou o botão de
 semente para alternar entre trigo e cenoura. As fases de crescimento e a
@@ -241,3 +241,5 @@ Os [ofícios do Santuário](docs/OFICIOS_DO_SANTUARIO.md) descrevem onde encontr
 ## Correio do Vale
 
 No Santuário, abra o Diário para ler cartas de moradores: leve encomendas pela cidade, investigue pistas em ruínas ou observe animais no ambiente. [Como jogar e escrever novas cartas](docs/CORREIO_DO_VALE.md).
+
+[Atlas de expansão do Novo Santuário](docs/art/santuario-regiao/README.md): proposta de terreno, montanha, cratera, galerias, fauna, porto e terraço da falcoeira.

@@ -13,7 +13,7 @@ setInterval(()=>{const {game}=window.__ETER_DEV__,gpu=game.renderer.gpu;report.t
 
 if(params.has('protection')){
  const {game,ui}=window.__ETER_DEV__;const {spawnEnemy}=await import('/src/systems/Enemies.js');
- game.start('guardian');cancelAnimationFrame(game.raf);game.spawnTimer=999;game.enemies=[];
+ game.start('guardian',{legacy:true});cancelAnimationFrame(game.raf);game.spawnTimer=999;game.enemies=[];
  const types=['slime','bat','skeleton','spore','spider','wraith','colossus'];
  for(let i=0;i<28;i++)spawnEnemy(game,types[i%types.length],{angle:i*Math.PI/14,radius:650});
  for(let i=0;i<1200;i++)game.step(1/60);
@@ -21,7 +21,7 @@ if(params.has('protection')){
 }
 if(params.has('showcase')||params.has('stress')){
  const {game}=window.__ETER_DEV__;
- game.start(params.get('form')||'guardian');game.paused=true;
+ game.start(params.get('form')||'guardian',{legacy:true});game.paused=true;
  const {spawnEnemy}=await import('/src/systems/Enemies.js');
  game.enemies=[];
  const types=['slime','bat','skeleton','spore','spider','wraith','colossus'];
@@ -35,7 +35,7 @@ if(params.has('showcase')||params.has('stress')){
  window.__ETER_DEV__.ui.update(game,true);game.render();
 }
 if(params.has('construction')){
- const {game,ui}=window.__ETER_DEV__;game.start(params.get('form')||'guardian');cancelAnimationFrame(game.raf);game.paused=true;
+ const {game,ui}=window.__ETER_DEV__;game.start(params.get('form')||'guardian',{legacy:true});cancelAnimationFrame(game.raf);game.paused=true;
  const rawProgress=Number(params.get('progress')),progress=Math.max(0,Math.min(1,Number.isFinite(rawProgress)?rawProgress/100:.5)),fort=game.campaign.fortresses[0];
  const type=params.get('type')||'wall',woodRequired=type==='house'?22:30,stoneRequired=type==='house'?10:20;
  fort.buildings={house:type==='house'?0:1,tower:0,lumber:0,quarry:0,wall:0};
@@ -43,13 +43,13 @@ if(params.has('construction')){
  ui.update(game,true);game.render();
 }
 if(params.has('ore')){
- const {game}=window.__ETER_DEV__;game.start('guardian');cancelAnimationFrame(game.raf);game.paused=true;game.enemies=[];
+ const {game}=window.__ETER_DEV__;game.start('guardian',{legacy:true});cancelAnimationFrame(game.raf);game.paused=true;game.enemies=[];
  game.resourceNodes=[{id:'ore-preview',kind:'stone',x:game.player.x-40,y:game.player.y+300}];
  game.render();
 }
 if(params.has('motion')){
  const {game,ui}=window.__ETER_DEV__,mode=params.get('motion'),form=params.get('form')||'guardian';
- game.start(form);cancelAnimationFrame(game.raf);game.paused=true;game.enemies=[];game.resourceNodes=[];
+ game.start(form,{legacy:true});cancelAnimationFrame(game.raf);game.paused=true;game.enemies=[];game.resourceNodes=[];
  game.renderer.zoom=.72;
  const p=game.player,started=performance.now(),kind=game.weapons[0]?.id||'blade';
  let previous=started;
