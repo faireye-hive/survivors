@@ -1,0 +1,140 @@
+{
+  "Carvalho adulto": {
+    "LOD0": {
+      "vertices": 46683,
+      "triangulos": 42722,
+      "altura_m": 13.59,
+      "largura_m": 11.64,
+      "profundidade_m": 11.6
+    },
+    "LOD1": {
+      "vertices": 6862,
+      "triangulos": 7572,
+      "altura_m": 12.79,
+      "largura_m": 10.86,
+      "profundidade_m": 10.52
+    },
+    "LOD2": {
+      "vertices": 965,
+      "triangulos": 1662,
+      "altura_m": 13.62,
+      "largura_m": 11.81,
+      "profundidade_m": 11.76
+    }
+  },
+  "Bétula dupla": {
+    "LOD0": {
+      "vertices": 68276,
+      "triangulos": 61276,
+      "altura_m": 15.21,
+      "largura_m": 9.41,
+      "profundidade_m": 8.29
+    },
+    "LOD1": {
+      "vertices": 11194,
+      "triangulos": 12560,
+      "altura_m": 14.52,
+      "largura_m": 9.01,
+      "profundidade_m": 7.4
+    },
+    "LOD2": {
+      "vertices": 790,
+      "triangulos": 1360,
+      "altura_m": 15.3,
+      "largura_m": 10.23,
+      "profundidade_m": 8.5
+    }
+  },
+  "Abeto adulto": {
+    "LOD0": {
+      "vertices": 80062,
+      "triangulos": 72488,
+      "altura_m": 16.85,
+      "largura_m": 9.32,
+      "profundidade_m": 9.19
+    },
+    "LOD1": {
+      "vertices": 10887,
+      "triangulos": 11982,
+      "altura_m": 16.84,
+      "largura_m": 9.8,
+      "profundidade_m": 8.53
+    },
+    "LOD2": {
+      "vertices": 244,
+      "triangulos": 432,
+      "altura_m": 16.82,
+      "largura_m": 7.5,
+      "profundidade_m": 7.66
+    }
+  },
+  "Macieira do pomar": {
+    "LOD0": {
+      "vertices": 37179,
+      "triangulos": 35378,
+      "altura_m": 5.73,
+      "largura_m": 6.06,
+      "profundidade_m": 6.33
+    },
+    "LOD1": {
+      "vertices": 6862,
+      "triangulos": 7572,
+      "altura_m": 5.55,
+      "largura_m": 6.06,
+      "profundidade_m": 5.51
+    },
+    "LOD2": {
+      "vertices": 867,
+      "triangulos": 1494,
+      "altura_m": 5.78,
+      "largura_m": 6.17,
+      "profundidade_m": 6.4
+    }
+  },
+  "Sub-bosque florido": {
+    "LOD0": {
+      "vertices": 8876,
+      "triangulos": 7780,
+      "altura_m": 1.04,
+      "largura_m": 2.93,
+      "profundidade_m": 2.56
+    },
+    "LOD1": {
+      "vertices": 5216,
+      "triangulos": 4572,
+      "altura_m": 1.04,
+      "largura_m": 3.13,
+      "profundidade_m": 2.73
+    },
+    "LOD2": {
+      "vertices": 392,
+      "triangulos": 420,
+      "altura_m": 0.69,
+      "largura_m": 2.57,
+      "profundidade_m": 2.47
+    }
+  },
+  "Rochas musgosas e raízes": {
+    "LOD0": {
+      "vertices": 7500,
+      "triangulos": 7316,
+      "altura_m": 2.46,
+      "largura_m": 3.31,
+      "profundidade_m": 2.85
+    },
+    "LOD1": {
+      "vertices": 4792,
+      "triangulos": 4572,
+      "altura_m": 2.45,
+      "largura_m": 3.49,
+      "profundidade_m": 2.82
+    },
+    "LOD2": {
+      "vertices": 336,
+      "triangulos": 324,
+      "altura_m": 2.4,
+      "largura_m": 2.61,
+      "profundidade_m": 2.48
+    }
+  }
+}

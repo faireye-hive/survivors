@@ -1,0 +1,96 @@
+{
+  "01 Muro reto • 6 m": {
+    "mesh_objects": 16,
+    "vertices": 6626,
+    "triangles": 12310,
+    "dimensions_m": [
+      6.271,
+      2.426,
+      5.415
+    ],
+    "origin_offset_m": [
+      -8.0,
+      0.0,
+      0.0
+    ]
+  },
+  "02 Canto • 90°": {
+    "mesh_objects": 16,
+    "vertices": 10146,
+    "triangles": 18910,
+    "dimensions_m": [
+      5.353,
+      6.326,
+      5.415
+    ],
+    "origin_offset_m": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "03 Torre da guarda": {
+    "mesh_objects": 30,
+    "vertices": 22602,
+    "triangles": 41720,
+    "dimensions_m": [
+      4.78,
+      4.912,
+      9.664
+    ],
+    "origin_offset_m": [
+      8.0,
+      0.0,
+      0.0
+    ]
+  },
+  "04 Portão principal • vão 4 m": {
+    "mesh_objects": 38,
+    "vertices": 10191,
+    "triangles": 18037,
+    "dimensions_m": [
+      8.39,
+      3.56,
+      8.95
+    ],
+    "origin_offset_m": [
+      -10.0,
+      14.0,
+      0.0
+    ],
+    "clearance_rays": 55,
+    "clear_width_m": 4
+  },
+  "05 Portão secundário • vão 1,8 m": {
+    "mesh_objects": 26,
+    "vertices": 4607,
+    "triangles": 8313,
+    "dimensions_m": [
+      4.59,
+      2.325,
+      5.474
+    ],
+    "origin_offset_m": [
+      0.0,
+      14.0,
+      0.0
+    ],
+    "clearance_rays": 55,
+    "clear_width_m": 1.8
+  },
+  "06 Escada • adarve 4,2 m": {
+    "mesh_objects": 9,
+    "vertices": 10736,
+    "triangles": 20124,
+    "dimensions_m": [
+      2.48,
+      7.57,
+      5.228
+    ],
+    "origin_offset_m": [
+      7.0,
+      14.0,
+      0.0
+    ]
+  }
+}

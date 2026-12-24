@@ -1,0 +1,46 @@
+{
+  "Blender": "4.3.2",
+  "ponte": {
+    "objetos_malha": 1282,
+    "triangulos_avaliados": 72423,
+    "vertices_avaliados": 58892
+  },
+  "vau": {
+    "objetos_malha": 215,
+    "triangulos_avaliados": 30385,
+    "vertices_avaliados": 36750
+  },
+  "dimensionamento": {
+    "ponte_m": 17.6,
+    "largura_livre_m": 3.7,
+    "rio_z_m": -1.2974,
+    "bank_z_nominal_m": 0.08,
+    "declive_max_analitico": 0.14993964937587645,
+    "max_variacao_vertical_amostras_pavimento_10cm_m": 0.0286,
+    "cota_max_min_pavimento": [
+      0.9924,
+      0.135
+    ],
+    "raios_amostrados_pavimento": 177,
+    "arcos_abertos_confirmados": [
+      -3.47,
+      3.47
+    ],
+    "cota_pedras_vau_m": [
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01,
+      -1.01
+    ]
+  },
+  "observacao": "Triângulos brutos avaliados, antes de otimização/instancing/LOD. Teste geométrico no Blender; colisão no jogo e FPS não avaliados."
+}

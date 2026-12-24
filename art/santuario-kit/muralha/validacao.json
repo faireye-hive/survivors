@@ -1,0 +1,16 @@
+{
+  "04": {
+    "rays_clear": 55,
+    "nominal_width_m": 4.0
+  },
+  "05": {
+    "rays_clear": 55,
+    "nominal_width_m": 1.8
+  },
+  "06": {
+    "tread_surface_rays": 72,
+    "solid_riser_rays": 72,
+    "rise_m": 0.175,
+    "tread_m": 0.28
+  }
+}

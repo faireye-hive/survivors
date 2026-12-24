@@ -1,0 +1,14 @@
+{
+  "01_Ferreiro": {
+    "objects": 1238,
+    "triangles": 51228,
+    "doorway_rays": 15,
+    "blocked": []
+  },
+  "02_Olaria": {
+    "objects": 1432,
+    "triangles": 68424,
+    "doorway_rays": 15,
+    "blocked": []
+  }
+}
