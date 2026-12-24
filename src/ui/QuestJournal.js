@@ -91,7 +91,7 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
   const cityNotes=node('details','');cityNotes.className='popover-entry';
   cityNotes.append(node('summary','Fauna do Novo Santuário · '+(game.cityFaunaNotes?.size??0)+' / '+Object.keys(CITY_FAUNA_SPECIES).length));
   for(const [id,s] of Object.entries(CITY_FAUNA_SPECIES)){
-    const known=game.cityFaunaNotes?.has(id),habitat=CITY_FAUNA_HABITATS.find(h=>h.species===id)?.name??'Novo Santuário';
+    const known=game.cityFaunaNotes?.has(id),habitat=CITY_FAUNA_HABITATS.filter(h=>h.species===id).map(h=>h.name).join(' · ')||'Novo Santuário';
     cityNotes.append(node('strong',known?s.name+' · '+habitat:habitat+' · rastro não identificado'),node('p',known?s.notes:'Siga a trilha até os arredores e aproxime-se com calma.'));
   }
   list.append(cityNotes);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CITY_FAUNA_SPECIES,CITY_FAUNA_HABITATS,CITY_FAUNA_WATER,CITY_FAUNA_LIMIT,CITY_FAUNA_ANIMALS,
+import {CITY_FAUNA_SPECIES,CITY_FAUNA_HABITATS,CITY_FAUNA_WATER,CITY_FAUNA_LIMIT,CITY_FAUNA_ANIMALS,CITY_FAUNA_SEED,CITY_FAUNA_PLAN,CITY_FAUNA_MAX_ANIMALS,planCityFauna,cityFaunaAffinity,cityFaunaEnvironment,
  createCityFauna,stepCityFauna,cityFaunaPointValid,cityFaunaEdgeValid,cityFaunaTarget,observeCityFauna,loadCityFaunaNotes} from '../src/world/CityFauna.js';
 import {CITY_ID,CITY_UNIT,CITY_FIELDS,cityGround,cityWalkHeight} from '../src/world/SantuarioCity.js';
 import {VALLEY_DAY_SECONDS,VALLEY_TICK_SECONDS} from '../src/world/ValleyClock.js';
@@ -11,10 +11,10 @@ const at=(a,p)=>Math.hypot(a.x-p[0],a.z-p[1])<.001;
 const waters=Object.fromEntries(CITY_FAUNA_WATER.map(w=>[w.id,w]));
 const storage=()=>{const m=new Map();return {m,getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 
-test('cinco habitats fixos, 14 animais distintos, caminhos e bebedouros realmente acessíveis',()=>{
+test('oito habitats ecológicos, 21 animais distintos, caminhos e bebedouros realmente acessíveis',()=>{
  const state=createCityFauna(clock(0));
- assert.equal(CITY_FAUNA_LIMIT,14);assert.equal(state.animals.length,14);assert.equal(new Set(state.animals.map(a=>a.id)).size,14);
- assert.equal(CITY_FAUNA_HABITATS.length,5);assert.equal(CITY_FAUNA_WATER.length,5);
+ assert.equal(CITY_FAUNA_LIMIT,21);assert.equal(state.animals.length,CITY_FAUNA_LIMIT);assert.equal(new Set(state.animals.map(a=>a.id)).size,CITY_FAUNA_LIMIT);
+ assert.equal(CITY_FAUNA_HABITATS.length,8);assert.equal(CITY_FAUNA_WATER.length,8);
  for(const h of CITY_FAUNA_HABITATS){
   assert.equal(h.waters.length,1);
   const w=h.waters[0];
@@ -44,7 +44,7 @@ test('dois dias completos do mesmo relógio: cada animal anda, come, bebe, dorme
  for(let i=1;i<=2*VALLEY_DAY_SECONDS/dt;i++){
   const before=fauna.animals.map(a=>({...a}));
   stepCityFauna(fauna,dt,clock(i*dt),null);
-  assert.equal(fauna.animals.length,14);
+  assert.equal(fauna.animals.length,CITY_FAUNA_LIMIT);
   fauna.animals.forEach((a,j)=>{
    const s=CITY_FAUNA_SPECIES[a.species],p=before[j];
    assert.equal(a.id,ids[j]);assert.ok(d(a,p)<=s.run*dt+1e-6,a.id);
@@ -109,5 +109,30 @@ test('sem tempo offline ou teleporte ao carregar relógio noturno; update limita
  const snapshot=JSON.stringify(s);stepCityFauna(s,0,clock(60*60));assert.equal(JSON.stringify(s),snapshot);
  const prior=s.animals.map(a=>({...a}));stepCityFauna(s,10000,clock(20*15));
  s.animals.forEach((a,i)=>assert.ok(d(a,prior[i])<=CITY_FAUNA_SPECIES[a.species].run+1e-6));
- assert.equal(s.animals.length,14);
+ assert.equal(s.animals.length,CITY_FAUNA_LIMIT);
+});
+
+test('planejamento ecológico determinístico e limitado: zonas, separação, cap e afinidade',()=>{
+ const again=planCityFauna(CITY_FAUNA_SEED);
+ assert.deepEqual(again,CITY_FAUNA_PLAN);
+ assert.deepEqual(createCityFauna(clock(0)),createCityFauna(clock(0)));
+ assert.equal(again.stats.candidates,552);
+ assert.ok(again.stats.layouts<=8*28*6);
+ assert.deepEqual(again.stats.omitted,[]);
+ assert.equal(CITY_FAUNA_LIMIT,CITY_FAUNA_MAX_ANIMALS);
+ const counts={};
+ for(const [i,h] of again.habitats.entries()){
+  counts[h.species]=(counts[h.species]??0)+h.animals.length;
+  assert.ok(h.animals.length<=3);
+  assert.deepEqual(h.environment,cityFaunaEnvironment(h.x,h.z));
+  assert.ok(Number.isFinite(cityFaunaAffinity(h.species,h.environment)),h.id);
+  for(const q of again.habitats.slice(i+1))assert.ok(d(h,q)>=h.range+q.range+8,h.id+' '+q.id);
+ }
+ assert.deepEqual(counts,{fox:4,ibex:5,rabbit:3,sheep:3,duck:6});
+ assert.equal(cityFaunaAffinity('duck',{height:8,treeCount:2,brushCount:0,slope:.3,riverDistance:120}),-Infinity);
+ assert.equal(cityFaunaAffinity('ibex',{height:0,treeCount:0,brushCount:0,slope:.02,riverDistance:12}),-Infinity);
+ assert.equal(cityFaunaAffinity('sheep',{height:1,treeCount:7,brushCount:0,slope:.03,riverDistance:50}),-Infinity);
+ const alternate=planCityFauna(CITY_FAUNA_SEED+1);
+ assert.notDeepEqual(alternate.habitats,again.habitats);
+ assert.ok(alternate.habitats.flatMap(h=>h.animals).length<=CITY_FAUNA_MAX_ANIMALS);
 });
