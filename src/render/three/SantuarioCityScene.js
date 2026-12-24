@@ -72,8 +72,8 @@ function faunaWaters(room){
  const stone=material('#817e6d'),water=new T.MeshStandardMaterial({color:'#548e91',metalness:.04,roughness:.28});
  const rimGeo=new T.TorusGeometry(1,.10,5,20),baseGeo=new T.CylinderGeometry(1.02,1.15,1,20),waterGeo=new T.CircleGeometry(.93,20);
  for(const w of Object.values(CITY_FAUNA_WATER)){
-  const r=w.radius,level=Number.isFinite(w.y)?w.y:cityGround(w.x,w.z)+.10,basin=new T.Group();basin.position.set(w.x,level,w.z);
-  const base=new T.Mesh(baseGeo,stone);base.scale.set(r,.18,r);base.position.y=-.075;base.receiveShadow=true;basin.add(base);
+  const r=w.radius,level=Number.isFinite(w.surfaceY)?w.surfaceY:cityGround(w.x,w.z)+.14,basin=new T.Group();basin.position.set(w.x,level,w.z);
+  const base=new T.Mesh(baseGeo,stone);base.scale.set(r,.32,r);base.position.y=-.15;base.receiveShadow=true;basin.add(base);
   const rim=new T.Mesh(rimGeo,stone);rim.rotation.x=-Math.PI/2;rim.scale.setScalar(r);rim.receiveShadow=true;basin.add(rim);
   const surface=new T.Mesh(waterGeo,water);surface.rotation.x=-Math.PI/2;surface.scale.setScalar(r);surface.position.y=.015;basin.add(surface);group.add(basin);
  }

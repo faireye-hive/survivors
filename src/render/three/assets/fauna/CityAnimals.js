@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {cityGround} from '../../../../world/SantuarioCity.js';
+import {CITY_ANIMAL_POSES,CITY_ANIMAL_SUPPORTS} from './CityAnimalPoses.js';
 
 // Static URLs are compatible with both the Vite build and raw ESM page.
 const urls={
@@ -80,6 +81,51 @@ function fallback(species){
  const far=new T.Mesh(mergeGeometries(baked),material);for(const b of baked)b.dispose();
  return {root,far};
 }
+// Authored Blender poses retain species-specific flexion and foot placement.
+const mix=(a,b,f)=>(a??0)+((b??0)-(a??0))*f;
+function authoredAnimation(model,j,a,time,reduced){
+ const p=CITY_ANIMAL_POSES[a.species],phase=a.phase??0,s=Math.sin(phase),speed=reduced?0:Math.min(1,Math.max(0,a.speed||0));
+ const moving=speed>0&&!['sleeping','eating','drinking','watching'].includes(a.activity);
+ let from=p.idle,to=p.idle,f=0,amount=1,hop=0;
+ if(a.activity==='sleeping')to=p.sleep,f=1;
+ else if(a.activity==='drinking')to=p.drink,f=1;
+ else if(a.activity==='eating'||a.headDown)to=p.forage,f=1;
+ else if(moving){
+  if(a.species==='rabbit'&&a.activity==='fleeing'){to=p.hop;f=Math.abs(s);hop=.045*f*speed;amount=speed;}
+  else{from=p.walkA;to=p.walkB;f=(1-s)*.5;amount=speed;}
+ }else if(a.activity==='watching')to=p.alert,f=1;
+ for(const k of Object.keys(j)){
+  const x=from.rotations[k]??[0,0,0],y=to.rotations[k]??[0,0,0];
+  const idle=reduced||a.activity==='sleeping'||moving?0:Math.sin(time*2.1+phase)*.024;
+  rotate(j,k,mix(x[0],y[0],f)*amount+(k==='Skull'?idle:0),mix(x[1],y[1],f)*amount,mix(x[2],y[2],f)*amount);
+ }
+ // Ground contact calculated from actual foot support pivots; no geometry
+ // scans or allocations per frame. The rest pose uses artist's root offset.
+ let lift=mix(from.rootYOffset,to.rootYOffset,f)*amount+hop;
+ if(moving&&hop===0){
+  const supports=CITY_ANIMAL_SUPPORTS[a.species],torso=j.Torso?.n;
+  if(torso){
+   model.updateMatrixWorld(true);let min=Infinity;
+   for(const [k,point] of Object.entries(supports)){
+    const foot=j[k]?.n;if(!foot)continue;
+    // The saved neutral support point is in asset space. Convert into
+    // neutral pivot space once, before the first animation (see mounting).
+    const q=foot.userData.citySupport;
+    if(q){supportVector.fromArray(q);foot.localToWorld(supportVector);model.worldToLocal(supportVector);min=Math.min(min,supportVector.y);}
+   }
+   if(Number.isFinite(min))lift=-min;
+  }
+ }
+ return {lift,roll:0};
+}
+const supportVector=new T.Vector3();
+function prepareSupports(model,j,sp){
+ const values=CITY_ANIMAL_SUPPORTS[sp];if(!values)return;
+ model.updateMatrixWorld(true);
+ for(const [k,point] of Object.entries(values)){
+  const foot=j[k]?.n;if(!foot)continue;supportVector.fromArray(point);model.localToWorld(supportVector);foot.worldToLocal(supportVector);foot.userData.citySupport=supportVector.toArray();
+ }
+}
 function animation(j,a,time,reduced){
  const sp=a.species,m=models[sp],rest=a.activity==='sleeping',lower=a.activity==='drinking'||a.headDown||a.activity==='eating';
  const moving=!reduced&&a.speed>.001&&!['sleeping','eating','drinking','watching','swimming'].includes(a.activity);
@@ -124,9 +170,9 @@ export class CityAnimals{
    if(near&&!art.model&&!art.loading&&performance.now()>=art.retry)this.request(sp,art);
    const quality=near?(art.model?'near':'fallback'):'far';
    if(!e){const pivot=new T.Group();pivot.name='Animal · '+id;this.group.add(pivot);e={pivot,species:sp,quality:null};this.entries.set(id,e);}
-   if(e.quality!==quality||e.species!==sp){e.pivot.clear();const model=(quality==='near'?art.model:quality==='fallback'?art.root:art.far).clone(true);e.pivot.add(model);e.joints=joints(model);e.species=sp;e.quality=quality;}
+   if(e.quality!==quality||e.species!==sp){e.pivot.clear();const model=(quality==='near'?art.model:quality==='fallback'?art.root:art.far).clone(true);e.pivot.add(model);e.joints=joints(model);if(quality==='near')prepareSupports(model,e.joints,sp);e.species=sp;e.quality=quality;}
    const scale=a.scale??1,h=Number.isFinite(a.ground)?a.ground:cityGround(x,z)+.055;
-   const pose=quality==='far'?{lift:0,roll:0}:animation(e.joints,a,time,reduced),root=e.pivot;
+   const pose=quality==='far'?{lift:0,roll:0}:quality==='near'&&CITY_ANIMAL_POSES[sp]?authoredAnimation(e.pivot.children[0],e.joints,a,time,reduced):animation(e.joints,a,time,reduced),root=e.pivot;
    root.visible=true;root.position.set(x,h+pose.lift*scale,z);root.rotation.set(0,a.yaw||0,pose.roll);root.scale.setScalar(scale);stats.visible++;stats[quality]++;
    if(d<24&&this.shadow.count<this.shadow.instanceMatrix.count){
     const m=models[sp];this.dummy.position.set(x,cityGround(x,z)+.025,z);this.dummy.rotation.set(-Math.PI/2,0,-(a.yaw||0));this.dummy.scale.set(m.body[0]*1.2*scale,m.body[2]*.9*scale,1);this.dummy.updateMatrix();this.shadow.setMatrixAt(this.shadow.count++,this.dummy.matrix);
