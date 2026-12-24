@@ -11,6 +11,7 @@ export function createTownMarket(game){
   const close=button('Fechar',()=>dialog.close());close.className='ghost-button';
   const head=node('header');head.append(heading,close);dialog.append(head,note,notice,list);document.body.append(dialog);
   let person;
+  const near=id=>game.nearbyTownResident?game.nearbyTownResident(id):findTownResident(game.town,id,game.player);
   dialog.addEventListener('close',()=>{
     game.safeZoneOpen=false;game.lastTick=performance.now();game.input.reset();
     game.syncLook();game.updateInteractionTarget();game.ui.update(game,true);game.canvas.focus();
@@ -28,7 +29,7 @@ export function createTownMarket(game){
         row.className='town-market-row';
         const label=node('strong',good.label);label.append(node('small',n+' na feira · '+held+' na bolsa'+(availableForSale(w,id)<held?' · 1 em uso':'')));
         const change=side=>{
-          if(!findTownResident(life,'lia',game.player))return;
+          if(!near('lia'))return;
           const r=tradeTownGood(e,w,{side,good:id,quantity:1});
           const mission=r.ok?(game.missionEvent?.('fair:'+side)??''):'';
           if(r.ok&&!mission)saveTownWallet(w);
@@ -42,7 +43,7 @@ export function createTownMarket(game){
     const healing=person.id==='nara',teaching=person.id==='mara';
     if(healing||teaching){
       list.append(button(healing?'Receber tratamento · 10':'Aprender técnicas de campo · 14',()=>{
-        if(!findTownResident(life,person.id,game.player))return;
+        if(!near(person.id))return;
         w.hp=game.player.hp;w.maxHp=game.player.maxHp;
         const r=townService(e,w,person.id);
         if(r.ok){
@@ -57,7 +58,7 @@ export function createTownMarket(game){
     list.append(node('p',person.label));
   }
   return {open(resident){
-    if(dialog.open||game.safeZoneOpen||!findTownResident(game.town,resident.id,game.player))return false;
+    if(dialog.open||game.safeZoneOpen||!near(resident.id))return false;
     person=resident;notice.textContent='';render();game.safeZoneOpen=true;
     game.input.reset();game.syncLook();dialog.showModal();close.focus();return true;
   }};

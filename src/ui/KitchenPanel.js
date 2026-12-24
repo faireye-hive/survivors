@@ -1,3 +1,4 @@
+import {CITY_ID,nearCityKitchen} from '../world/SantuarioCity.js';
 import {canCook,cleanKitchen,commitKitchenAction,kitchenTier,nearKitchen,RECIPES} from '../world/CommunityKitchen.js';
 import {saveTownWallet} from '../world/TownLife.js';
 import {TOWN_GOODS} from '../world/TownEconomy.js';
@@ -10,7 +11,7 @@ export function createKitchenPanel(game){
   dlg.id='community-kitchen';title.id='kitchen-title';dlg.setAttribute('aria-labelledby',title.id);
   notice.setAttribute('role','status');const head=el('header'),intro=el('div');intro.append(kicker,title);
   head.append(intro,close);dlg.append(head,sub,body,notice);document.body.append(dlg);
-  const near=()=>game.state==='playing'&&!game.interior&&game.villageActive&&nearKitchen(game.player);
+  const near=()=>game.state==='playing'&&(game.interior?.id===CITY_ID?nearCityKitchen(game.interior.actor):!game.interior&&game.villageActive&&nearKitchen(game.player));
   function act(action,id){
     if(!dlg.open||!near())return;
     const r=commitKitchenAction(game.town,action,id,game.discoveries.has('eco'),saveTownWallet);

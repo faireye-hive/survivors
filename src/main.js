@@ -1,3 +1,4 @@
+import {CITY_ID} from './world/SantuarioCity.js';
 import {mountActionDock} from './ui/ActionDock.js';
 import {createKitchenPanel} from './ui/KitchenPanel.js';
 import {createFieldKit} from './ui/FieldKit.js';
@@ -56,7 +57,7 @@ if(ready){
   ui.openKitchen=createKitchenPanel(game).open;
   const worldButton=document.getElementById('world-safe-zone');
   ui.openVillagePanel=(trigger=worldButton)=>{
-    if(game.state!=='playing'||game.paused||game.safeZoneOpen||game.eagleFlight||!insideFortress(game,game.player))return;
+    if(game.state!=='playing'||game.paused||game.safeZoneOpen||game.eagleFlight||!(game.interior?.id===CITY_ID&&game.nearbyInteraction?.kind==='farm-panel')&&!insideFortress(game,game.player))return;
     game.safeZoneOpen=true;game.input.reset();game.syncLook();
     try{safeZone.open(trigger);}catch(error){resumeFromSafeZone();throw error;}
   };

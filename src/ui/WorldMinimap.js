@@ -1,3 +1,4 @@
+import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,cityRiverX} from '../world/SantuarioCity.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
 import {AERIE_ID,NEST,OBSERVATIONS} from '../world/DragonAerie.js';
 import {frontierPortal} from '../world/FrontierPortal.js';
@@ -86,6 +87,7 @@ function surface(ctx,map,game,view){
     }
   }
   if(game.villageActive){
+    m.dot(CITY_ENTRY.x,CITY_ENTRY.y,'#285c4b',3,view.mode==='village'?'Novo Santuário':null);
     m.path(villageLayout(game).outline,null,0,'#907b574f');
     m.box(FARM_PADDOCK,'#b7a071bd');
     const z0=Math.max(RIVER.start,b.top/U),z1=Math.min(RIVER.end,b.bottom/U);
@@ -191,6 +193,7 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(id===CITY_ID)return {name:CITY_NAME.toUpperCase(),bounds:metric(CITY_BOUNDS.left,CITY_BOUNDS.top,CITY_BOUNDS.right,CITY_BOUNDS.bottom)};
   if(id===SEA_ID)return {name:SEA_NAME.toUpperCase(),bounds:metric(-SEA_LIMIT,-SEA_LIMIT,SEA_LIMIT,SEA_LIMIT)};
   if(id===CINDER_ID){
     const b=CINDER_MAP;return {name:CINDER_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
@@ -207,6 +210,19 @@ function interiorView(room){
 }
 function interior(ctx,map,game,expanded){
   const room=game.interior,id=room.id,m=shapes(ctx,map);
+  if(id===CITY_ID){
+    m.box(interiorView(room).bounds,'#b0b88b');
+    const outline=[];for(const side of [-1,1])for(let i=0;i<=80;i++){const z=CITY_BOUNDS.top+(CITY_BOUNDS.bottom-CITY_BOUNDS.top)*(side<0?i:80-i)/80;outline.push([(cityRiverX(z)+side*6.7)*U,z*U]);}
+    m.path(outline,'#527d80',1,'#82b0ac');m.path([[55*U,0],[85*U,0]],'#efdbac',Math.max(2,3.7*U*map.scale));
+    for(const z of [-21.5,0,21.5])m.path([[-48*U,z*U],[48*U,z*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
+    m.path([[0,-43*U],[0,80*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
+    for(const z of [-40,40])for(const [a,b] of [[-48,-2],[2,48]])m.path([[a*U,z*U],[b*U,z*U]],'#745235',2);
+    for(const x of [-48,48])for(const [a,b] of [[-40,-2],[2,40]])m.path([[x*U,a*U],[x*U,b*U]],'#745235',2);
+    for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
+    for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
+    for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
+    m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Retorno':null);return;
+  }
   if(id===SEA_ID){
     m.box(interiorView(room).bounds,'#78a9ae');
     for(const i of ISLES){m.oval(i.x*U,i.z*U,i.r*U,i.r*U,0,i.colour,'#726f53');
@@ -268,6 +284,7 @@ function interior(ctx,map,game,expanded){
 }
 export function paintMinimap(ctx,w,h,game,expanded,{showNorth=true,round=false}={}){
   const view=game.interior?{...interiorView(game.interior),mode:'interior',pad:13}:surfaceMapView(game,expanded);
+  if(game.interior?.id===CITY_ID&&!expanded){const p=game.interior.actor,r=38*U;view.bounds=rect(p.x-r,p.y-r,p.x+r,p.y+r);}
   // Fit an interior inside the round bezel, including room corners and arrow.
   const pad=round&&game.interior?Math.max(view.pad,Math.min(w,h)*.16+7):view.pad;
   const map=mapProjection(w,h,view.bounds,pad);
