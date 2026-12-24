@@ -54,3 +54,37 @@ test('runtime pose constants track the authored Blender source and include meani
   assert.notDeepEqual(rig.poses.drink.rotations,rig.poses.idle.rotations,id);
  }
 });
+
+test('species-specific movement: rabbits bound, birds alternate and waddle, hoofed animals stagger',async()=>{
+ const {animalMotionFrame,createAnimalMotion}=await import('../src/render/three/assets/fauna/CityAnimalMotion.js');
+ const all=['FL','FR','HL','HR','FLK','FRK','HLK','HRK','Neck','Skull','EarL','EarR','WingL','WingR','Tail'];
+ const frame=sp=>animalMotionFrame({...animal(sp),phase:4,activity:'roaming'},2,false,createAnimalMotion(Object.fromEntries(all.map(k=>[k,{}]))));
+ const r=frame('rabbit');assert.ok(r.air>.035);assert.equal(r.rotations.FL[0],r.rotations.FR[0]);assert.equal(r.rotations.HL[0],r.rotations.HR[0]);
+ const d=frame('duck');assert.ok(d.roll!==0);assert.ok(Math.abs(d.rotations.FL[0]+d.rotations.FR[0])<1e-6);assert.ok(d.rotations.WingL[2]<0);
+ const i=frame('ibex'),s=frame('sheep'),f=frame('fox');
+ assert.ok(i.rotations.FL.some((v,k)=>Math.abs(v-i.rotations.HL[k])>.05));
+ assert.notDeepEqual(s.rotations.HL,i.rotations.HL);assert.equal(f.air,0);
+ const reduced=animalMotionFrame({...animal('rabbit'),phase:4},2,true,createAnimalMotion(Object.fromEntries(all.map(k=>[k,{}]))));
+ assert.equal(reduced.air,0);assert.equal(reduced.rotations.FL[0],0);
+});
+test('real rig transitions are eased and planted feet remain above floor throughout all states',async()=>{
+ for(const sp of species){
+  const sys=new CityAnimals(new Group(),{load});const a=animal(sp);let t=10;
+  const update=()=>sys.update({elapsed:t,animals:[a]},viewer);
+  update();
+  while(sys.models.get(sp).loading)await new Promise(r=>setTimeout(r,5));
+  update();assert.equal(sys.stats.near,1);const e=sys.entries.get(a.id);
+  const support=()=>{let min=Infinity;e.pivot.updateMatrixWorld(true);for(const k of ['FLK','FRK','HLK','HRK']){
+    const foot=e.joints[k]?.n;if(!foot)continue;for(const p of foot.userData.citySupports??[])min=Math.min(min,foot.localToWorld(new Vector3(...p)).y);
+   }return min;};
+  const angle=()=>e.joints.Skull.n.quaternion.clone();
+  const before=angle();a.activity='drinking';a.speed=0;t+=.01;update();assert.ok(before.angleTo(angle())<.001,sp+' transition jump');
+  t+=.35;update();assert.ok(before.angleTo(angle())>.11,sp+' neck/head movement');
+  for(const mode of ['eating','sleeping','watching','roaming','fleeing']){
+   a.activity=mode;a.speed=['roaming','fleeing'].includes(mode)?1:0;
+   for(let i=0;i<32;i++){t+=.04;a.phase=i/32*2*Math.PI;update();assert.ok(support()>=a.ground-.003,sp+' '+mode+' clipping');}
+  }
+  if(sp==='rabbit'){t+=.5;a.phase=4;update();assert.ok(support()>a.ground+.07,'real hop airborne');}
+  sys.dispose();
+ }
+});
