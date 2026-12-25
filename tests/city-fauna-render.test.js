@@ -88,3 +88,17 @@ test('real rig transitions are eased and planted feet remain above floor through
   sys.dispose();
  }
 });
+
+test('dense city gardens keep every visible animal within a fixed articulated-rig budget',async()=>{
+ const {CITY_RIG_BUDGET,CITY_RENDER_DISTANCE}=await import('../src/render/three/assets/fauna/CityAnimals.js');
+ const scene=new Group(),sys=new CityAnimals(scene,{load:async()=>{throw Error('offline');}});
+ const animals=Array.from({length:39},(_,i)=>animal('duck','duck-'+i,i*.65));
+ sys.update(state(...animals),viewer);
+ assert.equal(sys.stats.visible,39);
+ assert.equal(sys.stats.fallback,CITY_RIG_BUDGET);
+ assert.equal(sys.stats.far,39-CITY_RIG_BUDGET);
+ assert.ok(sys.shadow.count<=24);
+ assert.ok(sys.visible('duck-38'));
+ sys.update(state(...animals),{x:CITY_RENDER_DISTANCE+27,z:0});assert.equal(sys.stats.visible,0);
+ await wait();sys.dispose();
+});

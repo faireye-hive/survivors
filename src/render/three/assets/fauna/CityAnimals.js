@@ -148,6 +148,7 @@ function initializeMotion(entry,model,sp,quality){
  entry.origin=Object.fromEntries(Object.keys(entry.joints).map(k=>[k,new Float32Array(3)]));
  entry.mode=null;entry.first=true;entry.roll=0;entry.air=0;entry.lift=0;
 }
+export const CITY_RENDER_DISTANCE=49,CITY_RIG_BUDGET=12;
 export class CityAnimals{
  constructor(scene,{load=url=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)}={}){
   this.scene=scene;this.group=new T.Group();this.group.name='Novo Santuário · fauna';scene.add(this.group);
@@ -167,11 +168,17 @@ export class CityAnimals{
  visible(id){return this.entries.get(id)?.pivot.visible===true;}
  update(state,viewer,reduced=false){
   const seen=new Set(),time=state?.elapsed??0,stats={visible:0,near:0,far:0,fallback:0};this.shadow.count=0;
-  for(const a of state?.animals??[]){
+  // Nearest twelve articulated rigs at most. A farther animal still has a
+  // single baked silhouette; no animations, rig updates or async GLB loads
+  // simply for being visible across the city.
+  const visible=(state?.animals??[]).filter(a=>Object.hasOwn(models,a.species)&&Number.isFinite(a.x)&&Number.isFinite(a.z)).map(a=>({a,d:Math.hypot(a.x-viewer.x,a.z-viewer.z)})).sort((a,b)=>a.d-b.d);
+  let nearCount=0;
+  for(const {a,d} of visible){
    const {id,species:sp,x,z}=a;if(!Object.hasOwn(models,sp)||!Number.isFinite(x)||!Number.isFinite(z))continue;
-   seen.add(id);let e=this.entries.get(id);const d=Math.hypot(x-viewer.x,z-viewer.z);
-   if(d>49){if(e)e.pivot.visible=false;continue;}
-   const art=this.assets(sp),near=d<(e?.quality==='far'?20:24);
+   seen.add(id);let e=this.entries.get(id);
+   if(d>CITY_RENDER_DISTANCE){if(e)e.pivot.visible=false;continue;}
+   const art=this.assets(sp),near=nearCount<CITY_RIG_BUDGET&&d<(e?.quality==='far'?20:24);
+   if(near)nearCount++;
    if(near&&!art.model&&!art.loading&&performance.now()>=art.retry)this.request(sp,art);
    const quality=near?(art.model?'near':'fallback'):'far';
    if(!e){const pivot=new T.Group();pivot.name='Animal · '+id;this.group.add(pivot);e={pivot,species:sp,quality:null};this.entries.set(id,e);}

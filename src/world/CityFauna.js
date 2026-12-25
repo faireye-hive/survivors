@@ -19,7 +19,7 @@ const jobs=freeze({roaming:'Explora o habitat',watching:'Observa o ambiente',see
 // terrain, vegetation and water determine a group's actual home range.
 const region=(id,species,name,x,z,count,radius,range,kind,spread=12)=>freeze({id,species,name,x,z,count,radius,range,kind,spread});
 export const CITY_FAUNA_SEED=0xE7E2026;
-export const CITY_FAUNA_MAX_ANIMALS=21;
+export const CITY_FAUNA_MAX_ANIMALS=39;
 const regions=[
  region('bosque-oeste','fox','Bosque do Poente',-77,25,2,.48,5.5,'chuva'),
  region('altos-noroeste','ibex','Altos do Noroeste',-81,-67,3,.60,5,'chuva'),
@@ -28,7 +28,14 @@ const regions=[
  region('margem-leste','duck','Margem Leste do Rio',90,-34,3,.48,5,'chuva'),
  region('mata-norte','fox','Mata das Sombras',-87,-30,2,.48,5.5,'chuva'),
  region('colinas-norte','ibex','Colinas do Norte',-18,-82,2,.60,5,'chuva',9),
- region('margem-sudeste','duck','Margem Meridional',89,63,3,.48,5,'chuva',9)
+ region('margem-sudeste','duck','Margem Meridional',89,63,3,.48,5,'chuva',9),
+ // Domestic/semi-tame flocks are allocated in gardens, not in the road or house.
+ region('jardim-praca-sul','duck','Patos do Jardim Sul',7.5,14.5,3,.36,2.25,'jardim',2),
+ region('jardim-coelhos-sul','rabbit','Coelhos do Jardim Sul',-7.5,14.5,3,.30,2.25,'jardim',2),
+ region('jardim-praca-norte','duck','Patos do Jardim Norte',-5.8,-11.9,3,.30,1.5,'jardim',1.5),
+ region('jardim-coelhos-norte','rabbit','Coelhos do Jardim Norte',5.8,-11.9,3,.28,1.5,'jardim',1.5),
+ region('curral-oeste','sheep','Rebanho da Horta Oeste',-39,52,3,.72,3.6,'curral',5),
+ region('prado-do-portao','rabbit','Prado do Portão Norte',8,-49,3,.35,3.1,'chuva',5)
 ];
 const round=n=>Math.round(n*1000)/1000;
 const trees=CITY_ART.instances.filter(a=>['abeto','betula','carvalho','macieira'].includes(a.asset));
@@ -71,7 +78,7 @@ function makeHabitat(h,angle,first,environment){
   return freeze({id:'city-'+h.species+'-'+(first+i+1),species:h.species,habitat:h.id,path,waterNode:0,foodNode:1,roamNode:2,denNode:3,
     water:water.id,scale,index:i});
  });
- return freeze({id:h.id,species:h.species,name:h.name,x:h.x,z:h.z,range:h.range,environment,waters:freeze([water]),animals:freeze(animals)});
+ return freeze({id:h.id,species:h.species,name:h.name,x:h.x,z:h.z,range:h.range,kind:h.kind,environment,waters:freeze([water]),animals:freeze(animals)});
 }
 function basinValid(h){
  const w=h.waters[0];
@@ -93,15 +100,16 @@ export function planCityFauna(seed=CITY_FAUNA_SEED){
   if(total+h.count>CITY_FAUNA_MAX_ANIMALS)break;
   // Reserve species IDs even when a habitat can no longer be placed.
   const first=counts[h.species]??0;counts[h.species]=first+h.count;
-  const candidates=[];
-  for(let dx=-h.spread;dx<=h.spread;dx+=3)for(let dz=-h.spread;dz<=h.spread;dz+=3){
+  const garden=h.kind==='jardim';
+  const candidates=[],step=garden?.5:3;
+  for(let dx=-h.spread;dx<=h.spread;dx+=step)for(let dz=-h.spread;dz<=h.spread;dz+=step){
    const x=h.x+dx,z=h.z+dz;stats.candidates++;
    const radius=h.range+2,b=CITY_BOUNDS;
    if(x<b.left+radius||x>b.right-radius||z<b.top+radius||z>b.bottom-radius)continue;
    if(result.some(r=>Math.hypot(r.x-x,r.z-z)<r.range+h.range+8))continue;
-   if(sites.some(p=>Math.hypot(p.x-x,p.z-z)<h.range+5))continue;
+   if(sites.some(p=>Math.hypot(p.x-x,p.z-z)<h.range+(garden?1.65:5)))continue;
    if(!validPoint(h.species,x,z,1,[]))continue;
-   const environment=cityFaunaEnvironment(x,z),affinity=cityFaunaAffinity(h.species,environment);
+   const environment=cityFaunaEnvironment(x,z),affinity=garden?(Math.abs(environment.height)<3?6-environment.slope*10:-Infinity):cityFaunaAffinity(h.species,environment);
    if(!Number.isFinite(affinity))continue;
    const score=affinity-Math.hypot(dx,dz)*.09+hash(seed,index,x,z)*.55;
    candidates.push({x,z,score,environment});
@@ -126,10 +134,15 @@ export function planCityFauna(seed=CITY_FAUNA_SEED){
  return freeze({habitats:freeze(result),stats:freeze({...stats,omitted:freeze(stats.omitted)})});
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),location=p=>({x:p[0],z:p[1]});
-function onRoad(x,z,r){
+function onRoad(x,z,r,species){
  // Same directions as the authored Blender street layout (Blender y=-z).
  const y=-z;
- if(Math.abs(x)<=48.2+r&&Math.abs(y)<=40.2+r)return true;
+ if(Math.abs(x)<=48.2+r&&Math.abs(y)<=40.2+r){
+  // Only the four open orchard strips adjacent to the central walks are
+  // animal refuges. An entire footprint must fit clear of pavement and lots.
+  const ax=Math.abs(x),az=Math.abs(z);
+  return !((species==='rabbit'||species==='duck')&&ax>=3.45+r&&ax<=11.8-r&&az>=10.0+r&&az<=18.8-r);
+ }
  if(-48.2-r<=x&&x<=55+r&&Math.abs(y)<2.6+r)return true;
  if(-100-r<=x&&x< -48.2+r&&Math.abs(y-2*Math.sin((x+48)*.05))<2.1+r)return true;
  if(55-r<x&&x<62+r&&Math.abs(y)<2+r)return true;
@@ -140,7 +153,7 @@ function validPoint(species,x,z,scale,waters){
  const spec=Object.hasOwn(CITY_FAUNA_SPECIES,species)?CITY_FAUNA_SPECIES[species]:null;
  if(!spec||![x,z,scale].every(Number.isFinite)||scale<=0)return false;
  const r=spec.footprint*scale,h=cityGround(x,z)+.055;
- if(onRoad(x,z,r)||CITY_FIELDS.some(f=>Math.abs(x-f.x)<=f.w/2+r+.55&&Math.abs(z-f.z)<=f.d/2+r+.55)||
+ if(onRoad(x,z,r,species)||CITY_FIELDS.some(f=>Math.abs(x-f.x)<=f.w/2+r+.55&&Math.abs(z-f.z)<=f.d/2+r+.55)||
  CITY_LOTS.some(l=>x>=l.left-r-.55&&x<=l.right+r+.55&&z>=l.top-r-.55&&z<=l.bottom+r+.55))return false;
  if(sites.some(p=>Math.hypot(x-p.x,z-p.z)<3+r)||waters.some(w=>Math.hypot(x-w.x,z-w.z)<w.radius+r+.02))return false;
  for(let i=0;i<=8;i++){
@@ -254,7 +267,8 @@ function retreatTarget(a,player){
 function advanceAnimal(a,dt,elapsed,others,player){
  const spec=CITY_FAUNA_SPECIES[a.species],rest=a.activity==='sleeping';
  a.hunger=clamp(a.hunger+dt*(rest?.0024:.008),0,1);a.thirst=clamp(a.thirst+dt*(rest?.0038:.011),0,1);
- if(player&&distance(a,player)<spec.alert){
+ const domestic=habitatById[a.habitat]?.kind==='jardim'||habitatById[a.habitat]?.kind==='curral';
+ if(player&&distance(a,player)<(domestic?Math.min(spec.alert,1.65):spec.alert)){
   a.alertUntil=elapsed+2.25;a.remaining=0;activity(a,'fleeing');
   const target=retreatTarget(a,player);
   if(target===null||walk(a,target,spec.run,dt,others,player,true)<EPS){
@@ -300,11 +314,13 @@ function advanceAnimal(a,dt,elapsed,others,player){
 export function stepCityFauna(state,dt,clock=null,actor=null){
  if(!state?.animals||!Number.isFinite(dt)||dt<=0)return state;
  const duration=Math.min(dt,1),end=valleyElapsed(clock,state.elapsed+duration),player=playerPoint(actor);
+ // Authored habitats have disjoint home ranges: local neighbours suffice.
+ const groups=new Map();for(const a of state.animals){if(!groups.has(a.habitat))groups.set(a.habitat,[]);groups.get(a.habitat).push(a);}
  let passed=0;
  while(passed<duration-EPS){
   const step=Math.min(.125,duration-passed);passed+=step;
   const elapsed=end-duration+passed;
-  for(const a of state.animals)advanceAnimal(a,step,elapsed,state.animals,player);
+  for(const a of state.animals)advanceAnimal(a,step,elapsed,groups.get(a.habitat),player);
  }
  state.elapsed=end;return state;
 }

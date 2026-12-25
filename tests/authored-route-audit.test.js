@@ -72,7 +72,7 @@ function flood({start,move,step,bounds,stop=()=>false}){
   }
   return queue;
 }
-test('Novo Santuário: 65 destinos ligados desde a praça, sem teleporte nem travessia de muro',()=>{
+test('Novo Santuário: 71 destinos ligados desde a praça, sem teleporte nem travessia de muro',()=>{
   const a=cityRoom({yaw:0},{home:true}).actor,b=CITY_BOUNDS;
   const q=flood({start:a,step:UNIT,bounds:[b.left*UNIT,b.right*UNIT,b.top*UNIT,b.bottom*UNIT],move:(p,n)=>moveInCity(p,n.x-p.x,n.y-p.y)});
   const targets=[
@@ -83,7 +83,7 @@ test('Novo Santuário: 65 destinos ligados desde a praça, sem teleporte nem tra
     {id:'fonte',...CITY_STORY_WELL},{id:'galerias',...CITY_SEWER},
     ...[[0,43],[0,-43],[-51,0],[51,0],[70,0],[110,0],[-103,0],[0,-95],[0,82]].map(([x,z])=>({id:'via '+x+','+z,x,z}))
   ];
-  assert.equal(targets.length,65);assert.ok(q.length>34000);
+  assert.equal(targets.length,71);assert.ok(q.length>34000);
   for(const t of targets)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-t.x,p.y/UNIT-t.z)<.6),t.id);
 });
 test('Vale antigo: 49 marcos conectados desde o nascimento pela malha amostral de meio metro',()=>{

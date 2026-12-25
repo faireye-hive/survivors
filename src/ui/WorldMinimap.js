@@ -1,3 +1,4 @@
+import {CITY_ROAD_LINES} from '../world/CityRoads.js';
 import {CITY_SUPPLY_SITES,CITY_PROVISIONS,supplyReady} from '../world/CitySupply.js';
 import {CAVE_ENCOUNTERS,caveRecord} from '../world/CaveCombat.js';
 import {CITY_RELICS,relicStatus} from '../world/CityRelics.js';
@@ -241,7 +242,9 @@ function interior(ctx,map,game,expanded,labels){
     const outline=[];for(const side of [-1,1])for(let i=0;i<=80;i++){const z=CITY_BOUNDS.top+(CITY_BOUNDS.bottom-CITY_BOUNDS.top)*(side<0?i:80-i)/80;outline.push([(cityRiverX(z)+side*6.7)*U,z*U]);}
     m.path(outline,'#527d80',1,'#82b0ac');m.path([[55*U,0],[85*U,0]],'#efdbac',Math.max(2,3.7*U*map.scale));
     for(const z of [-21.5,0,21.5])m.path([[-48*U,z*U],[48*U,z*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
-    m.path([[0,-43*U],[0,80*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
+    m.path([[0,-40*U],[0,40*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
+    // The very same polylines as the outdoor geometry, not fictional marks.
+    for(const r of CITY_ROAD_LINES)m.path(r.points.filter((_,i)=>i%3===0||i===r.points.length-1).map(([x,z])=>[x*U,z*U]),r.kind==='main'?'#e4bf87':'#bf945e',Math.max(r.kind==='main'?1.7:1.1,r.width*U*map.scale));
     for(const z of [-40,40])for(const [a,b] of [[-48,-2],[2,48]])m.path([[a*U,z*U],[b*U,z*U]],'#745235',2);
     for(const x of [-48,48])for(const [a,b] of [[-40,-2],[2,40]])m.path([[x*U,a*U],[x*U,b*U]],'#745235',2);
     for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.id===GUILD_LOT?'#406b56':l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
