@@ -1,3 +1,4 @@
+import {roadDiscoveryTarget,visitRoadDiscovery} from '../world/CityRoadDiscoveries.js';
 import {NORTH_VOLCANO_ID,northVolcanoCityTarget,northVolcanoRoom,northVolcanoExitNear,northVolcanoBeaconNear,northVolcanoGaze,moveInNorthVolcano} from '../world/NorthVolcano.js';
 import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
 import {CELLAR_ID,cellarSession,nearCellarExit,moveInCellar,cityCellarTarget} from '../world/CityHousing.js';
@@ -612,7 +613,7 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),northVolcanoCityTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),roadDiscoveryTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),northVolcanoCityTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
@@ -1082,6 +1083,11 @@ export class Game {
     if(target.kind==='city-supply'){
       const result=visitCitySupply(this,target.key,saveTownWallet);
       if(result.message)this.explorationNotice(result.message,8);
+      this.updateInteractionTarget();this.ui.update(this,true);return result.ok;
+    }
+    if(target.kind==='road-discovery'){
+      const result=visitRoadDiscovery(this,target.key,saveTownWallet);
+      if(result.message)this.explorationNotice(result.message,11);
       this.updateInteractionTarget();this.ui.update(this,true);return result.ok;
     }
     if(target.kind==='city-trail'){

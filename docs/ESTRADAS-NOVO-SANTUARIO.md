@@ -43,3 +43,7 @@ desde a praça, em Chromium desktop e mobile.
 - [Travessia a leste](art/estradas-santuario/travessia.webp)
 - [Caminho das hortas](art/estradas-santuario/hortas.webp)
 - [Tela mobile](art/estradas-santuario/norte-mobile.webp)
+
+## Expansão posterior
+Consulte [Estradas de exploração](ESTRADAS-EXPLORACAO.md) para a rede
+atual de 34 vias, os comparativos, as descobertas e o roteiro da carta.

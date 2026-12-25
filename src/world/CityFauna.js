@@ -1,3 +1,9 @@
+import {CITY_RELICS} from './CityRelics.js';
+import {CITY_TRAIL_SITES} from './CityTrailWorks.js';
+import {ROAD_DISCOVERIES} from './CityRoadDiscoveries.js';
+import {westRoadReserve} from './CityWestRoads.js';
+import {southRoadReserve} from './CitySouthRoads.js';
+import {eastRoadReserve} from './CityEastRoads.js';
 // Habitat-driven, peaceful fauna of the Novo Santuário. Metres, never spawned from
 // player position; no XP, loot, combat slots or town stock consumption.
 import {CITY_ID,CITY_UNIT,CITY_FIELDS,CITY_LOTS,CITY_ART,CITY_STATIONS,CITY_BOUNDS,cityRiverX,cityGround,cityWalkHeight} from './SantuarioCity.js';
@@ -26,7 +32,7 @@ const regions=[
  region('prado-sudoeste','rabbit','Prado das Tocas',-48,63,3,.35,4.4,'chuva'),
  region('pastagem-sudeste','sheep','Pastagem do Santuário',40,58,3,.72,4.6,'bebedouro',9),
  region('margem-leste','duck','Margem Leste do Rio',90,-34,3,.48,5,'chuva'),
- region('mata-norte','fox','Mata das Sombras',-87,-30,2,.48,5.5,'chuva'),
+ region('mata-norte','fox','Mata das Sombras',-80,-37,2,.48,5.5,'chuva',21),
  region('colinas-norte','ibex','Colinas do Norte',-18,-82,2,.60,5,'chuva',9),
  region('margem-sudeste','duck','Margem Meridional',89,63,3,.48,5,'chuva',9),
  // Domestic/semi-tame flocks are allocated in gardens, not in the road or house.
@@ -108,6 +114,9 @@ export function planCityFauna(seed=CITY_FAUNA_SEED){
    if(x<b.left+radius||x>b.right-radius||z<b.top+radius||z>b.bottom-radius)continue;
    if(result.some(r=>Math.hypot(r.x-x,r.z-z)<r.range+h.range+8))continue;
    if(sites.some(p=>Math.hypot(p.x-x,p.z-z)<h.range+(garden?1.65:5)))continue;
+   // A newly reserved route may move a habitat; never relocate it onto
+   // an existing collectible or an authored work/discovery site.
+   if(CITY_RELICS.some(p=>Math.hypot(p.x-x,p.z-z)<=h.range+8)||CITY_TRAIL_SITES.some(p=>Math.hypot(p.x-x,p.z-z)<=h.range+4)||ROAD_DISCOVERIES.some(p=>Math.hypot(p.x-x,p.z-z)<=h.range+3))continue;
    if(!validPoint(h.species,x,z,1,[]))continue;
    const environment=cityFaunaEnvironment(x,z),affinity=garden?(Math.abs(environment.height)<3?6-environment.slope*10:-Infinity):cityFaunaAffinity(h.species,environment);
    if(!Number.isFinite(affinity))continue;
@@ -135,6 +144,7 @@ export function planCityFauna(seed=CITY_FAUNA_SEED){
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),location=p=>({x:p[0],z:p[1]});
 function onRoad(x,z,r,species){
+ if(eastRoadReserve(x,z,r+.08)||westRoadReserve(x,z,r+.08)||southRoadReserve(x,z,r+.08))return true;
  // Same directions as the authored Blender street layout (Blender y=-z).
  const y=-z;
  if(Math.abs(x)<=48.2+r&&Math.abs(y)<=40.2+r){

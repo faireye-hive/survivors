@@ -1,3 +1,5 @@
+import {buildNorthRoadFinish} from './CityNorthRoadFinishScene.js';
+import {EAST_ROAD_SIGNS,EAST_ROAD_TONES} from '../../world/CityEastRoads.js';
 // Continuous exterior road ribbons, following the *runtime* terrain height
 // at sub-metre intervals. No collision, frame callbacks or added lights.
 import * as T from 'three';
@@ -22,9 +24,18 @@ const profiles={main:['#8c744e','#bc9b69','#b28d59','#99784a','#bfa16f','#99784a
  branch:['#8a774f','#bca16c','#b89766','#aa8754','#bda16d','#aa8754','#b89766','#bca16c','#8a774f']};
 // Feather outer edge on both sides, lighter compressed center, darker wheel
 // grooves on the main routes. Vertex alpha fades shoulders and branch ends.
+const regionalProfiles={
+ west:['#887453','#b6a176','#aa936c','#917e5d','#ad9a70','#917e5d','#aa936c','#b6a176','#887453'],
+ north:['#8e8167','#c1ab86','#ab9571','#8e775c','#b9a07b','#8e775c','#ab9571','#c1ab86','#8e8167'],
+ east:['#8a8872','#c6b99c','#b5ab8d','#9a8f73','#c2b497','#9a8f73','#b5ab8d','#c6b99c','#8a8872'],
+ south:['#89734b','#c5a675','#b99a6c','#987848','#c3a575','#987848','#b99a6c','#c5a675','#89734b']
+};
+export function roadFinishTheme(r){
+ const [x,z]=r.knots.at(-1);return r.theme&&regionalProfiles[r.theme]?r.theme:x<-45?'west':x>50?'east':z< -40?'north':z>40?'south':null;
+}
 export function cityRoadGeometry(r){
  const verts=[],colors=[],uv=[],indices=[],cols=9,offsets=[-1,-.88,-.68,-.42,0,.42,.68,.88,1],
-  tint=profiles[r.kind].map(c=>new T.Color(c));
+  tint=(EAST_ROAD_TONES[r.id]??regionalProfiles[roadFinishTheme(r)]??profiles[r.kind]).map(c=>new T.Color(c));
  const points=r.points;
  for(let i=0;i<points.length;i++){
   const [x,z]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,
@@ -42,6 +53,11 @@ export function cityRoadGeometry(r){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
 const labels=[
+ ...EAST_ROAD_SIGNS,
+ {id:'trilha-carvoeiros',text:['CARVOEIROS','mirante · mina'],p:[-99.5,-4],yaw:.35},
+ {id:'acesso-mirante-carvoeiro',text:['MIRANTE','abrigo antigo'],p:[-90.0,-39.5],yaw:.35},
+ {id:'rota-pomar-sul',text:['SINO PERDIDO','circuito rural'],p:[33.5,81.5],yaw:Math.PI/2},
+ {id:'acesso-pomar-sinos',text:['POMAR DOS SINOS','ramal do pomar'],p:[48.5,77.5],yaw:Math.PI/2},
  {id:'pedreira',text:['PEDREIRA','↖ trilha da serra'],p:[-59,-3],yaw:0},
  {id:'bosque',text:['BOSQUE','↓ fibras e lenha'],p:[-57,5.4],yaw:Math.PI},
  {id:'vigia',text:['VIGIA','↑ marco antigo'],p:[3,-46],yaw:0},
@@ -87,6 +103,6 @@ function signs(root){
 export function buildCityRoads(room){
  const root=new T.Group();root.name='Rede de estradas do Novo Santuário';room.add(root);const tex=dirtTexture(),mat=new T.MeshStandardMaterial({map:tex,vertexColors:true,transparent:true,alphaTest:.022,depthWrite:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});
  const roads=CITY_ROAD_LINES.map(r=>{let m=new T.Mesh(cityRoadGeometry(r),mat);m.name='Estrada · '+r.name;m.castShadow=false;m.receiveShadow=true;root.add(m);return m;});
- const disposeSigns=signs(root);
- return {root,roads,dispose:()=>{disposeSigns();root.removeFromParent();roads.forEach(m=>m.geometry.dispose());mat.dispose();tex.dispose();}};
+ const disposeSigns=signs(root),northFinish=buildNorthRoadFinish(root);
+ return {root,roads,dispose:()=>{northFinish.dispose();disposeSigns();root.removeFromParent();roads.forEach(m=>m.geometry.dispose());mat.dispose();tex.dispose();}};
 }

@@ -1,3 +1,4 @@
+import {normalizeRoadDiscoveries} from './CityRoadDiscoveries.js';
 import {normalizeCitySupply} from './CitySupply.js';
 import {normalizeCityRelics} from './CityRelics.js';
 import {normalizeAerialSurvey} from './AerialSurvey.js';
@@ -59,6 +60,7 @@ export function loadTownWallet(storage){
         ...(raw.rainArchive?.version>1?{rainArchive:raw.rainArchive}:readRain(raw.rainArchive)?{rainArchive:readRain(raw.rainArchive)}:{}),
         ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{}),
         ...(raw.citySupply?.version>1?{citySupply:raw.citySupply}:normalizeCitySupply(raw.citySupply)?{citySupply:normalizeCitySupply(raw.citySupply)}:{}),
+        ...(raw.roadDiscoveries?.version>1?{roadDiscoveries:raw.roadDiscoveries}:normalizeRoadDiscoveries(raw.roadDiscoveries)?{roadDiscoveries:normalizeRoadDiscoveries(raw.roadDiscoveries)}:{}),
         ...(raw.cityTrail?.version>1?{cityTrail:raw.cityTrail}:normalizeCityTrail(raw.cityTrail)?{cityTrail:normalizeCityTrail(raw.cityTrail)}:{}),
         ...(raw.cityRelics?.version>1?{cityRelics:raw.cityRelics}:normalizeCityRelics(raw.cityRelics)?{cityRelics:normalizeCityRelics(raw.cityRelics)}:{}),
         ...(raw.aerialSurvey?.version>1?{aerialSurvey:raw.aerialSurvey}:normalizeAerialSurvey(raw.aerialSurvey)?{aerialSurvey:normalizeAerialSurvey(raw.aerialSurvey)}:{})};

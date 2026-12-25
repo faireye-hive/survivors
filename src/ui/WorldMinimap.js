@@ -1,3 +1,4 @@
+import {ROAD_DISCOVERIES,roadDiscovered} from '../world/CityRoadDiscoveries.js';
 import {NORTH_VOLCANO_ID,NORTH_VOLCANO_NAME,NORTH_VOLCANO_BOUNDS,NORTH_VOLCANO_EXIT,NORTH_VOLCANO_APPROACH} from '../world/NorthVolcano.js';
 import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
 import {CELLAR_ID,CELLAR_NAME,CELLAR_BOUNDS,CELLAR_STAIRS} from '../world/CityHousing.js';
@@ -261,6 +262,7 @@ function interior(ctx,map,game,expanded,labels){
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
     for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null,1);
     for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null,2);}
+    for(const site of ROAD_DISCOVERIES){const seen=roadDiscovered(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,seen?'#477967':'#ab7e45',3.4,expanded?site.name+(seen?' ✓':''):null,4);}
     for(const site of CITY_SUPPLY_SITES){const ready=supplyReady(game.town?.wallet,game.town?.economy,site.id);m.dot(site.x*U,site.z*U,ready?'#317b70':'#72796b',3,expanded?site.name+(ready?'':' · repouso'):null,2);}
     m.dot(CITY_PROVISIONS.x*U,CITY_PROVISIONS.z*U,'#317b70',3,expanded?CITY_PROVISIONS.name:null,3);
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
