@@ -1,3 +1,4 @@
+import {WHISPER_LINK} from '../../../world/WhisperDungeon.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SEWER_CELL,SEWER_DOOR,SEWER_EXITS,SEWER_CAVE_LINK,SEWER_TILES,sewerCell} from '../../../world/Sewer.js';
@@ -62,7 +63,7 @@ export function createSewerScene(){
   scene.fog=new T.Fog('#0c1a1c',15,31);
   const room=new T.Group();scene.add(room);
   const stone=batch(),upper=batch(),roof=batch(),water=batch(),iron=batch(),lights=batch();
-  const exitAt=new Map([...SEWER_EXITS,SEWER_CAVE_LINK].map(e=>[e.col+','+e.row,e]));
+  const exitAt=new Map([...SEWER_EXITS,SEWER_CAVE_LINK,WHISPER_LINK].map(e=>[e.col+','+e.row,e]));
   const points=[];
   for(const {col,row,x,y} of SEWER_TILES){
     const tx=x/unit,tz=y/unit,seed=row*19+col*13;
@@ -113,7 +114,15 @@ export function createSewerScene(){
         points.push([lx,1.82,lz,0xffb05e,12,7]);
       }
     }
-    if(exit===SEWER_CAVE_LINK){
+    if(exit===WHISPER_LINK){
+      // A bricked-up mouth with a distinct jade rune and crack-lit frame.
+      stone.shape(0x536c5f,tx,.04,tz+.78,2.20,.13,1.54);
+      upper.shape(0x141f21,tx,1.19,tz+1.56,1.88,2.38,.32);
+      for(let j=0;j<11;j++){const a=j*Math.PI/10;
+        upper.shape(tone([0x455c56,0x627971,0x54665e],j),tx+.99*Math.cos(a),.16+2.26*Math.sin(a),tz+1.36,.36,.39,.48,0,a*.4);
+      }
+      lights.shape(0xa8dfbd,tx,1.72,tz+1.31,.19,.34,.10,0,.66);
+    }else if(exit===SEWER_CAVE_LINK){
       // Last bricked cell ends at a collapsed, earth-colored breach.
       stone.shape(0x615043,tx,.025,tz+.78,2.62,.114,1.6);
       upper.shape(0x251b15,tx,1.21,tz+1.56,2.4,2.38,.43);

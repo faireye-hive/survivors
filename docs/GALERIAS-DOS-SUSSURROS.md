@@ -1,0 +1,9 @@
+# Galerias dos Sussurros
+
+Nova exploração opcional, acessível no Novo Santuário pela escotilha das galerias (10, −8 m). No esgoto, siga o Atlas: o novo ramal fica no beco da coluna 4/linha 4 (−6,8 m, −3,4 m). A abertura tem moldura de pedra verde e cristal luminoso. Todos os corredores preexistentes permanecem intactos.
+
+A galeria possui entrada estreita, passagens ramificadas, cisterna oeste, respiradouro leste e Câmara da Lua ao norte. A primeira passagem está bloqueada por escombros: E (ou botão de interação no toque) salva a remoção e libera fisicamente o corredor. Restam duas tarefas de limpeza nos braços laterais e três criaturas de pedra/cristal/fosforescentes, modeladas e animadas no espaço 3D. Elas patrulham apenas um pequeno círculo, avisam antes de atacar e podem ser espantadas com E em alcance. Não há combate global, busca de jogador nem aparecimento infinito. Caso o viajante permaneça em zona de alerta por 1,7 s, perde no máximo 5 PV (nunca abaixo de 1) e volta ao refúgio inicial. A saída permanece livre.
+
+Complete as três limpezas e três repulsões, então leia a inscrição da Câmara da Lua para registrar a descoberta e receber 18 moedas da feira. Cada ação e a recompensa final são persistidas atomicamente no mesmo registro da carteira. Repetir ou recarregar não duplica recompensa nem revive as criaturas. A saída devolve o jogador à posição original do ramal, e a escotilha permite retornar à cidade. O minimapa usa a mesma grade, com marcas âmbar de limpeza, violeta para criaturas e azul/verde para o arquivo.
+
+Cinco testes específicos cobrem a conexão do ramal por movimento real, obstáculos/rotas e saída, rejeição de falhas de gravação, persistência/recompensa única, ameaça localizada, e visibilidade/animacão das malhas. As peças são geometria procedural autoral, de estilo 3D leve; sem novas dependências ou mapas de sombra, e o limite de luzes do esgoto anterior é preservado. Não é medição de FPS no hardware físico.
