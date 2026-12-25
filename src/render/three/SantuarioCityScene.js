@@ -1,3 +1,4 @@
+import {createScenicMargins,cityMarginSites} from './assets/ScenicMargins.js';
 import {buildCityRelics} from './CityRelicsScene.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -95,7 +96,7 @@ export function buildSantuarioCity(){
  // thousands of independent Blender brick/tile objects at runtime.
  const statics=new T.Group(),stone=createSantuarioStone();room.add(statics);
  for(const entry of CITY_ART.static){
-  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
+  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:stone.appliesGravel(source)?stone.gravelMaterial:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
  const cityInstances=CITY_ART.instances.map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
@@ -114,6 +115,7 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
+ const margins=createScenicMargins(cityMarginSites());room.add(margins);
  const updateFarm=fieldScenery(room),gardens=buildSantuarioGardens(room),plaza=buildSantuarioPlazaDetails(room),facades=buildSantuarioFacadeDetails(room),trailWorks=buildCityTrailWorks(room),relics=buildCityRelics(room);
  const letters=Object.fromEntries(Object.entries(CITY_CONTRACT_STOPS).map(([id,s])=>{
   const sign=marker('Correio · '+s.name+'|E · Carta',s.x,s.z,cityGround(s.x,s.z));sign.scale.setScalar(.66);sign.visible=false;room.add(sign);return [id,sign];
@@ -156,5 +158,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{stone.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

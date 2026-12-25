@@ -1,3 +1,5 @@
+import {VALLEY_PATHS} from '../ValleyPaths.js';
+import {createScenicMargins,valleyMarginSites} from './ScenicMargins.js';
 import {createMeteorCrater} from './MeteorCrater.js';
 import {createExplorationLandmarks} from './ExplorationLandmarks.js';
 import {createValleyRoadDetails} from './ValleyRoadDetails.js';
@@ -20,6 +22,13 @@ const pal={
 };
 const landmark=id=>[VALLEY_SITES[id].x/VALLEY_UNIT,VALLEY_SITES[id].y/VALLEY_UNIT];
 const docks=[RIVER.bridgeZ,RIVER.fordZ];
+// The terrace sculpt was older than the paths. Keep the large visual rocks
+// clear of the Teia branch, including the width of their rotated silhouettes.
+export function estelasTerraceClear(x,z,w,h){
+ const reach=.59*Math.hypot(w,4.07)+.16*h+.6;
+ return VALLEY_PATHS.filter(r=>r.id==='teia'||r.id==='southeast').every(r=>
+  r.points.every(([px,pz])=>Math.hypot(px-x,pz-z)>reach+r.width+.15));
+}
 export function createValleySurface(){
   const root=new T.Group(), batches=new Map(), dummy=new T.Object3D();
   root.name='Vale das Ruínas';
@@ -186,9 +195,11 @@ export function createValleySurface(){
       for(let i=0;i<7;i++){
         const dx=s*(4.7+i*.41),dz=z-3.0+i*1.54;
         const h=2.5+rand()*2.1,w=3.75+rand()*2.15;
-        stone('earth',x+dx,h*.25,dz,w,h,4.07,rand()*1.7,.10*s);
-        stone('brick',x+dx+s*.58,h*.51,dz+.07,w*.82,h*.26,3.43,rand(),.04*s);
-        stone('soil',x+dx+s*.58,h*.68,dz+.11,w*.73,h*.19,3.09,rand(),.06*s);
+        const a=rand()*1.7,b=rand(),c=rand();
+        if(!estelasTerraceClear(x+dx,dz,w,h))continue;
+        stone('earth',x+dx,h*.25,dz,w,h,4.07,a,.10*s);
+        stone('brick',x+dx+s*.58,h*.51,dz+.07,w*.82,h*.26,3.43,b,.04*s);
+        stone('soil',x+dx+s*.58,h*.68,dz+.11,w*.73,h*.19,3.09,c,.06*s);
       }
       for(let i=0;i<3;i++){
         const h=1.6+i*.37,px=x+s*(2.84-.37*i),pz=z+3.4-i*2.12;
@@ -233,7 +244,7 @@ export function createValleySurface(){
     root.add(mesh);
   }
   const cuts=createTrailCuts(),exploration=createExplorationLandmarks(),meteor=createMeteorCrater();
-  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),exploration,meteor);
+  root.add(cuts,createTrailLandmarks(TRAIL_FEATURES,surfaceElevation),createValleyRoadDetails(),createScenicMargins(valleyMarginSites()),exploration,meteor);
   root.userData.update=(time,reduced,trapSpent,rain,daylight=1)=>{exploration.userData.rain?.(rain);river.userData.update(time,reduced,daylight);cuts.userData.update(time,reduced,daylight);exploration.userData.trap.visible=!trapSpent;meteor.userData.update(time,reduced);};
   return root;
 }
