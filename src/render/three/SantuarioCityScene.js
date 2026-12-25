@@ -1,3 +1,5 @@
+import {CITY_ADVENTURE_SITES,cityAdventureReserve} from '../../world/CityAdventureSites.js';
+import {buildCityAdventure} from './CityAdventureScene.js';
 import {buildCityRoads} from './CityRoadsScene.js';
 import {cityRoadDistance} from '../../world/CityRoads.js';
 import {buildCitySupply} from './CitySupplyScene.js';
@@ -105,7 +107,8 @@ export function buildSantuarioCity(){
   const o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
- const cityInstances=CITY_ART.instances.filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
+ const naturalAssets=['abeto','betula','carvalho','macieira','rochas-musgosas','sub-bosque'];
+ const cityInstances=CITY_ART.instances.filter(a=>!naturalAssets.includes(a.asset)||!cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)).filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
  for(const key of [...Object.keys(CITY_ART.assets),GUILD_ART.asset]){
   const instances=cityInstances.filter(a=>a.asset===key);if(!instances.length)continue;
   const meshes={};
@@ -121,7 +124,11 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
- const roads=buildCityRoads(room);
+ const roads=buildCityRoads(room),adventure=buildCityAdventure(room);
+ for(const s of CITY_ADVENTURE_SITES){
+  const x=s.x+Math.cos(s.yaw)*1.6+Math.sin(s.yaw)*1.5,z=s.z-Math.sin(s.yaw)*1.6+Math.cos(s.yaw)*1.5;
+  const sign=marker(s.name+'|E · Entrar',x,z,cityGround(x,z));sign.rotation.y=s.yaw;sign.scale.setScalar(.8);room.add(sign);
+ }
  const supply=buildCitySupply(room);
  const margins=createScenicMargins(cityMarginSites());room.add(margins);
  const updateFarm=fieldScenery(room),gardens=buildSantuarioGardens(room),plaza=buildSantuarioPlazaDetails(room),facades=buildSantuarioFacadeDetails(room),trailWorks=buildCityTrailWorks(room),relics=buildCityRelics(room);
@@ -166,5 +173,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();adventure.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

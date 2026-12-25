@@ -1,5 +1,6 @@
 // Scale and layout from the editable Blender city. Blender Y points north;
 // simulation uses X/Z (positive Z south), 50 logical units per metre.
+import {cityAdventureBlocked,cityAdventureReserve} from './CityAdventureSites.js';
 import plan from '../../art/santuario-kit/implantacao/planta.json' with {type:'json'};
 import art from './SantuarioCity.data.json' with {type:'json'};
 import {FARM_FIELDS} from './Farmland.js';
@@ -64,12 +65,13 @@ const within=(l,x,z,pad=0)=>x>l.left-pad&&x<l.right+pad&&z>l.top-pad&&z<l.bottom
 export const cityLotAt=(x,z)=>CITY_LOTS.find(l=>within(l,x,z,.30));
 const natural=new Map();
 for(const a of art.instances){
- if(!['abeto','betula','carvalho','macieira','rochas-musgosas'].includes(a.asset))continue;
+ if(!['abeto','betula','carvalho','macieira','rochas-musgosas'].includes(a.asset)||cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48))continue;
  const tx=Math.floor(a.x/5),tz=Math.floor(-a.y/5),key=tx+':'+tz;
  if(!natural.has(key))natural.set(key,[]);
  natural.get(key).push({x:a.x,z:-a.y,r:a.asset==='rochas-musgosas'?1.25:.48});
 }
 function landscapeBlocked(x,z,r=radius){
+ if(cityAdventureBlocked(x,z,r))return true;
  const b=CITY_BOUNDS;if(x<b.left+r||x>b.right-r||z<b.top+r||z>b.bottom-r)return true;
  if(Math.abs(Math.abs(x)-48)<1.35+r&&Math.abs(z)<40.3&&Math.abs(z)>2-r)return true;
  if(Math.abs(Math.abs(z)-40)<1.35+r&&Math.abs(x)<48.3&&Math.abs(x)>2-r)return true;
