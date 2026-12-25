@@ -65,3 +65,10 @@ test('cena sem WebGL compila a mesma frota e não cria objetos a cada quadro',()
   assert.ok(nodes.length<48);assert.ok(nodes.some(o=>o.name.includes('Marola')));
   a.update(r,false);a.update(r,true);let n=0;a.room.traverse(o=>{if(o.isMesh)n++;});assert.equal(n,nodes.length);
 });
+
+test('polimento costeiro permanece agrupado e abaixo de 35 mil triângulos estáticos',()=>{
+  const a=buildArchipelago();let meshes=0,triangles=0;
+  a.room.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}});
+  assert.ok(meshes<30);assert.ok(triangles<35000);
+  assert.ok(triangles>10000);
+});
