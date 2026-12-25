@@ -1,3 +1,6 @@
+import {CITY_RELICS,relicStatus} from '../world/CityRelics.js';
+import {AERIAL_SURVEY_SITES,aerialSurveyProgress} from '../world/AerialSurvey.js';
+import {caveProgress} from '../world/CaveCombat.js';
 import {readRain,RAIN_HINT,RAIN_NOTE,RAIN_SIGILS,RAIN_DEVICES} from '../world/RainArchive.js';
 import {SPECIES} from '../world/FieldFauna.js';
 import {CITY_FAUNA_SPECIES,CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
@@ -34,6 +37,25 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
     b.setAttribute('aria-pressed',String(section===key));b.addEventListener('click',()=>onSelect(key));filters.append(b);
   }
   list.append(filters);
+  if(['all','exploration'].includes(section)){
+    const banner=node('section','');banner.className='popover-entry quest-entry';
+    const recovered=CITY_RELICS.filter(r=>relicStatus(wallet,r.id)!=='available').length;
+    const delivered=CITY_RELICS.filter(r=>relicStatus(wallet,r.id)==='delivered').length;
+    banner.append(node('h3','Expedições e relíquias'),node('small','Aventuras opcionais · explore no seu ritmo'));
+    const relics=node('details','');relics.append(node('summary','Tesouros da Rosa dos Ventos · '+recovered+'/'+CITY_RELICS.length+' recuperados · '+delivered+' entregues'),
+      node('p','Recolha os objetos físicos nas trilhas externas e leve-os ao arquivo no andar superior da guilda. Os itens aparecem na mochila até a entrega.'));
+    for(const r of CITY_RELICS){const state=relicStatus(wallet,r.id);relics.append(node('strong',(state==='delivered'?'✓ ':state==='carried'?'◆ ':'◇ ')+r.item+' · '+r.coins+' moedas'),node('p',state==='delivered'?(r.archiveNote??'Registrado no arquivo.'):state==='carried'?'Na mochila: entregue ao arquivo da guilda.':r.hint));}
+    const caves=node('details','');const cp=caveProgress(wallet);
+    caves.append(node('summary','Guardiões das cavernas · '+cp.filter(r=>r.recovered).length+'/'+cp.length+' relíquias'),
+      node('p','Saia pelo portão sul para o Vale antigo. Use o ataque F (ou botão na tela) e a técnica R; evite os golpes anunciados. Recupere os objetos nos relicários depois de vencer os guardiões.'));
+    for(const r of cp)caves.append(node('strong',(r.recovered?'✓ ':'◇ ')+r.name+' · '+r.coins+' moedas'),
+      node('p',(r.id==='eco'?'Pelo portão norte do Vale, siga a trilha da Gruta do Eco.':'Pela trilha sudeste do Vale, procure a entrada do Ninho da Teia.')+' '+r.defeated+'/'+r.total+' guardiões. '+(r.recovered?'Recuperado: ':'Relíquia: ')+r.relic+'.'));
+    const flight=node('details',''),ap=aerialSurveyProgress(wallet,game.eagleFlight);
+    flight.append(node('summary','Carta Celeste do Poente · '+ap.count+'/'+AERIAL_SURVEY_SITES.length+' pontos'+(ap.completed?' · concluída':'')),
+      node('p','No Vale antigo, siga a trilha sudeste ao poleiro da águia. Monte, explore os marcos azuis nas altitudes indicadas e volte ao poleiro com E.'),node('small','Recompensa: carta de voo e '+ap.reward+' moedas.'));
+    for(const [i,p] of AERIAL_SURVEY_SITES.entries())flight.append(node('strong',(ap.mask&(1<<i)?'✓ ':'◇ ')+p.name+' · '+p.height+' m'),node('p',p.hint));
+    banner.append(relics,caves,flight);list.append(banner);
+  }
   if(section==='all'||section==='story')list.append(mainStoryJournal(game,refresh));
   if(section==='all'||section==='contracts'){
     const board=contractBoard(game,refresh);
