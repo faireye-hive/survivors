@@ -1,3 +1,6 @@
+import {cityMeteorDelta} from './CityMeteor.js';
+import housingNav from './CityHousing.nav.json' with {type:'json'};
+import {cityCellarTarget} from './CityHousing.js';
 import {citySquareBlocked,citySquareHeight} from './CitySquares.js';
 import {cityYardBlocked,cityYardReserve} from './CityYards.js';
 // Scale and layout from the editable Blender city. Blender Y points north;
@@ -48,7 +51,7 @@ function rawGround(x,z){
   if(d<6.7)return -2.15+smooth((d-5.9)/.8);
   if(d<10)return -1.15+(base+1.15)*smooth((d-6.7)/3.3);
   return base+(g-base)*smooth((d-10)/4);}
- return g;
+ return g+cityMeteorDelta(x,z);
 }
 export function cityGround(x,z){
  // Same heightfield diagonal as Blender. The bridge deck is a separate mesh.
@@ -57,7 +60,7 @@ export function cityGround(x,z){
  const a=rawGround(i,-j),b=rawGround(i+1,-j),c=rawGround(i,-j-1),d=rawGround(i+1,-j-1);
  return citySquareHeight(x,z,cityDaoGround(x,z,u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u));
 }
-const nav=Object.fromEntries(Object.entries({...art.nav,guilda:GUILD_ART.nav}).map(([name,levels])=>[name,Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,{...g,bytes:Uint8Array.from(atob(g.bits),c=>c.charCodeAt(0))}]))]));
+const nav=Object.fromEntries(Object.entries({...art.nav,...housingNav,guilda:GUILD_ART.nav}).map(([name,levels])=>[name,Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,{...g,bytes:Uint8Array.from(atob(g.bits),c=>c.charCodeAt(0))}]))]));
 function blockedGrid(g,x,y){
  const i=Math.round((x-g.origin[0])/g.step),j=Math.round((y-g.origin[1])/g.step);
  if(i<0||i>=g.width||j<0||j>=g.height)return true;
@@ -253,6 +256,7 @@ export function stepCityPeople(room,town,dt){
 export function cityNearResident(room,id,p=room.actor,range=108){return room.people.find(r=>r.id===id&&r.visible&&Math.hypot(p.x-r.x*U,p.y-r.z*U)<=range);}
 export function cityInteraction(room,game){
  const p=room.actor,targets=[];
+ const cellar=cityCellarTarget(room,cityLotAt(p.x/U,p.y/U));if(cellar)targets.push(cellar);
  const guild=guildTarget(room,game.town);if(guild)targets.push(guild);
  const story=storyWellPrompt(storyState(game.town?.wallet));if(story&&nearCityStoryWell(p))targets.push({kind:'city-story-well',x:CITY_STORY_WELL.x*U,y:CITY_STORY_WELL.z*U,label:'E · '+story});
  if(nearCityReturn(p))targets.push({kind:'room-exit',x:CITY_RETURN.x,y:CITY_RETURN.y,label:'E · Caminho para o Vale antigo'});

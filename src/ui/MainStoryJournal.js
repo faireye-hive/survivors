@@ -41,10 +41,9 @@ export function mainStoryJournal(game,refresh){
     recap.append(el('summary',PROLOGUE_TITLE+' · concluído'),el('p',PROLOGUE_ROUTES[prologue.route].done));card.append(recap);
   }
   if(step)card.append(chapter('Capítulo '+(storyChapter(step)+1)+' · '+chapterTitles[storyChapter(step)]));
-  const hint=city&&[1,3,6].includes(step)?
-    ({1:'Fale com Gia ou leia o bilhete junto à fonte norte da praça central.',3:'Compare o mapa junto à fonte norte da praça do Novo Santuário.',6:'Regresse à fonte norte da praça e entregue o mapa a Gia.'}[step]):storyHint(step);
+  const hint=city&&[1,3,5,6].includes(step)?
+    ({1:'Fale com Gia ou leia o bilhete junto à fonte norte da praça central.',3:'Compare o mapa junto à fonte norte da praça do Novo Santuário.',5:'Pelo portão norte, percorra a Estrada da Serra de Brasa. Suba o vulcão e atravesse o feixe no centro da ponte até o Templo do Firmamento.',6:'Regresse à fonte norte da praça e entregue o mapa a Gia.'}[step]):storyHint(step);
   card.append(el('p',step===8?endings[s.ending].text:hint));
-  if(city&&step===5)card.append(el('small','O vulcão ainda fica no Vale antigo: use a saída do portão sul.'));
   if(step===0&&ps!=='unsupported')button('Abrir a carta',next=>startStory(next));
   if(step===7){
     card.append(el('small','Escolha definitiva · 32 moedas da feira em qualquer final.'));

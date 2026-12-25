@@ -51,8 +51,8 @@ function debris(){
   mesh.count=cursor;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();
   mesh.name='Cratera · fragmentos de basalto';return mesh;
 }
-function mark(){
-  const root=new T.Group();root.position.set(METEOR.x,-METEOR.depth,METEOR.z);
+export function createMeteorCore(x=METEOR.x,y=-METEOR.depth,z=METEOR.z){
+  const root=new T.Group();root.position.set(x,y,z);
   const clock={value:0};
   const mat=new T.ShaderMaterial({uniforms:{clock},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -77,6 +77,6 @@ function mark(){
   return root;
 }
 export function createMeteorCrater(){
-  const root=new T.Group(),core=mark();root.name='Cratera da Estrela Caída';
+  const root=new T.Group(),core=createMeteorCore();root.name='Cratera da Estrela Caída';
   root.add(basin(),debris(),core);root.userData.update=core.userData.update;return root;
 }

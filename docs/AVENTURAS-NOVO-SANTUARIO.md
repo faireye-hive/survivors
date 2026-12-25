@@ -15,11 +15,12 @@ elas. Pressione E ou toque na ação quando chegar.
 | Entrada da Várzea | Saída leste, antes da ponte, desvio para sul | Galeria do Contrabandista |
 | Entrada do Barranco | Depois da ponte, desvio para sul | Outra boca da mesma galeria; atravesse por baixo do rio |
 | Furna das Três Brasas | Oeste, estrada do Poente, desvio ao sul | Dragão adulto, filhotes e missão de observação |
-| Fenda da Cidade de Cinza | Sul, caminho dos talhões do Poente | Cidade subterrânea, lava, memorial e posto misterioso |
+| Sumidouro da Estrela Caída | Sul, caminho dos talhões do Poente | Cidade subterrânea, lava, memorial e posto misterioso |
 
-A Fenda é uma entrada nova com descida para o submundo existente.
-Não é uma nova cratera modelada com relevo deprimido e queda automática
-ao pisar. A cratera antiga continua acessível pelo Vale.
+A pequena fenda desta primeira etapa foi substituída pelo
+[Sumidouro da Estrela Caída](SUMIDOURO-NOVO-SANTUARIO.md), uma cratera
+modelada com relevo deprimido e queda automática ao pisar. A cratera antiga
+continua acessível pelo Vale.
 
 Todos os interiores são instâncias já existentes, usando as mesmas
 identidades da história, descobertas, relíquias, combates e saves. A
@@ -37,7 +38,7 @@ A história e o Diário apontam para as entradas novas.
 ![Furna das Três Brasas](art/aventuras-novo-santuario/tres-brasas-entrada.webp)
 ![A família de dragões](art/aventuras-novo-santuario/tres-brasas-interior.webp)
 ![Saída leste do túnel para o Novo Santuário](art/aventuras-novo-santuario/atalho-saida-leste.webp)
-![Fenda de acesso a Cidade de Cinza](art/aventuras-novo-santuario/meteor-entrada.webp)
+![Sumidouro de acesso à Cidade de Cinza](art/sumidouro/desktop-trilha.webp)
 ![Cidade de Cinza, ambiente existente](art/aventuras-novo-santuario/meteor-interior.webp)
 ![Atlas atualizado](art/aventuras-novo-santuario/atlas-migrado.webp)
 

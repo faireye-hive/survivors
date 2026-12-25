@@ -1,3 +1,4 @@
+import {buildNorthPass} from './NorthVolcanoScene.js';
 import {buildCitySquares} from './CitySquareScene.js';
 import {buildCityYards} from './CityYardScene.js';
 import {buildCityCompassMosaic} from './CityCompassMosaic.js';
@@ -5,6 +6,7 @@ import {cityYardReserve} from '../../world/CityYards.js';
 import {buildCityDao} from './CityDaoScene.js';
 import {CITY_DAO} from '../../world/CityDaoSite.js';
 import {CITY_ADVENTURE_SITES,cityAdventureReserve} from '../../world/CityAdventureSites.js';
+import {cityMeteorGeometry} from './CityMeteorScene.js';
 import {buildCityAdventure} from './CityAdventureScene.js';
 import {buildCityRoads} from './CityRoadsScene.js';
 import {cityRoadDistance} from '../../world/CityRoads.js';
@@ -31,7 +33,7 @@ export function loadCityArt(){
  if(cityArt)return Promise.resolve(cityArt);
  if(!pending){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),base=import.meta.env.BASE_URL+'models/santuario/';
-  pending=Promise.all([loader.loadAsync(base+'city.glb'),loader.loadAsync(base+'guilda.glb')]).then(models=>{
+  pending=Promise.all([loader.loadAsync(base+'city.glb'),loader.loadAsync(base+'guilda.glb'),loader.loadAsync(base+'houses.glb')]).then(models=>{
    const map=new Map();
    for(const g of models){g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh)map.set(o.name,o);});}
    for(const name of [...Object.keys(CITY_ART.assets),GUILD_ART.asset])for(const level of ['near','far'])if(!map.has(name+'__'+level))throw new Error('Modelo ausente: '+name+'__'+level);
@@ -105,12 +107,13 @@ export function buildSantuarioCity(){
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:55});sun.shadow.normalBias=.035;sun.shadow.bias=-.0003;
  // glTF contains one mesh for each reusable LOD or spatial chunk. No
  // thousands of independent Blender brick/tile objects at runtime.
- const statics=new T.Group(),stone=createSantuarioStone();room.add(statics);
+ const statics=new T.Group(),stone=createSantuarioStone(),meteorGeometry=[];room.add(statics);
  for(const entry of CITY_ART.static){
   const source=cityArt.get(entry.name);
   // The continuously sampled exterior ribbons replace the old separate dirt tiles.
   if(stone.appliesGravel(source))continue;
-  const o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
+  const changed=cityMeteorGeometry(source);if(changed)meteorGeometry.push(changed);
+  const o=new T.Mesh(changed??source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
  const naturalAssets=['abeto','betula','carvalho','macieira','rochas-musgosas','sub-bosque'];
@@ -132,10 +135,11 @@ export function buildSantuarioCity(){
  });
  const roads=buildCityRoads(room),adventure=buildCityAdventure(room),dao=buildCityDao(room);
  const yards=buildCityYards(room),squares=buildCitySquares(room),mosaic=buildCityCompassMosaic(room);
+ buildNorthPass(room);
  room.add(marker('Pico Sem Nome|Inscrições e arquivo',CITY_DAO.x+2.1,CITY_DAO.z+5.5,cityGround(CITY_DAO.x+2.1,CITY_DAO.z+5.5)));
  for(const s of CITY_ADVENTURE_SITES){
   const x=s.x+Math.cos(s.yaw)*1.6+Math.sin(s.yaw)*1.5,z=s.z-Math.sin(s.yaw)*1.6+Math.cos(s.yaw)*1.5;
-  const sign=marker(s.name+'|E · Entrar',x,z,cityGround(x,z));sign.rotation.y=s.yaw;sign.scale.setScalar(.8);room.add(sign);
+  const sign=marker(s.name+(s.id==='meteor'?'|E · Descer':'|E · Entrar'),x,z,cityGround(x,z));sign.rotation.y=s.yaw;sign.scale.setScalar(.8);room.add(sign);
  }
  const supply=buildCitySupply(room);
  const margins=createScenicMargins(cityMarginSites());room.add(margins);
@@ -157,7 +161,7 @@ export function buildSantuarioCity(){
  room.add(marker('Galerias|E · Descer',CITY_SEWER.x+1.15,CITY_SEWER.z,cityGround(CITY_SEWER.x+1.15,CITY_SEWER.z))); // return orientation visible from gate
  let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
  function update(game,x,z,first,reduced){
-  yards.update(x,z);squares.update(x,z);dao.update(game.town?.wallet);updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);trailWorks.update(x,z,game.town?.wallet);relics.update(x,z,game.town?.wallet);supply.update(x,z,game.town);
+  adventure.update(game.interior.time,reduced);yards.update(x,z);squares.update(x,z);dao.update(game.town?.wallet);updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);trailWorks.update(x,z,game.town?.wallet);relics.update(x,z,game.town?.wallet);supply.update(x,z,game.town);
   const guildNear=Math.hypot(x-GUILD_CENTRE.x,z-GUILD_CENTRE.z)<13;
   for(const light of guildLights)light.visible=guildNear;
   const clerk=guildClerk(game.town),people=clerk?[...game.interior.people,clerk]:game.interior.people;
@@ -181,5 +185,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();meteorGeometry.forEach(g=>g.dispose());adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

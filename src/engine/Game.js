@@ -1,5 +1,9 @@
+import {NORTH_VOLCANO_ID,northVolcanoCityTarget,northVolcanoRoom,northVolcanoExitNear,northVolcanoBeaconNear,northVolcanoGaze,moveInNorthVolcano} from '../world/NorthVolcano.js';
+import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
+import {CELLAR_ID,cellarSession,nearCellarExit,moveInCellar,cityCellarTarget} from '../world/CityHousing.js';
 import {AMBER_MINE_LORE} from '../world/AmberMine.js';
 import {cityDaoTargets} from '../world/CityDaoAccess.js';
+import {cityMeteorTrigger} from '../world/CityMeteor.js';
 import {cityAdventureTarget,cityAdventureReturnSite,positionAtCityAdventureExit} from '../world/CityAdventureAccess.js';
 import {avoidSpiderCore} from '../world/SpiderBoss.js';
 import {stepGuard,dodgeVector,cancelDodge} from '../systems/AdventureDefense.js';
@@ -7,7 +11,7 @@ import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArc
 import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
 import {citySupplyTarget,visitCitySupply} from '../world/CitySupply.js';
 import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
-import {CITY_ID,CITY_ENTRY,CITY_SEWER,cityGround,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,CITY_SEWER,cityLotAt,cityGround,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
@@ -222,10 +226,19 @@ export class Game {
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
+  enterNorthVolcano(){
+    const city=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||!northVolcanoCityTarget(city))return false;
+    this.interior=northVolcanoRoom(city,this.gaze);
+    this.afterValleyTransition();this.gaze=northVolcanoGaze();this.syncLook();this.updateRoomTarget();
+    this.explorationNotice('Serra de Brasa · siga a estrada até o feixe no cume.',9);this.ui.update(this,true);
+    return true;
+  }
   enterCelestial(){
+    const mountain=this.interior?.id===NORTH_VOLCANO_ID?this.interior:null;
     this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
-      outsideGaze:{...this.gaze},jumpQueued:false};
-    this.beaconLatched=true;
+      outsideGaze:{...this.gaze},jumpQueued:false,...(mountain?{mountain}: {})};
+    if(mountain)mountain.beaconLatched=true;else this.beaconLatched=true;
     const memory=this.recordStory('temple');if(memory){this.interactionMessage=memory;this.interactionMessageTime=15;}
     this.gaze={yaw:0,pitch:-.025};
     this.input.reset();this.syncLook();this.audio.play('level');
@@ -235,7 +248,7 @@ export class Game {
     const room=this.interior;
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||room?.id!==CELESTIAL_ID||!isPlanet(id)||
       celestialGateNear(room.actor)!==id)return false;
-    this.interior={id,actor:planetStart(),time:0,hintUntil:8,homeGaze:room.outsideGaze};
+    this.interior={id,actor:planetStart(),time:0,hintUntil:8,homeGaze:room.outsideGaze,...(room.mountain?{mountain:room.mountain}:{})};
     this.interactionMessage=EXPEDITIONS[id].title+' · '+EXPEDITIONS[id].guide;
     this.interactionMessageTime=12;
     this.gaze={yaw:0,pitch:-.025};
@@ -329,6 +342,13 @@ export class Game {
     this.interactionMessage="Bem-vindo ao Novo Santuário";this.interactionMessageTime=3;
     this.gaze={yaw:0,pitch:-.04};this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
   }
+  enterCityCellar(id){
+    const city=this.interior, lot=city?.id===CITY_ID?cityLotAt(city.actor.x/50,city.actor.y/50):null;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||!cityCellarTarget(city,lot,id))return false;
+    city.actor.vx=city.actor.vy=0;
+    this.interior=cellarSession(city,lot,this.gaze);
+    this.gaze={yaw:0,pitch:-.16};this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
+  }
   enterCitySewer(){
     const city=this.interior;
     if(this.state!=='playing'||this.paused||this.safeZoneOpen||city?.id!==CITY_ID||!nearCitySewer(city.actor))return false;
@@ -385,25 +405,40 @@ export class Game {
       if(!nearCityReturn(room.actor))return false;
       this.gaze=room.outsideGaze;this.interior=null;this.input.reset();this.syncLook();this.farm=getFarm();this.updateInteractionTarget();this.ui.update(this,true);return true;
     }
+    if(room.id===NORTH_VOLCANO_ID){
+      if(!northVolcanoExitNear(room.actor)||room.city?.id!==CITY_ID)return false;
+      const {returnX:x,returnZ:z}=NORTH_VOLCANO_PASS;
+      const h=cityGround(x,z)+.055;
+      Object.assign(room.city.actor,{x:x*50,y:z*50,h,vx:0,vy:0,facing:Math.PI});
+      this.interior=room.city;this.afterValleyTransition();
+      this.gaze={...room.outsideGaze,yaw:-Math.PI/2};this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
+    }
     if(room.id===SEA_ID)return false; // Only the return sign takes the ferry home.
     if(isPlanet(room.id)){
       if(!nearPlanetReturn(room.actor))return false;
       this.interactionMessageTime=0;
       this.interior={id:CELESTIAL_ID,actor:celestialStart(),time:0,hintUntil:8,
-        outsideGaze:room.homeGaze,jumpQueued:false};
+        outsideGaze:room.homeGaze,jumpQueued:false,...(room.mountain?{mountain:room.mountain}:{})};
       const memory=this.recordStory(room.id);if(memory){this.interactionMessage=memory;this.interactionMessageTime=15;}
       this.gaze={yaw:0,pitch:-.025};
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
       return true;
     }
     if(room.parentRoom){
-      const atExit=room.id===WHISPER_ID?nearWhisperExit(room.actor):room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
+      const atExit=room.id===CELLAR_ID?nearCellarExit(room.actor):room.id===WHISPER_ID?nearWhisperExit(room.actor):room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
       if(!atExit)return false;
       this.interior=room.parentRoom;this.gaze=room.outsideGaze;
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
       return true;
     }
-    if(room.id===CELESTIAL_ID&&!nearVolcanoReturn(room.actor))return false;
+    if(room.id===CELESTIAL_ID){
+      if(!nearVolcanoReturn(room.actor))return false;
+      if(room.mountain?.id===NORTH_VOLCANO_ID){
+        this.interior=room.mountain;this.interior.beaconLatched=true;
+        this.interior.actor.vx=this.interior.actor.vy=0;
+        this.afterValleyTransition();this.gaze=room.outsideGaze;this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
+      }
+    }
     if(room.id===SEWER_ID){
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
@@ -577,10 +612,15 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),northVolcanoCityTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
+    if(room.id===NORTH_VOLCANO_ID){
+      this.nearbyInteraction=northVolcanoExitNear(p)?{kind:'room-exit',label:'E · Voltar ao Novo Santuário'}:null;
+      this.interactionHint=this.nearbyInteraction?.label??null;return;
+    }
+    if(room.id===CELLAR_ID){this.nearbyInteraction=nearCellarExit(p)?{kind:'room-exit',label:'E · Subir pelo alçapão'}:null;this.interactionHint=this.nearbyInteraction?.label??null;return;}
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     if(room.id===WHISPER_ID){this.nearbyInteraction=whisperTarget(room,this.town.wallet);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
@@ -636,10 +676,17 @@ export class Game {
       const speed=this.player.speed*.93,n=moveInCity(p,v.x*speed*dt,v.y*speed*dt);
       p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
       if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+      if(cityMeteorTrigger(p.x,p.y)&&this.fallToCinder(room)){this.ui.update(this,true);return;}
       this.farmTimer-=dt;if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
       stepCityPeople(room,this.town,dt);this.town.economy.onsite=cityPresence(room);this.updateRoomTarget();
       if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
       if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);return;
+    }
+    if(room.id===CELLAR_ID){
+      const n=moveInCellar(p,v.x*this.player.speed*.82*dt,v.y*this.player.speed*.82*dt,this.player.radius);
+      p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
+      if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+      this.updateRoomTarget();if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);return;
     }
     if(room.id===SEA_ID){
       const {turn,miss}=tickSea(room,dt,movement,v);
@@ -650,7 +697,12 @@ export class Game {
       this.updateRoomTarget();if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);
       return;
     }
-    if(room.id===CINDER_ID){
+    if(room.id===NORTH_VOLCANO_ID){
+      const speed=this.player.speed*.94,n=moveInNorthVolcano(p,v.x*speed*dt,v.y*speed*dt,this.player.radius);
+      p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
+      if(Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z)>2)room.beaconLatched=false;
+      if(northVolcanoBeaconNear(p)&&!room.beaconLatched){this.enterCelestial();return;}
+    }else if(room.id===CINDER_ID){
       if(room.fall>0)room.fall=Math.max(0,room.fall-dt);
       else{
         const speed=this.player.speed*.92;
@@ -990,6 +1042,7 @@ export class Game {
     if(this.safeZoneOpen||this.paused||target.kind==='project'||this.interior?.id===CITY_ID&&this.ui?.currentPanel==='records')return false;
     if(target.kind==='city-door')return this.enterSantuarioCity();
     if(target.kind==='city-sewer')return this.enterCitySewer();
+    if(target.kind==='city-cellar')return this.enterCityCellar(target.key);
     if(target.kind==='city-relic'){
       const result=visitCityRelic(this,target.key,saveTownWallet);
       if(result?.message)this.explorationNotice(result.message,10);
@@ -1025,6 +1078,7 @@ export class Game {
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
     }
     if(target.kind==='city-adventure')return this.enterCityAdventure(target.key);
+    if(target.kind==='north-volcano')return this.enterNorthVolcano();
     if(target.kind==='city-supply'){
       const result=visitCitySupply(this,target.key,saveTownWallet);
       if(result.message)this.explorationNotice(result.message,8);

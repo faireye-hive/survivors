@@ -1,3 +1,4 @@
+import {NORTH_VOLCANO_ROAD} from './NorthVolcanoRoad.js';
 import {CITY_DAO_ROAD} from './CityDaoSite.js';
 import {CITY_ADVENTURE_SITES} from './CityAdventureSites.js';
 // The roads of the new Santuário, not the old Vale. Coordinates in metres.
@@ -21,6 +22,7 @@ export const CITY_ROADS=Object.freeze([
  road('campos-oeste','Caminho dos Talhões do Poente',3.1,'branch',[[0,61],[-7,61],[-12,61],[-18,61],[-24,61],[-32,61],[-34.5,65],[-34.5,76],[-32,79]]),
  road('campos-leste','Caminho dos Talhões do Nascente',3.1,'branch',[[0,61],[7,61],[13,61],[19,61],[25,61],[32,61],[34.5,65],[34.5,76],[32,79]]),
  CITY_DAO_ROAD,
+ NORTH_VOLCANO_ROAD,
  ...CITY_ADVENTURE_SITES.map(s=>road(s.road,s.name,s.width,'branch',s.approach))
 ]);
 // Rounded, resampled line for consistent mesh footprint. Catmull-like

@@ -1,3 +1,5 @@
+import {northVolcanoCityTarget} from '../src/world/NorthVolcano.js';
+import {CITY_YARDS} from '../src/world/CityYards.js';
 import {CITY_ADVENTURE_SITES} from '../src/world/CityAdventureSites.js';
 import {cityAdventureTarget} from '../src/world/CityAdventureAccess.js';
 import test from 'node:test';
@@ -74,7 +76,7 @@ function flood({start,move,step,bounds,stop=()=>false}){
   }
   return queue;
 }
-test('Novo Santuário: 81 destinos ligados desde a praça, sem teleporte nem travessia de muro',()=>{
+test('Novo Santuário: 81 destinos, dez portões residenciais e Serra de Brasa ligados desde a praça',()=>{
   const a=cityRoom({yaw:0},{home:true}).actor,b=CITY_BOUNDS;
   const q=flood({start:a,step:UNIT,bounds:[b.left*UNIT,b.right*UNIT,b.top*UNIT,b.bottom*UNIT],move:(p,n)=>moveInCity(p,n.x-p.x,n.y-p.y)});
   const targets=[
@@ -87,9 +89,11 @@ test('Novo Santuário: 81 destinos ligados desde a praça, sem teleporte nem tra
   ];
   // Ten solid entrances (including the full-size Furna) occupy a few hundred cells.
   // Require the established 71 destinations AND ten reachable interaction mouths.
-  assert.equal(targets.length,71);assert.equal(CITY_ADVENTURE_SITES.length,10);assert.ok(q.length>33200);
+  assert.equal(targets.length,71);assert.equal(CITY_ADVENTURE_SITES.length,10);assert.ok(q.length>32000,'a maior parte do terreno continua navegável');
   for(const t of targets)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-t.x,p.y/UNIT-t.z)<.6),t.id);
+  for(const yard of CITY_YARDS)for(const gate of yard.gates)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-gate.inside.x,p.y/UNIT-gate.inside.z)<.71),yard.lot+' '+gate.role);
   for(const s of CITY_ADVENTURE_SITES)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-s.x,p.y/UNIT-s.z)<=s.range&&cityAdventureTarget({id:'santuario-ampliado',actor:p},s.id)),s.id);
+  assert.ok(q.some(p=>northVolcanoCityTarget({id:'santuario-ampliado',actor:p})), 'Serra de Brasa');
 });
 test('Vale antigo: 49 marcos conectados desde o nascimento pela malha amostral de meio metro',()=>{
   const start=walkSurface({x:15,y:100,radius:R},{x:25,y:100});

@@ -9,7 +9,7 @@ import {buildCityAdventure} from '../src/render/three/CityAdventureScene.js';
 test('ten room IDs have walkable entry points, returns and connected road approaches',()=>{
  assert.deepEqual(CITY_ADVENTURE_SITES.map(s=>s.id),['eco','teia','atalho-oeste','atalho-leste','tres-brasas','meteor','mina-ambar','abbey','cistern','estelas']);
  for(const s of CITY_ADVENTURE_SITES){
-  assert.equal(CITY_ADVENTURE_BY_ID[s.id],s);assert.ok(cityAdventureBlocked(s.mx,s.mz));
+  assert.equal(CITY_ADVENTURE_BY_ID[s.id],s);assert.equal(cityAdventureBlocked(s.mx,s.mz),s.kind!=='fissure');
   for(const [x,z] of [[s.x,s.z],[s.returnX,s.returnZ]]){
    assert.ok(Number.isFinite(x)&&Number.isFinite(z));assert.equal(cityAdventureBlocked(x,z),false);
    assert.notEqual(cityWalkHeight({x:x*CITY_UNIT,y:z*CITY_UNIT,h:cityGround(x,z)+.055},x,z),null,s.id);
@@ -28,7 +28,7 @@ test('entrance models are real, conserved in scale, and bounded static geometry'
   assert.equal(m.position.x,s.mx);assert.equal(m.position.z,s.mz);assert.equal(m.rotation.y,s.yaw);
   assert.ok(box.max.y-box.min.y>=2,s.id);
   if(s.id==='tres-brasas')assert.ok(box.max.y-box.min.y>=6,'dragon portal remains full-size');
-  for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z])assert.ok(cityAdventureReserve(x,z,.3),s.id);
+  if(s.kind!=='fissure')for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z])assert.ok(cityAdventureReserve(x,z,.3),s.id);
   m.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false);assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));total+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
  }
  assert.ok(total<17000,total);built.dispose();assert.equal(parent.children.length,0);
