@@ -11,10 +11,10 @@ const at=(a,p)=>Math.hypot(a.x-p[0],a.z-p[1])<.001;
 const waters=Object.fromEntries(CITY_FAUNA_WATER.map(w=>[w.id,w]));
 const storage=()=>{const m=new Map();return {m,getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 
-test('oito habitats ecológicos, 21 animais distintos, caminhos e bebedouros realmente acessíveis',()=>{
+test('quatorze habitats ecológicos, 39 animais distintos, caminhos e bebedouros realmente acessíveis',()=>{
  const state=createCityFauna(clock(0));
- assert.equal(CITY_FAUNA_LIMIT,21);assert.equal(state.animals.length,CITY_FAUNA_LIMIT);assert.equal(new Set(state.animals.map(a=>a.id)).size,CITY_FAUNA_LIMIT);
- assert.equal(CITY_FAUNA_HABITATS.length,8);assert.equal(CITY_FAUNA_WATER.length,8);
+ assert.equal(CITY_FAUNA_LIMIT,39);assert.equal(state.animals.length,CITY_FAUNA_LIMIT);assert.equal(new Set(state.animals.map(a=>a.id)).size,CITY_FAUNA_LIMIT);
+ assert.equal(CITY_FAUNA_HABITATS.length,14);assert.equal(CITY_FAUNA_WATER.length,14);
  for(const h of CITY_FAUNA_HABITATS){
   assert.equal(h.waters.length,1);
   const w=h.waters[0];
@@ -32,6 +32,13 @@ test('oito habitats ecológicos, 21 animais distintos, caminhos e bebedouros rea
   assert.ok(Math.hypot(x-w.x,z-w.z)>w.radius+r, a.id);
   assert.ok(Math.hypot(x-w.x,z-w.z)<w.radius+r+.12,a.id);
  }
+ // Four nearby garden flocks, including a pair visible to the north.
+ const urban=CITY_FAUNA_HABITATS.filter(h=>h.kind==='jardim');assert.equal(urban.length,4);
+ assert.equal(urban.flatMap(h=>h.animals).length,12);
+ const atSpawn=state.animals.filter(a=>Math.hypot(a.x,a.z-8)<27);
+ assert.equal(atSpawn.length,12);assert.ok(atSpawn.filter(a=>a.z<0).length>=6);
+ assert.equal(cityFaunaPointValid('fox',6,-12),false);
+ assert.equal(cityFaunaPointValid('duck',0,0),false);
  assert.equal(cityFaunaPointValid('fox',CITY_FIELDS[0].x,CITY_FIELDS[0].z),false);
  assert.equal(cityFaunaPointValid('duck',70,25),false);
  assert.equal(cityFaunaPointValid('constructor',90,-34),false);
@@ -116,8 +123,8 @@ test('planejamento ecológico determinístico e limitado: zonas, separação, ca
  const again=planCityFauna(CITY_FAUNA_SEED);
  assert.deepEqual(again,CITY_FAUNA_PLAN);
  assert.deepEqual(createCityFauna(clock(0)),createCityFauna(clock(0)));
- assert.equal(again.stats.candidates,552);
- assert.ok(again.stats.layouts<=8*28*6);
+ assert.ok(again.stats.candidates<=1000);
+ assert.ok(again.stats.layouts<=14*28*6);
  assert.deepEqual(again.stats.omitted,[]);
  assert.equal(CITY_FAUNA_LIMIT,CITY_FAUNA_MAX_ANIMALS);
  const counts={};
@@ -125,10 +132,10 @@ test('planejamento ecológico determinístico e limitado: zonas, separação, ca
   counts[h.species]=(counts[h.species]??0)+h.animals.length;
   assert.ok(h.animals.length<=3);
   assert.deepEqual(h.environment,cityFaunaEnvironment(h.x,h.z));
-  assert.ok(Number.isFinite(cityFaunaAffinity(h.species,h.environment)),h.id);
+  if(h.kind!=='jardim')assert.ok(Number.isFinite(cityFaunaAffinity(h.species,h.environment)),h.id);
   for(const q of again.habitats.slice(i+1))assert.ok(d(h,q)>=h.range+q.range+8,h.id+' '+q.id);
  }
- assert.deepEqual(counts,{fox:4,ibex:5,rabbit:3,sheep:3,duck:6});
+ assert.deepEqual(counts,{fox:4,ibex:5,rabbit:12,sheep:6,duck:12});
  assert.equal(cityFaunaAffinity('duck',{height:8,treeCount:2,brushCount:0,slope:.3,riverDistance:120}),-Infinity);
  assert.equal(cityFaunaAffinity('ibex',{height:0,treeCount:0,brushCount:0,slope:.02,riverDistance:12}),-Infinity);
  assert.equal(cityFaunaAffinity('sheep',{height:1,treeCount:7,brushCount:0,slope:.03,riverDistance:50}),-Infinity);

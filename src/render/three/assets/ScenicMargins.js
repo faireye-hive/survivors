@@ -1,3 +1,4 @@
+import {CITY_ROAD_LINES,cityRoadDistance} from '../../../world/CityRoads.js';
 // Authored scenery follows the *same* centre lines as the atlas and collision.
 // Small non-solid verge decorations only; no paths or save data are modified.
 import * as T from 'three';
@@ -50,15 +51,11 @@ export function safeValleyMargin(x,z){
 }
 // Four exterior approaches are aligned to the actual Blender road formula.
 // Keep the bridge, city gate landings and farm crossings open.
-const cityRoutes=[
- ['city-west',2.1,Array.from({length:44},(_,i)=>{const x=-52-i;return [x,-2*Math.sin((x+48)*.05)];})],
- ['city-north',2.4,Array.from({length:43},(_,i)=>[0,-44-i])],
- ['city-east',2.1,Array.from({length:31},(_,i)=>{const x=82+i;return [x,-2*Math.sin((x-85)*.045)];})],
- ['city-south',2.4,Array.from({length:36},(_,i)=>[0,45+i])]
-].map(([id,width,points])=>({id,width,points}));
+const cityThemes={poente:'city-west',pedreira:'city-west',carvoeiro:'city-west',bosque:'city-west',vigia:'city-north',marco:'city-north',serra:'city-north','leste-portao':'city-east',aguadeiro:'city-east',travessia:'city-east',malote:'city-east',farol:'city-east',horta:'city-south','campos-oeste':'city-south','campos-leste':'city-south'};
+const cityRoutes=CITY_ROAD_LINES.map(r=>({id:cityThemes[r.id],width:r.width/2,points:r.points.filter((_,i)=>i%3===0)}));
 export function safeCityMargin(x,z){
  if(!finite(x,z)||x<CITY_BOUNDS.left+1||x>CITY_BOUNDS.right-1||z<CITY_BOUNDS.top+1||z>CITY_BOUNDS.bottom-1)return false;
- if(Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5)return false;
+ if(Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5||cityRoadDistance(x,z)<.60)return false;
  if(CITY_FIELDS.some(f=>Math.abs(x-f.x)<f.w/2+1&&Math.abs(z-f.z)<f.d/2+1))return false;
  if([...Object.values(CITY_STATIONS),...Object.values(CITY_FAUNA_WATER),...CITY_RELICS,...CITY_TRAIL_SITES].some(p=>Math.hypot(x-p.x,z-p.z)<2.1))return false;
  const y=cityGround(x,z);
@@ -91,7 +88,7 @@ function plan(routes,ground,safe,spacing){
  return sites;
 }
 export const valleyMarginSites=()=>plan(VALLEY_PATHS,surfaceElevation,safeValleyMargin,2.65);
-export const cityMarginSites=()=>plan(cityRoutes,cityGround,safeCityMargin,2.8);
+export const cityMarginSites=()=>plan(cityRoutes,cityGround,safeCityMargin,4.5);
 function sculpt(root,p){
  const [style,plant,accent,rock]=themes[p.id],r=p.seed,angle=p.yaw+3*r;
  const brush=(kind,color,x,y,z,w,h,d,ry=0,rz=0)=>{

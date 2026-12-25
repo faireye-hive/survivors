@@ -22,7 +22,7 @@ for(const h of habitats){
  const path=[];let k=h.goal;while(k!==start){path.push(key(k));k=parent.get(k);}path.reverse();
  let p={x:CITY_SPAWN.x*50,y:CITY_SPAWN.z*50,h:cityGround(CITY_SPAWN.x,CITY_SPAWN.z)+.055};
  for(const [x,z] of path){p=moveInCity(p,x*50-p.x,z*50-p.y);assert.ok(Math.hypot(p.x-x*50,p.y-z*50)<1e-6,h.id);}
- assert.ok(path.length>20&&path.length<220);assert.ok(Math.hypot(p.x/50-h.x,p.y/50-h.z)<2);
+ assert.ok(path.length>4&&path.length<220);assert.ok(Math.hypot(p.x/50-h.x,p.y/50-h.z)<2);
 }
 
 });

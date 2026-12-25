@@ -1,3 +1,5 @@
+import {buildCityRoads} from './CityRoadsScene.js';
+import {cityRoadDistance} from '../../world/CityRoads.js';
 import {buildCitySupply} from './CitySupplyScene.js';
 import {createScenicMargins,cityMarginSites} from './assets/ScenicMargins.js';
 import {buildCityRelics} from './CityRelicsScene.js';
@@ -97,10 +99,13 @@ export function buildSantuarioCity(){
  // thousands of independent Blender brick/tile objects at runtime.
  const statics=new T.Group(),stone=createSantuarioStone();room.add(statics);
  for(const entry of CITY_ART.static){
-  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:stone.appliesGravel(source)?stone.gravelMaterial:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
+  const source=cityArt.get(entry.name);
+  // The continuously sampled exterior ribbons replace the old separate dirt tiles.
+  if(stone.appliesGravel(source))continue;
+  const o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
- const cityInstances=CITY_ART.instances.map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
+ const cityInstances=CITY_ART.instances.filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
  for(const key of [...Object.keys(CITY_ART.assets),GUILD_ART.asset]){
   const instances=cityInstances.filter(a=>a.asset===key);if(!instances.length)continue;
   const meshes={};
@@ -116,6 +121,7 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
+ const roads=buildCityRoads(room);
  const supply=buildCitySupply(room);
  const margins=createScenicMargins(cityMarginSites());room.add(margins);
  const updateFarm=fieldScenery(room),gardens=buildSantuarioGardens(room),plaza=buildSantuarioPlazaDetails(room),facades=buildSantuarioFacadeDetails(room),trailWorks=buildCityTrailWorks(room),relics=buildCityRelics(room);
@@ -160,5 +166,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }
