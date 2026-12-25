@@ -10,7 +10,7 @@ import {CITY_SUPPLY_SITES} from '../src/world/CitySupply.js';
 import {CITY_ROAD_SIGNS,buildCityRoads,cityRoadGeometry} from '../src/render/three/CityRoadsScene.js';
 
 test('exterior roads connect all four gates, branches, visible landmarks and harvest sites',()=>{
- assert.equal(CITY_ROADS.length,15+CITY_ADVENTURE_SITES.length);
+ assert.equal(CITY_ROADS.length,16+CITY_ADVENTURE_SITES.length);
  const ids=new Set(CITY_ROADS.map(r=>r.id));assert.equal(ids.size,CITY_ROADS.length);
  for(const [x,z] of [[-48.3,0],[0,-40.3],[54,0],[79,0],[0,40.3]])assert.ok(cityRoadDistance(x,z)<=0);
  for(const s of [...CITY_TRAIL_SITES,...CITY_RELICS,...CITY_SUPPLY_SITES])assert.ok(cityRoadDistance(s.x,s.z)<2.4,s.id);
@@ -38,7 +38,8 @@ test('every metre of road is walkable across its full width and follows playable
 });
 test('roads are bounded static meshes with terrain, feathered edges and valid normal orientation',()=>{
  const root=new Group(),built=buildCityRoads(root);let tris=0;
- assert.equal(built.roads.length,15+CITY_ADVENTURE_SITES.length);assert.ok(CITY_ROAD_SIGNS.length>=6);
+ assert.equal(built.roads.length,16+CITY_ADVENTURE_SITES.length);assert.ok(CITY_ROAD_SIGNS.length>=6);
+ for(const site of CITY_ADVENTURE_SITES.filter(s=>s.sign))assert.ok(CITY_ROAD_SIGNS.some(sign=>sign.id===site.road),site.id+' branch sign');
  for(const m of built.roads){
   const g=m.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),normal=g.getAttribute('normal');
   assert.equal(m.castShadow,false);assert.ok(m.frustumCulled);assert.ok(p.array.every(Number.isFinite));
@@ -46,6 +47,6 @@ test('roads are bounded static meshes with terrain, feathered edges and valid no
   for(let i=0;i<p.count;i++){assert.ok(p.getY(i)>cityGround(p.getX(i),p.getZ(i))+.06);assert.ok(normal.getY(i)>0);}
   tris+=g.index.count/3;
  }
- assert.ok(tris<26000,tris);assert.ok(CITY_ROAD_SIGNS.every(({p:[x,z]})=>cityRoadDistance(x,z)>.4));
+ assert.ok(tris<35000,tris);assert.ok(CITY_ROAD_SIGNS.every(({p:[x,z]})=>cityRoadDistance(x,z)>.4));
  built.dispose();assert.equal(root.children.length,0);
 });

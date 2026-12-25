@@ -1,5 +1,6 @@
 // Scale and layout from the editable Blender city. Blender Y points north;
 // simulation uses X/Z (positive Z south), 50 logical units per metre.
+import {cityDaoGround,cityDaoBlocked} from './CityDaoSite.js';
 import {cityAdventureBlocked,cityAdventureReserve} from './CityAdventureSites.js';
 import plan from '../../art/santuario-kit/implantacao/planta.json' with {type:'json'};
 import art from './SantuarioCity.data.json' with {type:'json'};
@@ -52,7 +53,7 @@ export function cityGround(x,z){
  if(Math.abs(z)<1.9&&Math.abs(x-70)<8.8)return .22+.11+.84*(.5+.5*Math.cos(Math.PI*(x-70)/8.8))+.035;
  const i=Math.floor(x),j=Math.floor(-z),u=x-i,v=-z-j;
  const a=rawGround(i,-j),b=rawGround(i+1,-j),c=rawGround(i,-j-1),d=rawGround(i+1,-j-1);
- return u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u;
+ return cityDaoGround(x,z,u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u);
 }
 const nav=Object.fromEntries(Object.entries({...art.nav,guilda:GUILD_ART.nav}).map(([name,levels])=>[name,Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,{...g,bytes:Uint8Array.from(atob(g.bits),c=>c.charCodeAt(0))}]))]));
 function blockedGrid(g,x,y){
@@ -71,7 +72,7 @@ for(const a of art.instances){
  natural.get(key).push({x:a.x,z:-a.y,r:a.asset==='rochas-musgosas'?1.25:.48});
 }
 function landscapeBlocked(x,z,r=radius){
- if(cityAdventureBlocked(x,z,r))return true;
+ if(cityDaoBlocked(x,z,r)||cityAdventureBlocked(x,z,r))return true;
  const b=CITY_BOUNDS;if(x<b.left+r||x>b.right-r||z<b.top+r||z>b.bottom-r)return true;
  if(Math.abs(Math.abs(x)-48)<1.35+r&&Math.abs(z)<40.3&&Math.abs(z)>2-r)return true;
  if(Math.abs(Math.abs(z)-40)<1.35+r&&Math.abs(x)<48.3&&Math.abs(x)>2-r)return true;

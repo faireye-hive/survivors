@@ -47,9 +47,9 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
     for(const r of CITY_RELICS){const state=relicStatus(wallet,r.id);relics.append(node('strong',(state==='delivered'?'✓ ':state==='carried'?'◆ ':'◇ ')+r.item+' · '+r.coins+' moedas'),node('p',state==='delivered'?(r.archiveNote??'Registrado no arquivo.'):state==='carried'?'Na mochila: entregue ao arquivo da guilda.':r.hint));}
     const caves=node('details','');const cp=caveProgress(wallet);
     caves.append(node('summary','Guardiões das cavernas · '+cp.filter(r=>r.recovered).length+'/'+cp.length+' relíquias'),
-      node('p','Saia pelo portão sul para o Vale antigo. Use o ataque F (ou botão na tela) e a técnica R; evite os golpes anunciados. Recupere os objetos nos relicários depois de vencer os guardiões.'));
+      node('p','Siga as entradas marcadas no Atlas do Novo Santuário. Use o ataque F (ou botão na tela) e a técnica R; evite os golpes anunciados. Recupere os objetos nos relicários depois de vencer os guardiões.'));
     for(const r of cp)caves.append(node('strong',(r.recovered?'✓ ':'◇ ')+r.name+' · '+r.coins+' moedas'),
-      node('p',(r.id==='eco'?'Siga o ramal da Gruta do Eco no Atlas do Novo Santuário (ou a trilha do Vale antigo).':'Siga o ramal do Ninho da Teia no Atlas do Novo Santuário (ou a trilha sudeste do Vale antigo).')+' '+r.defeated+'/'+r.total+' guardiões. '+(r.recovered?'Recuperado: ':'Relíquia: ')+r.relic+'.'));
+      node('p',(r.id==='eco'?'Siga o ramal da Gruta do Eco no Atlas do Novo Santuário (ou a trilha do Vale antigo).':r.id==='teia'?'Siga o ramal do Ninho da Teia no Atlas do Novo Santuário (ou a trilha sudeste do Vale antigo).':'Siga o caminho da Mina do Âmbar a noroeste do Novo Santuário.')+' '+r.defeated+'/'+r.total+' guardiões. '+(r.recovered?'Recuperado: ':'Relíquia: ')+r.relic+'.'));
     const flight=node('details',''),ap=aerialSurveyProgress(wallet,game.eagleFlight);
     flight.append(node('summary','Carta Celeste do Poente · '+ap.count+'/'+AERIAL_SURVEY_SITES.length+' pontos'+(ap.completed?' · concluída':'')),
       node('p','No Vale antigo, siga a trilha sudeste ao poleiro da águia. Monte, explore os marcos azuis nas altitudes indicadas e volte ao poleiro com E.'),node('small','Recompensa: carta de voo e '+ap.reward+' moedas.'));
@@ -85,7 +85,7 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
       objectives.append(node('li',(done?'✓ Feito: ':'')+description));
     });
     card.append(title,meta,objectives);
-    if(!townQuest(q)&&game.interior?.id===CITY_ID)card.append(node('small','Os destinos desta missão ficam no Vale antigo · saída pelo portão sul.'));
+    if(!townQuest(q)&&game.interior?.id===CITY_ID)card.append(node('small',q.id==='orcs'?'O Posto dos Orcs continua no Vale antigo · saída pelo portão sul.':'Os destinos estão no Atlas do Novo Santuário.'));
 
     if(status==='available'||status==='ready'){
       const button=node('button',status==='available'?'Aceitar missão':'Receber '+q.coins+' moedas');

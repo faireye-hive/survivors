@@ -3,6 +3,7 @@ import {CITY_ADVENTURE_SITES} from '../../world/CityAdventureSites.js';
 import {cityGround} from '../../world/SantuarioCity.js';
 import {createExplorationLandmark} from './assets/ExplorationLandmarks.js';
 import {compileModel,group,part} from './Models.js';
+import {createCityExpeditionLandmark} from './assets/CityExpeditionLandmarks.js';
 // A fenda is a physical entrance in the earth above the unchanged Cidade de
 // Cinza interior. It is not a simulated crater, nor a fake hole in the terrain.
 function makeFissure(){
@@ -22,7 +23,7 @@ function makeFissure(){
 export function buildCityAdventure(room){
  const root=new T.Group();root.name='Novo Santuário · entradas do Vale';room.add(root);
  for(const s of CITY_ADVENTURE_SITES){
-  const model=s.kind==='fissure'?makeFissure():createExplorationLandmark(s.kind);
+  const model=s.kind==='fissure'?makeFissure():(createCityExpeditionLandmark(s.kind)??createExplorationLandmark(s.kind));
   model.position.set(s.mx,cityGround(s.mx,s.mz)-.05,s.mz);model.rotation.y=s.yaw;model.name='Entrada · '+s.name;
   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
   root.add(model);

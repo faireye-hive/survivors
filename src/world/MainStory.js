@@ -12,7 +12,7 @@ export const endings=Object.freeze({
 const hints=[
  'Uma carta sem endereço veio costurada ao forro do seu mapa.',
  'Fale com Gia, a costureira do Bairro Norte. Se ela estiver dormindo, procure o bilhete preso ao poço da praça norte.',
- 'Escolha uma pista: encontre a Gruta do Eco pelo Atlas do Novo Santuário e examine os cristais lá dentro, OU siga ao Vale antigo e leia “Os que voltaram” nas Ruínas do Pico Sem Nome.',
+ 'Escolha uma pista: encontre a Gruta do Eco pelo Atlas do Novo Santuário e examine os cristais lá dentro, OU siga pela Trilha das Inscrições no Atlas e leia “Os que voltaram” nas Ruínas do Pico Sem Nome.',
  'Volte ao poço do Bairro Norte. O nome recuperado corresponde a uma linha do mapa.',
  'Procure a entrada da Cidade de Cinza no Atlas do Novo Santuário, ou a cratera da Estrela Caída no Vale antigo. Desça, atravesse a ponte e leia o Memorial da Cidade, na praça.',
  'Pelo portão sul, siga ao Vale antigo e suba a estrada do vulcão a noroeste. No centro da ponte, atravesse o feixe para o Templo do Firmamento.',

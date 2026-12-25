@@ -6,8 +6,8 @@ import {CITY_ROAD_LINES,cityRoadDistance} from '../src/world/CityRoads.js';
 import {CITY_UNIT,cityGround,cityWalkHeight,moveInCity} from '../src/world/SantuarioCity.js';
 import {buildCityAdventure} from '../src/render/three/CityAdventureScene.js';
 
-test('six original room IDs have walkable entry points, returns and connected road approaches',()=>{
- assert.deepEqual(CITY_ADVENTURE_SITES.map(s=>s.id),['eco','teia','atalho-oeste','atalho-leste','tres-brasas','meteor']);
+test('ten room IDs have walkable entry points, returns and connected road approaches',()=>{
+ assert.deepEqual(CITY_ADVENTURE_SITES.map(s=>s.id),['eco','teia','atalho-oeste','atalho-leste','tres-brasas','meteor','mina-ambar','abbey','cistern','estelas']);
  for(const s of CITY_ADVENTURE_SITES){
   assert.equal(CITY_ADVENTURE_BY_ID[s.id],s);assert.ok(cityAdventureBlocked(s.mx,s.mz));
   for(const [x,z] of [[s.x,s.z],[s.returnX,s.returnZ]]){
@@ -21,7 +21,7 @@ test('six original room IDs have walkable entry points, returns and connected ro
  }
 });
 test('entrance models are real, conserved in scale, and bounded static geometry',()=>{
- const parent=new Group(),built=buildCityAdventure(parent);assert.equal(built.root.children.length,6);
+ const parent=new Group(),built=buildCityAdventure(parent);assert.equal(built.root.children.length,10);
  let total=0;
  for(let i=0;i<CITY_ADVENTURE_SITES.length;i++){
   const s=CITY_ADVENTURE_SITES[i],m=built.root.children[i],box=new Box3().setFromObject(m);
@@ -31,5 +31,5 @@ test('entrance models are real, conserved in scale, and bounded static geometry'
   for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z])assert.ok(cityAdventureReserve(x,z,.3),s.id);
   m.traverse(o=>{if(!o.isMesh)return;assert.equal(o.castShadow,false);assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));total+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
  }
- assert.ok(total<12000,total);built.dispose();assert.equal(parent.children.length,0);
+ assert.ok(total<17000,total);built.dispose();assert.equal(parent.children.length,0);
 });

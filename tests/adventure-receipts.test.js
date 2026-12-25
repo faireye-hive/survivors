@@ -18,7 +18,7 @@ test('a mochila mostra apenas itens recuperados, e as três expedições compart
  assert.equal(relicStatus(r,ids[0]),'delivered');assert.equal(relicStatus(r,ids[1]),'carried');
  assert.ok(caveProgress(r).every(q=>q.recovered));assert.equal(aerialSurveyProgress(r).completed,true);
  const items=adventureFinds(r);
- assert.equal(items.length,5);assert.ok(items.some(q=>q.name===AERIAL_SURVEY_ITEM));
+ assert.equal(items.length,2+Object.keys(CAVE_ENCOUNTERS).length+1);assert.ok(items.some(q=>q.name===AERIAL_SURVEY_ITEM));
  assert.ok(!items.some(q=>q.id===ids[0]));assert.ok(items.some(q=>q.id===ids[1]));
  assert.equal(r.quests.fair.mask,1);assert.equal(new Set(items.map(q=>q.id)).size,items.length);
  const future={...w,cityRelics:{version:9,opaque:1},aerialSurvey:{version:9,opaque:2},quests:{...w.quests,caveCombat:{version:9,opaque:3}}};

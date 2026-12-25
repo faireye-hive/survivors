@@ -44,7 +44,7 @@ export function mainStoryJournal(game,refresh){
   const hint=city&&[1,3,6].includes(step)?
     ({1:'Fale com Gia ou leia o bilhete junto à fonte norte da praça central.',3:'Compare o mapa junto à fonte norte da praça do Novo Santuário.',6:'Regresse à fonte norte da praça e entregue o mapa a Gia.'}[step]):storyHint(step);
   card.append(el('p',step===8?endings[s.ending].text:hint));
-  if(city&&[2,4,5].includes(step))card.append(el('small','As aventuras externas ainda ficam no Vale antigo: use a saída do portão sul.'));
+  if(city&&step===5)card.append(el('small','O vulcão ainda fica no Vale antigo: use a saída do portão sul.'));
   if(step===0&&ps!=='unsupported')button('Abrir a carta',next=>startStory(next));
   if(step===7){
     card.append(el('small','Escolha definitiva · 32 moedas da feira em qualquer final.'));

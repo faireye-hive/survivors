@@ -9,9 +9,39 @@ function limb(root,a,b,color,width){
  mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return mesh;
 }
 function monster(root,e){
- const r=group(root),body=group(r),legs=[],crystal=e.kind==='crystal',queen=!!e.boss;
+ const r=group(root),body=group(r),legs=[],arms=[],crystal=e.kind==='crystal',amber=e.kind==='amber',keeper=e.id==='vault-keeper',queen=!!e.boss;
  let rage=null;
- if(crystal){
+ if(amber){
+  // Heavy, jointed mining automata: silhouette distinct from the Eco sentries.
+  const bronze='#9b6537',dark='#3d3430',stone='#705342',fire='#ffbd5c';
+  part(body,'shard',dark,[0,.97,0],[.52,.64,.36]);
+  part(body,'box',bronze,[0,.79,.04],[.83,.13,.53]);
+  part(body,'shard',stone,[0,1.26,.02],[.51,.42,.39]);
+  part(body,'crystal',fire,[0,1.21,.37],[.18,.24,.12],true);
+  part(body,'box','#332925',[0,1.57,.08],[.39,.31,.35]);
+  part(body,'shard',stone,[0,1.74,.08],[.35,.15,.23]);
+  part(body,'box',bronze,[0,1.48,.267],[.36,.075,.045]);
+  for(const side of [-1,1]){
+   part(body,'round',fire,[side*.092,1.57,.269],[.065,.031,.028],true);
+   const l=group(r,[side*.27,.64,.01]);
+   part(l,'box',stone,[0,-.21,0],[.24,.43,.25]);
+   part(l,'box',dark,[0,-.50,.08],[.29,.19,.37]);
+   part(l,'shard',bronze,[0,-.11,.13],[.14,.12,.10]);compileModel(l);legs.push({l,side,j:0});
+   const arm=group(body,[side*.44,1.30,0]);
+   const shoulder=part(arm,'shard',stone,[side*.08,.04,0],[.25,.23,.23]);shoulder.rotation.z=side*.24;
+   part(arm,'box',dark,[side*.095,-.22,.02],[.17,.38,.20]);
+   part(arm,'shard',stone,[side*.105,-.48,.07],[.18,.21,.22]);
+   part(arm,'box',bronze,[side*.105,-.54,.075],[.28,.12,.29]);
+   part(arm,'crystal',fire,[side*.115,.17,.01],[.08,.18,.08],true);
+   if(keeper){part(arm,'shard',bronze,[side*.27,-.12,.01],[.23,.28,.23]);part(arm,'crystal',fire,[side*.20,.29,.01],[.13,.32,.12],true);}
+   compileModel(arm);arms.push({arm,side});
+  }
+  if(keeper){
+   part(body,'crystal','#f0ac4b',[0,1.88,.01],[.14,.24,.14],true);
+   for(const side of [-1,1])part(body,'shard',bronze,[side*.28,1.47,.1],[.13,.20,.14]);
+   r.scale.setScalar(1.16);
+  }
+ }else if(crystal){
   part(body,'shard','#425c70',[0,.69,0],[.63,.62,.56]);
   part(body,'shard','#193944',[0,1.10,.26],[.35,.30,.35]);
   for(let i=0;i<5;i++){
@@ -55,9 +85,9 @@ function monster(root,e){
   }else if(large)r.scale.setScalar(1.15);
  }
  compileModel(body);
- const bar=group(r,[0,crystal?1.87:queen?1.37:1.18,0]);
+ const bar=group(r,[0,amber?(keeper?2.23:2.03):crystal?1.87:queen?1.37:1.18,0]);
  const back=new T.Mesh(new T.PlaneGeometry(1.06,.11),new T.MeshBasicMaterial({color:'#2c1b20',side:T.DoubleSide,depthWrite:false}));bar.add(back);
- const fill=new T.Mesh(new T.PlaneGeometry(1,.075),new T.MeshBasicMaterial({color:crystal?'#a0efe9':'#edac92',side:T.DoubleSide,depthWrite:false}));fill.position.z=.008;bar.add(fill);
+ const fill=new T.Mesh(new T.PlaneGeometry(1,.075),new T.MeshBasicMaterial({color:amber?'#ffbb62':crystal?'#a0efe9':'#edac92',side:T.DoubleSide,depthWrite:false}));fill.position.z=.008;bar.add(fill);
  const warning=new T.Mesh(new T.RingGeometry(.90,1,36),new T.MeshBasicMaterial({color:'#ff513c',transparent:true,opacity:.90,side:T.DoubleSide,depthWrite:false}));warning.rotation.x=-Math.PI/2;warning.scale.set(e.reach/50,e.reach/50,1);warning.visible=false;root.add(warning);
  let warningFill=null;
  if(queen){
@@ -65,7 +95,7 @@ function monster(root,e){
   warningFill.rotation.x=-Math.PI/2;warningFill.visible=false;root.add(warningFill);
  }
  const hit=new T.Mesh(new T.SphereGeometry(.23,8,6),new T.MeshBasicMaterial({color:'#ffdd95',transparent:true,opacity:.7,depthWrite:false}));hit.position.set(0,.82,.5);hit.visible=false;r.add(hit);
- return {r,body,legs,bar,fill,warning,warningFill,hit,rage};
+ return {r,body,legs,arms,bar,fill,warning,warningFill,hit,rage};
 }
 export function populateCaveCombat(root,id){
  const conf=CAVE_ENCOUNTERS[id];if(!conf)return null;
@@ -84,6 +114,10 @@ export function populateCaveCombat(root,id){
    a.body.position.y=reduced?0:Math.sin(time*(moving?10:2.5)+i)*.042;
    a.body.rotation.x=e.phase==='windup'?(e.bossPattern==='web'?-.20:.23):e.phase==='recover'?-.13:0;
    if(a.rage){a.rage.visible=e.bossStage===2;a.fill.material.color.set(e.bossStage===2?'#f895ef':'#edac92');}
+   for(const {arm,side} of a.arms){
+    arm.rotation.x=e.phase==='windup'?-1.13:e.phase==='recover'?.37:reduced?0:Math.sin(time*(moving?12:2.4)-side)*(.045+(moving?.33:0));
+    arm.rotation.z=e.phase==='windup'?side*.28:side*.05;
+   }
    for(const {l,j,side} of a.legs){
     l.rotation.x=reduced?0:Math.sin(time*(moving?12:2.4)+j*1.7+side)*(.08+(moving?.27:0));
     l.rotation.z=e.boss&&e.phase==='windup'?side*(e.bossPattern==='web'?.17:j>=2?.30:0):0;

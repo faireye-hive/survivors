@@ -1,3 +1,4 @@
+import {CITY_DAO} from '../world/CityDaoSite.js';
 import {CITY_ADVENTURE_SITES} from '../world/CityAdventureSites.js';
 import {CITY_ROAD_LINES} from '../world/CityRoads.js';
 import {CITY_SUPPLY_SITES,CITY_PROVISIONS,supplyReady} from '../world/CitySupply.js';
@@ -257,7 +258,8 @@ function interior(ctx,map,game,expanded,labels){
     m.dot(CITY_PROVISIONS.x*U,CITY_PROVISIONS.z*U,'#317b70',3,expanded?CITY_PROVISIONS.name:null,3);
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
     for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null,2);}
-    for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,s.kind==='fissure'?'#d8763a':s.kind==='dragon-aerie'?'#8e4440':'#69548b',4.2,expanded?s.name:null,4);
+    for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,{'fissure':'#d8763a','dragon-aerie':'#8e4440','amber-mine':'#b88132','abbey-ruins':'#7b6652','cistern-ruins':'#427871','estelas-pass':'#99804c'}[s.kind]??'#69548b',4.2,expanded?s.name:null,s.sign?6:4);
+    m.dot(CITY_DAO.x*U,CITY_DAO.z*U,'#8c6748',4.2,expanded?'Pico Sem Nome':null,8);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null,3);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
     if(stop)m.dot(stop.x*U,stop.z*U,'#8e4440',3.3,expanded?'Correio':null);
