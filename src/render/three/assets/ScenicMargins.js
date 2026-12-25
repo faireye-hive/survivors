@@ -1,3 +1,4 @@
+import {cityAdventureReserve} from '../../../world/CityAdventureSites.js';
 import {CITY_ROAD_LINES,cityRoadDistance} from '../../../world/CityRoads.js';
 // Authored scenery follows the *same* centre lines as the atlas and collision.
 // Small non-solid verge decorations only; no paths or save data are modified.
@@ -51,11 +52,11 @@ export function safeValleyMargin(x,z){
 }
 // Four exterior approaches are aligned to the actual Blender road formula.
 // Keep the bridge, city gate landings and farm crossings open.
-const cityThemes={poente:'city-west',pedreira:'city-west',carvoeiro:'city-west',bosque:'city-west',vigia:'city-north',marco:'city-north',serra:'city-north','leste-portao':'city-east',aguadeiro:'city-east',travessia:'city-east',malote:'city-east',farol:'city-east',horta:'city-south','campos-oeste':'city-south','campos-leste':'city-south'};
+const cityThemes={poente:'city-west',pedreira:'city-west',carvoeiro:'city-west',bosque:'city-west',vigia:'city-north',marco:'city-north',serra:'city-north','leste-portao':'city-east',aguadeiro:'city-east',travessia:'city-east',malote:'city-east',farol:'city-east',horta:'city-south','campos-oeste':'city-south','campos-leste':'city-south','eco-gruta':'city-north','teia-ninho':'city-east','atalho-varzea':'city-east','atalho-barranco':'city-east','fenda-cinza':'city-south','furna-brasas':'city-west'};
 const cityRoutes=CITY_ROAD_LINES.map(r=>({id:cityThemes[r.id],width:r.width/2,points:r.points.filter((_,i)=>i%3===0)}));
 export function safeCityMargin(x,z){
  if(!finite(x,z)||x<CITY_BOUNDS.left+1||x>CITY_BOUNDS.right-1||z<CITY_BOUNDS.top+1||z>CITY_BOUNDS.bottom-1)return false;
- if(Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5||cityRoadDistance(x,z)<.60)return false;
+ if(cityAdventureReserve(x,z,1)||Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5||cityRoadDistance(x,z)<.60)return false;
  if(CITY_FIELDS.some(f=>Math.abs(x-f.x)<f.w/2+1&&Math.abs(z-f.z)<f.d/2+1))return false;
  if([...Object.values(CITY_STATIONS),...Object.values(CITY_FAUNA_WATER),...CITY_RELICS,...CITY_TRAIL_SITES].some(p=>Math.hypot(x-p.x,z-p.z)<2.1))return false;
  const y=cityGround(x,z);

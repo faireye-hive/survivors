@@ -1,3 +1,4 @@
+import {cityAdventureTarget,cityAdventureReturnSite,positionAtCityAdventureExit} from '../world/CityAdventureAccess.js';
 import {avoidSpiderCore} from '../world/SpiderBoss.js';
 import {stepGuard,dodgeVector,cancelDodge} from '../systems/AdventureDefense.js';
 import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArchive} from '../world/CityRelics.js';
@@ -410,11 +411,12 @@ export class Game {
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
   }
-  fallToCinder(){
-    if(this.state!=='playing'||this.paused||this.safeZoneOpen||this.interior)return false;
+  fallToCinder(city=null){
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||(city?(this.interior!==city||!cityAdventureTarget(city,'meteor')):this.interior))return false;
+    if(city)city.actor.vx=city.actor.vy=0;
     this.meteorKnown=true;rememberMeteor();
     this.interior={id:CINDER_ID,actor:{x:CINDER_START.x*50,y:CINDER_START.z*50,vx:0,vy:0,facing:-Math.PI/2},
-      time:0,fall:CINDER_FALL_SECONDS,hintUntil:8,checkpoint:CINDER_START};
+      time:0,fall:CINDER_FALL_SECONDS,hintUntil:8,checkpoint:CINDER_START,...(city?{cityAdventureReturn:{city,originId:'meteor'}}:{})};
     this.afterValleyTransition();
     this.gaze={yaw:0,pitch:-.12};this.syncLook();
     this.explorationNotice('O chão cedeu sob a luz. Abaixo da cratera, a Cidade de Cinza ainda arde.');
@@ -426,6 +428,7 @@ export class Game {
     const at=cinderPointNear(room.actor);
     if(!at)return false;
     if(at.id==='lift'||at.id==='archive'){
+      if(room.cityAdventureReturn)return this.restoreCityAdventure(room,cityAdventureReturnSite(room.id,'entry','meteor'));
       Object.assign(this.player,{x:METEOR.x*50,y:(METEOR.z+METEOR.outer+.6)*50,vx:0,vy:0,facing:Math.PI/2});
       this.interior=null;this.afterValleyTransition();
       this.gaze={yaw:Math.PI,pitch:-.04};this.syncLook();this.ui.update(this,true);
@@ -468,11 +471,39 @@ export class Game {
       });
       return true;
     }
+    return this.openDiscoverySite(id);
+  }
+  enterCityAdventure(id){
+    const city=this.interior,player=this.player;
+    const atGate=()=>this.state==='playing'&&!this.paused&&!this.safeZoneOpen&&this.player===player&&
+      this.interior===city&&cityAdventureTarget(city,id)?.key===id;
+    if(!atGate())return false;
+    if(id==='meteor')return this.fallToCinder(city);
+    if(!EXPLORATION_BY_ID[id]?.room)return false;
+    if(id===AERIE_ID&&!loadedDragonArt()){
+      if(this.loadingCityAdventure===city)return true;
+      this.loadingCityAdventure=city;
+      this.explorationNotice('Ouvindo asas entre as rochas. Carregando a furna…',12);
+      loadDragonArt().then(()=>{
+        if(this.loadingCityAdventure===city)this.loadingCityAdventure=null;
+        if(atGate())this.enterCityAdventure(id);
+      },()=>{
+        if(this.loadingCityAdventure===city)this.loadingCityAdventure=null;
+        if(atGate())this.explorationNotice('Não foi possível carregar a furna. Tente novamente.',8);
+      });
+      return true;
+    }
+    return this.openDiscoverySite(id,city);
+  }
+  openDiscoverySite(id,city=null){
+    const site=EXPLORATION_BY_ID[id];
+    if(!site)return false;
     const found=recordDiscovery(this.discoveries,id);
     if(site.room){
       const spawn=explorationRoomSpawn(site.room,site.face);
       this.interior={id:site.room,actor:{x:spawn.x,y:spawn.y,vx:0,vy:0,facing:spawn.yaw-Math.PI/2},
-        time:0,hintUntil:8};
+        time:0,hintUntil:8,...(city?{cityAdventureReturn:{city,originId:id}}:{})};
+      if(city)city.actor.vx=city.actor.vy=0;
       const combat=beginCaveCombat(this.interior,this.town.wallet);
       if(combat)combat.attackCooldown=Math.max(0,this.weapons?.[0]?.cooldown||0);
       this.afterValleyTransition();
@@ -486,10 +517,24 @@ export class Game {
     this.interactionMessage=text;this.interactionMessageTime=seconds;
     this.updateInteractionTarget();this.ui.update(this,true);
   }
+  restoreCityAdventure(room,site){
+    const city=room.cityAdventureReturn?.city;
+    if(!positionAtCityAdventureExit(city,site))return false;
+    this.interior=city;this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
+    city.fauna=this.cityFauna;stepCityPeople(city,this.town,0);
+    this.afterValleyTransition();this.gaze={yaw:Math.PI-site.yaw,pitch:-.04};
+    this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
+    return true;
+  }
   leaveDiscoveryRoom(){
     const room=this.interior,exit=room&&explorationExitNear(room.id,room.actor);
     const site=exit&&tunnelExitSite(room.id,exit.id);
     if(!site)return false;
+    if(room.cityAdventureReturn){
+      const destination=cityAdventureReturnSite(room.id,exit.id,room.cityAdventureReturn.originId);
+      if(!destination||!this.restoreCityAdventure(room,destination))return false;
+      recordDiscovery(this.discoveries,site.id);return true;
+    }
     recordDiscovery(this.discoveries,site.id);
     Object.assign(this.player,{x:site.x+Math.sin(site.yaw)*38,y:site.y+Math.cos(site.yaw)*38,
       vx:0,vy:0,facing:Math.PI/2-site.yaw});
@@ -502,7 +547,7 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
@@ -520,7 +565,7 @@ export class Game {
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
       const observation=room.id===AERIE_ID&&observationNear(p);
       const cache=caveTarget(room,this.town.wallet);
-      this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+tunnelExitSite(room.id,exit.id).name}:
+      this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+(room.cityAdventureReturn?cityAdventureReturnSite(room.id,exit.id,room.cityAdventureReturn.originId)?.name+' · Novo Santuário':tunnelExitSite(room.id,exit.id).name)}:
         observation?{kind:'aerie-study',key:observation.id,label:'E · '+observation.label}:
         cache??(lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null);
     }else if(room.id===CELESTIAL_ID){
@@ -946,6 +991,7 @@ export class Game {
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
     }
+    if(target.kind==='city-adventure')return this.enterCityAdventure(target.key);
     if(target.kind==='city-supply'){
       const result=visitCitySupply(this,target.key,saveTownWallet);
       if(result.message)this.explorationNotice(result.message,8);

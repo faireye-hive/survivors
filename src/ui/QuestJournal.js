@@ -49,7 +49,7 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
     caves.append(node('summary','Guardiões das cavernas · '+cp.filter(r=>r.recovered).length+'/'+cp.length+' relíquias'),
       node('p','Saia pelo portão sul para o Vale antigo. Use o ataque F (ou botão na tela) e a técnica R; evite os golpes anunciados. Recupere os objetos nos relicários depois de vencer os guardiões.'));
     for(const r of cp)caves.append(node('strong',(r.recovered?'✓ ':'◇ ')+r.name+' · '+r.coins+' moedas'),
-      node('p',(r.id==='eco'?'Pelo portão norte do Vale, siga a trilha da Gruta do Eco.':'Pela trilha sudeste do Vale, procure a entrada do Ninho da Teia.')+' '+r.defeated+'/'+r.total+' guardiões. '+(r.recovered?'Recuperado: ':'Relíquia: ')+r.relic+'.'));
+      node('p',(r.id==='eco'?'Siga o ramal da Gruta do Eco no Atlas do Novo Santuário (ou a trilha do Vale antigo).':'Siga o ramal do Ninho da Teia no Atlas do Novo Santuário (ou a trilha sudeste do Vale antigo).')+' '+r.defeated+'/'+r.total+' guardiões. '+(r.recovered?'Recuperado: ':'Relíquia: ')+r.relic+'.'));
     const flight=node('details',''),ap=aerialSurveyProgress(wallet,game.eagleFlight);
     flight.append(node('summary','Carta Celeste do Poente · '+ap.count+'/'+AERIAL_SURVEY_SITES.length+' pontos'+(ap.completed?' · concluída':'')),
       node('p','No Vale antigo, siga a trilha sudeste ao poleiro da águia. Monte, explore os marcos azuis nas altitudes indicadas e volte ao poleiro com E.'),node('small','Recompensa: carta de voo e '+ap.reward+' moedas.'));
