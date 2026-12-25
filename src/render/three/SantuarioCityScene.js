@@ -8,6 +8,7 @@ import {createTownActors} from './TownActors.js';
 import {CityAnimals} from './assets/fauna/CityAnimals.js';
 import {CITY_FAUNA_WATER} from '../../world/CityFauna.js';
 import {buildValleySky} from './ValleySky.js';
+import {createSantuarioStone} from './SantuarioStone.js';
 let cityArt=null,pending=null;
 export function loadCityArt(){
  if(cityArt)return Promise.resolve(cityArt);
@@ -87,9 +88,9 @@ export function buildSantuarioCity(){
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:55});sun.shadow.normalBias=.035;sun.shadow.bias=-.0003;
  // glTF contains one mesh for each reusable LOD or spatial chunk. No
  // thousands of independent Blender brick/tile objects at runtime.
- const statics=new T.Group();room.add(statics);
+ const statics=new T.Group(),stone=createSantuarioStone();room.add(statics);
  for(const entry of CITY_ART.static){
-  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
+  const source=cityArt.get(entry.name),o=new T.Mesh(source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
  const cityInstances=CITY_ART.instances.map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
@@ -150,5 +151,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{stone.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }
