@@ -1,4 +1,4 @@
-import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
@@ -17,6 +17,7 @@ import {completeStop,contractStop,registerContractEvent} from '../world/Contract
 import {noteQuestEvent} from '../world/Quests.js';
 import {moveAtOrcVillage,ORC_ANCHORS,ORC_UNIT} from '../world/OrcVillage.js';
 import {SPECIES,fieldPose,fieldTarget,loadFieldNotes,observeFieldFauna} from '../world/FieldFauna.js';
+import {createCityFauna,stepCityFauna,cityFaunaTarget,loadCityFaunaNotes,observeCityFauna} from '../world/CityFauna.js';
 import {wildlifeActivityLabel} from '../world/WildlifeLife.js';
 import {DAO_PANELS,DAO_RUINS,daoReadTarget} from '../world/DaoRuins.js';
 import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.js';
@@ -89,9 +90,9 @@ export class Game {
     const hp=hero.hp+bonuses.maxHp;
     this.campaign=getCampaign();
     this.villageActive=true;this.farm=getFarm();this.farmTimer=0;this.farmSeed='wheat';
-    this.fieldNotes=loadFieldNotes();
+    this.fieldNotes=loadFieldNotes();this.cityFaunaNotes=loadCityFaunaNotes();
     this.valley=loadValley();this.expeditions=readExpeditions();
-    this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife(readCalendar());this.orcLife=createOrcLife();this.calendarSavedTick=this.town.economy.tick;
+    this.bondSpace=null;this.familiarPosition=null;this.town=createTownLife(readCalendar());this.cityFauna=createCityFauna(this.town.economy);this.orcLife=createOrcLife();this.calendarSavedTick=this.town.economy.tick;
     this.patrolTimer=undefined;this.worldTime=0;this.gaze={...DEFAULT_GAZE};this.cameraHintUntil=10;
     this.player={x:15,y:100,vx:0,vy:0,radius:16,hp,maxHp:hp,
       speed:hero.speed*bonuses.speed,armor:hero.armor+bonuses.armor,
@@ -140,7 +141,7 @@ export class Game {
     }
     this.flushCalendar?.();cancelAnimationFrame(this.raf);this.reset(classId);
     if(!legacy){
-      this.interior=cityRoom(this.gaze,{home:true});
+      this.interior=cityRoom(this.gaze,{home:true});this.interior.fauna=this.cityFauna;
       stepCityPeople(this.interior,this.town,0);this.gaze={yaw:0,pitch:-.04};
       this.interactionMessage='Você chegou ao Novo Santuário. O portão sul leva ao Vale antigo.';this.interactionMessageTime=9;
     }
@@ -297,7 +298,7 @@ export class Game {
         if(this.cityLoadingFor===traveler)this.cityLoadingFor=null;if(this.player===traveler&&near())this.explorationNotice('Não foi possível carregar a cidade. Aperte E para tentar novamente.');
       });return true;
     }
-    this.interior=cityRoom(this.gaze);stepCityPeople(this.interior,this.town,0);
+    this.interior=cityRoom(this.gaze);this.interior.fauna=this.cityFauna;stepCityPeople(this.interior,this.town,0);
     this.interactionMessage="Bem-vindo ao Novo Santuário";this.interactionMessageTime=3;
     this.gaze={yaw:0,pitch:-.04};this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);return true;
   }
@@ -480,7 +481,8 @@ export class Game {
     const room=this.interior,p=room.actor;
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
-      this.nearbyInteraction=[local,post].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
+      this.nearbyInteraction=[local,post,fauna].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
@@ -528,12 +530,12 @@ export class Game {
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     if(room.id===CITY_ID){
-      if(this.ui?.currentPanel==='records'){p.vx=p.vy=0;this.input.reset();stepCityPeople(room,this.town,dt);return;}
+      if(this.ui?.currentPanel==='records'){p.vx=p.vy=0;this.input.reset();stepCityPeople(room,this.town,dt);this.town.economy.onsite=cityPresence(room);return;}
       const speed=this.player.speed*.93,n=moveInCity(p,v.x*speed*dt,v.y*speed*dt);
       p.vx=(n.x-p.x)/Math.max(dt,.001);p.vy=(n.y-p.y)/Math.max(dt,.001);Object.assign(p,n);
       if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
       this.farmTimer-=dt;if(this.farmTimer<=0){this.farm=getFarm();this.farmTimer=.8;}
-      stepCityPeople(room,this.town,dt);this.updateRoomTarget();
+      stepCityPeople(room,this.town,dt);this.town.economy.onsite=cityPresence(room);this.updateRoomTarget();
       if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
       if(this.input.consumeKey('KeyE'))this.interact();if(this.interior)this.ui.update(this);return;
     }
@@ -610,8 +612,11 @@ export class Game {
       this.turnView(dx*440*dt,dy*385*dt);
     }
     if(this.town){
-      updateTownLife(this.town,dt);
+      const inCity=this.interior?.id===CITY_ID;
+      updateTownLife(this.town,dt,{presence:inCity?cityPresence(this.interior):null});
+      if(!inCity&&this.town.cityPeople)stepCityPeople({people:this.town.cityPeople},this.town,dt);
       const e=this.town.economy;
+      if(this.cityFauna)stepCityFauna(this.cityFauna,dt,e,inCity?this.interior.actor:null);
       if(e.tick-this.calendarSavedTick>=8){writeCalendar(e);this.calendarSavedTick=e.tick;}
     }
     // Consume even indoors or in safe areas; never queue a key through a doorway.
@@ -891,6 +896,11 @@ export class Game {
     if(target.kind==='dispatch-stop'){
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
+    }
+    if(target.kind==='city-fauna'){
+      if(!this.renderer?.isCityAnimalVisible(target.key))return false;
+      const note=observeCityFauna(this,target.key);if(!note)return false;
+      this.explorationNotice(note,11);this.ui.update(this,true);return true;
     }
     if(target.kind==='field-fauna'){
       if(!this.renderer?.fieldResidents?.visible(target.key))return false;

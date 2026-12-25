@@ -1,10 +1,12 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,CITY_CONTRACT_STOPS,cityGround,CITY_STATIONS} from '../../world/SantuarioCity.js';
+import {CITY_ART,CITY_FIELDS,CITY_NAME,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,CITY_CONTRACT_STOPS,cityGround,cityRiverX,CITY_STATIONS} from '../../world/SantuarioCity.js';
 import {GUILD_LOT,GUILD_ART,GUILD_CENTRE,guildClerk} from '../../world/Guild.js';
 import {BY_CONTRACT,optionalStamp} from '../../world/ContractCatalog.js';
 import {createTownActors} from './TownActors.js';
+import {CityAnimals} from './assets/fauna/CityAnimals.js';
+import {CITY_FAUNA_WATER} from '../../world/CityFauna.js';
 import {buildValleySky} from './ValleySky.js';
 let cityArt=null,pending=null;
 export function loadCityArt(){
@@ -64,6 +66,19 @@ function fieldScenery(room){
   }
  };
 }
+// Real water surfaces at the dry-land targets used by simulation.
+function faunaWaters(room){
+ const group=new T.Group();group.name='Fauna · bebedouros';room.add(group);
+ const stone=material('#817e6d'),water=new T.MeshStandardMaterial({color:'#548e91',metalness:.04,roughness:.28});
+ const rimGeo=new T.TorusGeometry(1,.10,5,20),baseGeo=new T.CylinderGeometry(1.02,1.15,1,20),waterGeo=new T.CircleGeometry(.93,20);
+ for(const w of Object.values(CITY_FAUNA_WATER)){
+  const r=w.radius,level=Number.isFinite(w.surfaceY)?w.surfaceY:cityGround(w.x,w.z)+.14,basin=new T.Group();basin.position.set(w.x,level,w.z);
+  const base=new T.Mesh(baseGeo,stone);base.scale.set(r,.32,r);base.position.y=-.15;base.receiveShadow=true;basin.add(base);
+  const rim=new T.Mesh(rimGeo,stone);rim.rotation.x=-Math.PI/2;rim.scale.setScalar(r);rim.receiveShadow=true;basin.add(rim);
+  const surface=new T.Mesh(waterGeo,water);surface.rotation.x=-Math.PI/2;surface.scale.setScalar(r);surface.position.y=.015;basin.add(surface);group.add(basin);
+ }
+ return ()=>{group.removeFromParent();for(const g of [rimGeo,baseGeo,waterGeo])g.dispose();stone.dispose();water.dispose();};
+}
 export function buildSantuarioCity(){
  if(!cityArt)return null;
  const scene=new T.Scene(),room=new T.Group();scene.add(room);scene.name=CITY_NAME;scene.background=new T.Color('#9ab5bb');scene.fog=new T.Fog('#9ab5bb',52,110);
@@ -98,7 +113,8 @@ export function buildSantuarioCity(){
   const sign=marker('Correio · '+s.name+'|E · Carta',s.x,s.z,cityGround(s.x,s.z));sign.scale.setScalar(.66);sign.visible=false;room.add(sign);return [id,sign];
  }));
  const storyMarker=marker('Fonte da praça|Bilhetes de Gia',CITY_STORY_WELL.x,CITY_STORY_WELL.z,cityGround(CITY_STORY_WELL.x,CITY_STORY_WELL.z));storyMarker.scale.setScalar(.78);room.add(storyMarker);
- const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.copse.x,CITY_STATIONS.copse.z],waterLevel:()=>-1.28});
+ const fauna=new CityAnimals(room),disposeWaters=faunaWaters(room);
+ const residents=createTownActors(scene,{ground:cityGround,forge:[CITY_STATIONS.forge.x,CITY_STATIONS.forge.z],grove:[CITY_STATIONS.copse.x,CITY_STATIONS.copse.z],quarry:[CITY_STATIONS.quarry.x,CITY_STATIONS.quarry.z],farmPlot:[CITY_STATIONS.farm.x,CITY_STATIONS.farm.z],gatherPlot:[CITY_STATIONS.forest.x,CITY_STATIONS.forest.z],waterLevel:()=>-1.28,waterReach:p=>cityRiverX(p.z)-6-p.x});
  room.add(marker('Vale antigo|E · Caminho',1.4,44,cityGround(1.4,44)));
  // A visible, flush storm-drain entrance at the street. The actual galleries
  // use the shared sewer scene; the hatch is not a fake solid floor opening.
@@ -115,6 +131,7 @@ export function buildSantuarioCity(){
   for(const light of guildLights)light.visible=guildNear;
   const clerk=guildClerk(game.town),people=clerk?[...game.interior.people,clerk]:game.interior.people;
   residents.update(people,game.interior.time,{x,z},reduced);
+  fauna.update(game.interior.fauna??game.cityFauna,{x,z},reduced);
   const mail=game.town?.wallet?.contracts?.active,events=mail?[BY_CONTRACT.get(mail.id)?.steps[mail.step]?.event,!mail.extraDone&&optionalStamp(mail)?.event]:[];
   for(const [id,sign] of Object.entries(letters))sign.visible=events.includes('stop:'+id);
   storyMarker.visible=Boolean(game.town?.wallet?.quests?.mainStory);
@@ -133,5 +150,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,dispose:()=>{residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }
