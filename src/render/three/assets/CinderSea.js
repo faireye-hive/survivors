@@ -45,12 +45,12 @@ export function createCinderSea(){
       }`});
   const lava=own(new T.Mesh(g,mat));lava.name='Mar de magma';
   const N=72,xyz=[],rgb=[],tau=Math.PI*2;
-  const pal=['#311f2c','#3a232b','#43262a','#522b31','#271d29'].map(c=>new T.Color(c));
+  const pal=['#3c2c3c','#48303a','#503538','#603b3e','#33293b'].map(c=>new T.Color(c));
   const ember=new T.Color('#844735'),shade=new T.Color();
-  function triangle(a,b,c,i){
+  function triangle(a,b,c,i,vault=false){
     const h=(a[1]+b[1]+c[1])/3;
-    const dark=shade.copy(pal[i%5]).lerp(ember,.45*Math.exp(-Math.max(0,h+2)*.074))
-      .multiplyScalar(.83+.26*rng(i*9+2)).toArray();
+    const dark=(vault?shade.set('#42333f'):shade.copy(pal[i%5])).lerp(ember,(vault?.17:.45)*Math.exp(-Math.max(0,h+2)*.074))
+      .multiplyScalar(vault?.94+.12*rng(i*9+2):.83+.26*rng(i*9+2)).toArray();
     xyz.push(...a,...b,...c);rgb.push(...dark,...dark,...dark);
   }
   function rim(i,l){
@@ -75,6 +75,35 @@ export function createCinderSea(){
       triangle(aa,bb,dd,i*13+k+l);triangle(bb,cc,dd,i*13+k+l+1);
     }
     for(let k=1;k<6;k++)triangle(point(0,2),point(k,2),point(k+1,2),i*16+k);
+  }
+  // Roof strata and pointed pendants, part of the same static cavern mesh.
+  // Nearest tips are above the tallest surrounding tower; there are no new colliders.
+  const roofPoint=(col,row)=>{
+    const x=(col-11)*12,z=(row-11)*12;
+    const q=x*x+z*z,y=37+.00083*q+3.15*Math.sin(x*.053+Math.cos(z*.113))+
+      2.1*Math.sin(z*.067+x*.025)+(rng(col*119+row*31)-.5)*3.0;
+    return [x,y,z];
+  };
+  for(let row=0;row<22;row++)for(let col=0;col<22;col++){
+    const x=(col-10.5)*12,z=(row-10.5)*12;
+    if(Math.hypot(x,z)>133)continue;
+    const a=roofPoint(col,row),b=roofPoint(col+1,row),c=roofPoint(col+1,row+1),d=roofPoint(col,row+1);
+    triangle(a,d,b,col*31+row,true);triangle(b,d,c,col*31+row+1,true);
+  }
+  for(const [i,[x,z,w,tip]] of [
+    [-19,31,6.3,13.5],[25,37,7.5,15.1],[-30,2,8.4,13.8],[32,-12,6.9,13.1],
+    [-16,-47,5.6,14.8],[18,-52,5.3,16.6],[-38,-48,8.5,15.0],
+    [43,-58,7.2,12.6],[-42,54,7.3,13.0],[44,51,9.0,15.2],
+    [-67,-5,8.3,15.9],[66,18,8.9,15.1],[-8,-72,3.5,20.7],[3,-29,2.8,23.8]
+  ].entries()){
+    const point=(k,r)=>{
+      const t=k*tau/7,scale=[1.12,.75,.33,.025][r],y=[41,34,tip+5,tip][r];
+      return [x+w*scale*Math.cos(t)*(0.8+.37*rng(k*21+i))+r*.32*Math.sin(i),y+Math.sin(k+i)*.44,z+w*scale*Math.sin(t)*(0.82+.32*rng(k*31+i))+r*.28*Math.cos(i)];
+    };
+    for(let k=0;k<7;k++)for(let l=0;l<3;l++){
+      const a=point(k,l),b=point(k+1,l),c=point(k+1,l+1),d=point(k,l+1);
+      triangle(a,b,d,i*13+k+l);triangle(b,c,d,i*13+k+l+1);
+    }
   }
   const wall=new T.BufferGeometry();
   wall.setAttribute('position',new T.Float32BufferAttribute(xyz,3));wall.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
@@ -105,14 +134,21 @@ export function createCinderSea(){
         float body=1.-smoothstep(.19,.52,abs(ribbonUV.x-.5));
         float a=.5+.5*sin(ribbonUV.x*65.+sin(ribbonUV.y*23.+clock*1.8)*.45+clock*.13);
         float b=.5+.5*sin(ribbonUV.y*69.+clock*3.2);
-        vec3 c=mix(vec3(.19,.025,.022),vec3(.86,.21,.028),body*(.71+.25*a))+
-          body*pow(a*b,4.)*vec3(.87,.26,.030);
+        vec3 c=mix(vec3(.35,.038,.018),vec3(1.05,.28,.035),body*(.71+.25*a))+
+          body*pow(a*b,4.)*vec3(1.12,.34,.045)+body*vec3(.35,.065,.003);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        #include <fog_fragment>
+        #ifdef USE_FOG
+          #ifdef FOG_EXP2
+            float fade=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+          #else
+            float fade=smoothstep(fogNear,fogFar,vFogDepth);
+          #endif
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fade*.42);
+        #endif
       }`});
-  for(const [i,[x,z,h,w]] of [[-45,-83,41,2.65],[51,-80,46,2.5],[-63,-53,28,1.85]].entries()){
+  for(const [i,[x,z,h,w]] of [[-45,-83,41,4.40],[51,-80,46,4.2],[-63,-53,28,3.65]].entries()){
     const g=new T.PlaneGeometry(w,h,4,14),v=g.attributes.position;
     for(let j=0;j<v.count;j++){
       const u=v.getY(j)/h+.5;v.setX(j,v.getX(j)*(.77+.34*Math.abs(2*u-1))+.15*Math.sin(u*12+i));

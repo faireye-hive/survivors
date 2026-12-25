@@ -1,3 +1,4 @@
+import {seleneLandmarkSolid} from './SeleneLandmarks.js';
 // Metres, with the portal at (0, 8). The same table drives art, collisions,
 // interaction, hazard telegraphs and navigation. Do not change site IDs in saves.
 const site=(id,name,x,z,shape)=>Object.freeze({id,name,x,z,shape});
@@ -82,7 +83,7 @@ export function planetSiteNear(id,x,z){
   return EXPEDITIONS[id]?.sites.find(q=>Math.hypot(x-q.x,z-q.z)<=2.35);
 }
 export function planetSolid(id,x,z){
-  return EXPEDITIONS[id]?.sites.some(q=>Math.hypot(x-q.x,z-q.z)<(q.id==='altar'?1.22:q.id==='secret'?.55:.9))??false;
+  return (id==='selene'&&seleneLandmarkSolid(x,z)) || (EXPEDITIONS[id]?.sites.some(q=>Math.hypot(x-q.x,z-q.z)<(q.id==='altar'?1.22:q.id==='secret'?.55:.9))??false);
 }
 export function planetHeight(id,x,z){
   if(!EXPEDITIONS[id])return 0;

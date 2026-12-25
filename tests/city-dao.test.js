@@ -59,3 +59,16 @@ test('Pico: geometry grounded on shared walking height and bounded static draw b
  built.update({rainArchive:{version:1,disks:[0,1,2],opened:true,claimed:false}});
  built.dispose();assert.equal(scene.children.length,0);
 });
+test('Pico: atmosfera florestal estática, determinística e limitada a um lote leve',async()=>{
+ const {buildDaoAtmosphere}=await import('../src/render/three/CityDaoAtmosphere.js');
+ const a=buildDaoAtmosphere(),b=buildDaoAtmosphere(),p=a.geometry.attributes.position;
+ assert.deepEqual(p.array,b.geometry.attributes.position.array);
+ assert.equal(p.count,a.geometry.attributes.color.count);
+ assert.ok(p.count/3<2400);assert.ok(p.count/3>1000);
+ assert.equal(a.castShadow,false);assert.equal(a.receiveShadow,true);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  assert.ok(Number.isFinite(y)&&x>=-34.5&&x<=0&&z>=-59.5&&z<=-43.5);
+ }
+ for(const m of [a,b]){m.geometry.dispose();m.material.dispose();}
+});

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {planetHeight} from '../../../world/PlanetExpeditions.js';
+import {addSeleneScenery} from './SeleneScenery.js';
 import {addExpeditionArt} from './PlanetExpeditionsArt.js';
 
 const TAU = Math.PI * 2;
@@ -380,6 +381,7 @@ export function createPlanetScenery(id) {
   addSky(room,theme,id,random,clock);
   addFloor(room,theme,id);
   sculpture(room,theme,id,random);
+  if(id==='selene')addSeleneScenery(room);
   const updateExpedition=addExpeditionArt(room,id,theme);
   const diffuse=new T.HemisphereLight(theme.light,theme.ground,1.87);
   const primary=new T.DirectionalLight(theme.sun,2.35);

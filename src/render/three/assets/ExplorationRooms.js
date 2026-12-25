@@ -1,3 +1,4 @@
+import {createEchoGrotto} from './EchoGrotto.js';
 import {AMBER_MINE_ID} from '../../../world/AmberMine.js';
 import {createAmberMine} from './AmberMineScenery.js';
 import {WHISPER_ID} from '../../../world/WhisperDungeon.js';
@@ -16,6 +17,7 @@ const looks={
 const roll=n=>{const v=Math.sin(n*32.715+46.713)*48239.703;return v-Math.floor(v);};
 const sides=[[1,0],[-1,0],[0,1],[0,-1]];
 export function createExplorationRoom(id){
+  if(id==='eco')return createEchoGrotto();
   if(id===AERIE_ID)return createDragonVault();
   if(id===AMBER_MINE_ID)return createAmberMine();
   const room=EXPLORATION_ROOMS[id],style=looks[id],root=group(null);

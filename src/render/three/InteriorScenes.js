@@ -77,11 +77,11 @@ export function buildInteriorScene(id){
   if(id===SEA_ID)return buildArchipelago();
   if(id===CINDER_ID){
     const scene=new T.Scene();scene.name=CINDER_NAME;
-    scene.background=new T.Color('#231822');scene.fog=new T.Fog('#231822',43,151);
+    scene.background=new T.Color('#2c1f2b');scene.fog=new T.Fog('#2c1f2b',58,161);
     const room=createCinderWorld();
-    const ash=new T.HemisphereLight('#d9b9b2','#df603f',1.14);
-    const fire=new T.DirectionalLight('#f99972',1.08);fire.position.set(-21,12,57);
-    const cool=new T.DirectionalLight('#9aabde',.73);cool.position.set(24,36,-30);
+    const ash=new T.HemisphereLight('#d4cedb','#ef9068',1.65);
+    const fire=new T.DirectionalLight('#ffb383',1.40);fire.position.set(-21,12,57);
+    const cool=new T.DirectionalLight('#c9c2ee',1.05);cool.position.set(24,36,-30);
     scene.add(room,ash,fire,cool);
     return {scene,room,cutaway:[],cinder:true};
   }
