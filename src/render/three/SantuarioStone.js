@@ -47,6 +47,36 @@ export function isPavementMesh(mesh){
  // furniture, water or single-colour paths. Ground trails alone are excluded.
  return counts.size>=3;
 }
+// Pure gravel chunks are exported separately from mixed limestone paving.
+export function isGravelMesh(mesh){
+ const g=mesh?.geometry,c=g?.getAttribute('color'),p=g?.getAttribute('position');
+ if(!c||!p||p.count<70||c.count!==p.count)return false;
+ for(let i=0;i<c.count;i++){
+  if(Math.abs(c.getX(i)-palette[5][0])>=.013||Math.abs(c.getY(i)-palette[5][1])>=.013||Math.abs(c.getZ(i)-palette[5][2])>=.013)return false;
+ }
+ return true;
+}
+export function gravelAtlas(size=N){
+ const bytes=new Uint8Array(size*size*4);
+ // Tileable jittered grit: tiny light faces and dark pits, with a broad
+ // compacted-earth variation. Pattern has no slab joints on dirt roads.
+ const cells=34,wrap=n=>(n%cells+cells)%cells;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x/size*cells,v=y/size*cells,ix=Math.floor(u),iy=Math.floor(v);
+  let d=9,tone=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+   const a=ix+i,b=iy+j,k=wrap(a),l=wrap(b);
+   const dx=u-a-.19-.62*hash(k,l),dy=v-b-.19-.62*hash(k+55,l+81);
+   const r=dx*dx+dy*dy;if(r<d){d=r;tone=hash(k+91,l+29);}
+  }
+  const grit=d<.075?(tone>.42?.18:-.16)*(1-d/.075):0;
+  const broad=Math.sin(u*2*Math.PI/cells)*Math.sin(v*4*Math.PI/cells);
+  const n=clamp(.81+.095*broad+grit+(hash(x,y)-.5)*.12,.48,1);
+  const k=(y*size+x)*4;
+  bytes[k]=Math.round(n*255);bytes[k+1]=Math.round(n*.98*255);bytes[k+2]=Math.round(n*.94*255);bytes[k+3]=255;
+ }
+ return bytes;
+}
 export function applyPavementUV(mesh){
  const p=mesh.geometry.getAttribute('position'),uv=new Float32Array(p.count*2),v=new T.Vector3();
  for(let i=0;i<p.count;i++){
@@ -60,6 +90,10 @@ export function createSantuarioStone(){
  atlas.wrapS=atlas.wrapT=T.RepeatWrapping;atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearMipmapLinearFilter;
  atlas.generateMipmaps=true;atlas.anisotropy=4;atlas.needsUpdate=true;
  const material=new T.MeshStandardMaterial({map:atlas,vertexColors:true,roughness:.96,metalness:0});
- return {material,applies:mesh=>{if(!isPavementMesh(mesh))return false;if(!mesh.geometry.getAttribute('uv'))applyPavementUV(mesh);return true;},
- dispose(){material.dispose();atlas.dispose();}};
+ const gravel=new T.DataTexture(gravelAtlas(),N,N,T.RGBAFormat);
+ gravel.wrapS=gravel.wrapT=T.RepeatWrapping;gravel.magFilter=T.LinearFilter;gravel.minFilter=T.LinearMipmapLinearFilter;
+ gravel.generateMipmaps=true;gravel.anisotropy=4;gravel.needsUpdate=true;
+ const gravelMaterial=new T.MeshStandardMaterial({map:gravel,vertexColors:true,roughness:1,metalness:0});gravelMaterial.color.setScalar(1.16);
+ return {material,gravelMaterial,appliesGravel:mesh=>{if(!isGravelMesh(mesh))return false;if(!mesh.geometry.getAttribute('uv'))applyPavementUV(mesh);return true;},applies:mesh=>{if(!isPavementMesh(mesh))return false;if(!mesh.geometry.getAttribute('uv'))applyPavementUV(mesh);return true;},
+ dispose(){material.dispose();atlas.dispose();gravelMaterial.dispose();gravel.dispose();}};
 }
