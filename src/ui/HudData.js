@@ -1,3 +1,5 @@
+import {activeWeapon} from '../data/activeWeapon.js';
+import {isAdventure} from '../data/territories.js';
 import {CLASSES} from '../data/classes.js';
 import {WEAPONS} from '../data/weapons.js';
 import {clamp} from '../core/math.js';
@@ -17,7 +19,8 @@ export function hudStats(game){
     speed:Math.round(p.speed),
     xp:p.xp,nextXp:p.nextXp,xpPct:clamp(p.xp/p.nextXp*100,0,100),
     elapsed:game.elapsed,kills:game.kills,
-    weapons:game.weapons.map(w=>{
+    weapons:(isAdventure(game)&&game.weapons.length?game.weapons.slice(0,1):game.weapons).map(w=>{
+      if(isAdventure(game)){const a=activeWeapon(game);if(a)return {id:a.id,name:a.name,glyph:a.glyph,level:a.level,rechargePct:clamp((game.interior?.caveCombat?.attackCooldown??w.cooldown??0)/a.period*100,0,100)};}
       const def=WEAPONS[w.id];
       const period=def.cooldown*Math.pow(.88,w.level-1);
       return {id:w.id,name:def.name,glyph:def.glyph,level:w.level,

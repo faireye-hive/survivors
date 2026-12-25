@@ -1,3 +1,4 @@
+import {stepGuard} from '../systems/AdventureDefense.js';
 import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArchive} from '../world/CityRelics.js';
 import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
 import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
@@ -468,7 +469,8 @@ export class Game {
       const spawn=explorationRoomSpawn(site.room,site.face);
       this.interior={id:site.room,actor:{x:spawn.x,y:spawn.y,vx:0,vy:0,facing:spawn.yaw-Math.PI/2},
         time:0,hintUntil:8};
-      beginCaveCombat(this.interior,this.town.wallet);
+      const combat=beginCaveCombat(this.interior,this.town.wallet);
+      if(combat)combat.attackCooldown=Math.max(0,this.weapons?.[0]?.cooldown||0);
       this.afterValleyTransition();
       this.gaze={yaw:spawn.yaw,pitch:-.03};this.syncLook();
     }
@@ -601,7 +603,7 @@ export class Game {
         this.interactionMessage=d.risk+': saia do círculo marcado!';this.interactionMessageTime=2.6;
       }
     }else{
-      const speed=this.player.speed*.82;
+      const speed=this.player.speed*.82*(room.caveCombat&&this.player.guardPose>0?.72:1);
       const dx=v.x*speed*dt,dy=v.y*speed*dt;
       const next=room.id===WHISPER_ID?moveInWhisper(whisperState(this.town.wallet),p,dx,dy,this.player.radius):isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
         hasExplorationRoom(room.id)?moveInExplorationRoom(room.id,p,dx,dy,this.player.radius):
@@ -640,15 +642,18 @@ export class Game {
       if(e.tick-this.calendarSavedTick>=8){writeCalendar(e);this.calendarSavedTick=e.tick;}
     }
     // Consume even indoors or in safe areas; never queue a key through a doorway.
-    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
+    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR'),guard=this.input.consumeKey('KeyG');
+    stepGuard(this.player,dt);
+    if(this.player?.guardPose>0&&(this.eagleFlight||this.interior&&!this.interior.caveCombat))this.player.guardPose=0;
     this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.eagleFlight){tickFlight(this,dt);return;}
-    if(this.interior){this.stepRoom(dt,{strike,technique});return;}
+    if(this.interior){if(guard)useCombatAction(this,'guard');this.stepRoom(dt,{strike,technique});return;}
     this.worldTime+=dt;
     if(this.orcLife)stepOrcLife(this.orcLife,dt,valleyElapsed(this.town?.economy,this.worldTime),this.player);
     const movement=this.input.vector(),p=this.player;
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
-    p.vx=v.x*p.speed;p.vy=v.y*p.speed;
+    const pace=p.guardPose>0?.72:1;
+    p.vx=v.x*p.speed*pace;p.vy=v.y*p.speed*pace;
     const x=p.x,y=p.y;
     const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
     const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
@@ -688,6 +693,7 @@ export class Game {
     if(this.input.consumeKey('KeyQ')&&this.nearbyInteraction?.farmAction==='plant')this.cycleFarmSeed();
     if(this.input.consumeKey('KeyE'))this.interact();
     if(this.safeZoneOpen||this.interior)return;
+    if(guard)useCombatAction(this,'guard');
     updateEnemies(this,dt);
     if(this.state!=='playing')return;
     this.updateCampaign(dt,protectedPlayer||quiet);

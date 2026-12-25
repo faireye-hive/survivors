@@ -1,3 +1,5 @@
+import {activeWeapon} from '../../data/activeWeapon.js';
+import {canUseCombatActions} from '../../systems/Combat.js';
 import {CITY_ID} from '../../world/SantuarioCity.js';
 import {buildSantuarioCity,cityEntranceMarker} from './SantuarioCityScene.js';
 import {FieldResidents} from './assets/fauna/FieldResidents.js';
@@ -125,7 +127,8 @@ export class Renderer3D{
       this.trailCompass?.dispose();this.trailCompass=new ExpeditionCompass(type);
     }
     this.trailCompass.render(this.gpu,this.camera.aspect,game.gaze??DEFAULT_GAZE,time,
-      Math.hypot(actor.vx||0,actor.vy||0)>4,Boolean(this.motionPreference?.matches));
+      Math.hypot(actor.vx||0,actor.vy||0)>4,Boolean(this.motionPreference?.matches),
+      canUseCombatActions(game)?{weapon:activeWeapon(game),actor,player:game.player}:null);
   }
   isCityAnimalVisible(id){return this.interiors.get(CITY_ID)?.fauna?.visible(id)===true;}
   renderInterior(game){
@@ -380,9 +383,10 @@ export class Renderer3D{
       const hp=root.userData.health;hp.visible=e.hp<e.maxHp||e.boss||e.miniBoss;
       hp.quaternion.copy(this.camera.quaternion);const fraction=Math.max(0,e.hp/e.maxHp);
       hp.userData.fill.scale.x=.96*fraction;hp.userData.fill.position.x=-(1-fraction)*.48;
-      if(e.rushWarmup>0||e.novaWarmup>0){
+      if(e.rushWarmup>0||e.novaWarmup>0||e.meleeWindup>0){
         if(!root.userData.telegraph){const ring=part(root,'ring','#f6b66e',[0,.05,0],[.9,.9,.9],true);ring.rotation.x=-Math.PI/2;ring.castShadow=false;ring.receiveShadow=false;root.userData.telegraph=ring;}
         root.userData.telegraph.visible=true;root.userData.telegraph.rotation.z=t*3;
+        const radius=e.meleeWindup>0?(e.radius+game.player.radius+18)/UNIT/Math.max(.01,root.scale.x):.9;root.userData.telegraph.scale.setScalar(radius);
         root.userData.telegraph.material=material(e.novaWarmup>0?'#e5a1ed':'#f6b66e',true);
       }else if(root.userData.telegraph)root.userData.telegraph.visible=false;
     });

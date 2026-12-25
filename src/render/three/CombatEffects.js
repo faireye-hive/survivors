@@ -62,16 +62,16 @@ function shotMatrices(dummy, core, trail, shots, accept, unit, player, reducedMo
       Math.abs(shot.x - player.x) > 2000 || Math.abs(shot.y - player.y) > 2000) continue;
     const angle = Math.atan2(shot.vx, shot.vy);
     const x = shot.x / unit, z = shot.y / unit;
-    const dagger = shot.kind === 'dagger';
+    const dagger = shot.kind === 'dagger',arrow=shot.kind==='bow';
     dummy.rotation.set(0, angle, 0);
     const y=.65+ground(x,z);
     dummy.position.set(x,y,z);
-    dummy.scale.set(dagger ? .075 : .125, .08 + (dagger ? 0 : .045), dagger ? .24 : .135);
+    dummy.scale.set(arrow?.027:dagger?.075:.125,arrow?.027:.08+(dagger?0:.045),arrow?.38:dagger?.24:.135);
     dummy.updateMatrix();
     core.setMatrixAt(count, dummy.matrix);
     if (!reducedMotion) {
       dummy.position.set(x - Math.sin(angle) * .15, y, z - Math.cos(angle) * .15);
-      dummy.scale.set(dagger ? .045 : .07, dagger ? .025 : .04, dagger ? .245 : .28);
+      dummy.scale.set(arrow?.023:dagger?.045:.07,arrow?.023:dagger?.025:.04,arrow?.22:dagger?.245:.28);
       dummy.updateMatrix();
       trail.setMatrixAt(count, dummy.matrix);
     }
@@ -132,10 +132,11 @@ export class CombatEffects {
       hit: segmentedRing(.70, 1, 5, .36),
       slash: new T.RingGeometry(.83, 1, 32, 1, -1.03, 2.06),
       slashGlint: new T.RingGeometry(.949, .995, 28, 1, -.88, 1.72),
-      shot: new T.OctahedronGeometry(1, 0),
+      shot: new T.OctahedronGeometry(1, 0), arrow: new T.BoxGeometry(1,1,2),
       hostileOrb: new T.IcosahedronGeometry(1, 0),
     };
     this.shots = {
+      bow: [batch(this.geometries.arrow, '#ead2a2', SHOTS), batch(this.geometries.shot, '#bfa573', SHOTS, .40)],
       dagger: [batch(this.geometries.shot, '#fff3ce', SHOTS), batch(this.geometries.shot, '#efb86c', SHOTS, .34)],
       bolt: [batch(this.geometries.shot, '#c9feff', SHOTS), batch(this.geometries.shot, '#58cce8', SHOTS, .38)],
       enemy: [batch(this.geometries.hostileOrb, '#f9a7cb', SHOTS), batch(this.geometries.shot, '#dd559f', SHOTS, .42)],
@@ -294,6 +295,7 @@ export class CombatEffects {
       this.aura.scale.setScalar((92 + aura.level * 11) / this.unit);
     }
     shotMatrices(this.dummy, ...this.shots.dagger, game.projectiles, isDagger, this.unit, player, reducedMotion,ground);
+    shotMatrices(this.dummy, ...this.shots.bow, game.projectiles, shot=>shot.kind==='bow', this.unit, player, reducedMotion,ground);
     shotMatrices(this.dummy, ...this.shots.bolt, game.projectiles, isBolt, this.unit, player, reducedMotion,ground);
     shotMatrices(this.dummy, ...this.shots.enemy, game.enemyShots || [], anyShot, this.unit, player, reducedMotion,ground);
     this.sync(this.hazards, game.hazards || [], this.makeHazard, this.updateHazard, game.elapsed, reducedMotion);
@@ -324,7 +326,7 @@ export class CombatEffects {
 }
 
 const isDagger = shot => shot.kind === 'dagger';
-const isBolt = shot => shot.kind !== 'dagger';
+const isBolt = shot => shot.kind !== 'dagger'&&shot.kind!=='bow';
 const anyShot = () => true;
 const screenPoint = new T.Vector3();
 
