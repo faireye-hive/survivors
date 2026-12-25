@@ -12,6 +12,7 @@ import {createSantuarioStone} from './SantuarioStone.js';
 import {buildSantuarioGardens} from './SantuarioGardens.js';
 import {buildSantuarioPlazaDetails} from './SantuarioPlazaDetails.js';
 import {buildSantuarioFacadeDetails} from './SantuarioFacadeDetails.js';
+import {buildCityTrailWorks} from './CityTrailWorksScene.js';
 let cityArt=null,pending=null;
 export function loadCityArt(){
  if(cityArt)return Promise.resolve(cityArt);
@@ -112,7 +113,7 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
- const updateFarm=fieldScenery(room),gardens=buildSantuarioGardens(room),plaza=buildSantuarioPlazaDetails(room),facades=buildSantuarioFacadeDetails(room);
+ const updateFarm=fieldScenery(room),gardens=buildSantuarioGardens(room),plaza=buildSantuarioPlazaDetails(room),facades=buildSantuarioFacadeDetails(room),trailWorks=buildCityTrailWorks(room);
  const letters=Object.fromEntries(Object.entries(CITY_CONTRACT_STOPS).map(([id,s])=>{
   const sign=marker('Correio · '+s.name+'|E · Carta',s.x,s.z,cityGround(s.x,s.z));sign.scale.setScalar(.66);sign.visible=false;room.add(sign);return [id,sign];
  }));
@@ -130,7 +131,7 @@ export function buildSantuarioCity(){
  room.add(marker('Galerias|E · Descer',CITY_SEWER.x+1.15,CITY_SEWER.z,cityGround(CITY_SEWER.x+1.15,CITY_SEWER.z))); // return orientation visible from gate
  let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
  function update(game,x,z,first,reduced){
-  updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);
+  updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);trailWorks.update(x,z,game.town?.wallet);
   const guildNear=Math.hypot(x-GUILD_CENTRE.x,z-GUILD_CENTRE.z)<13;
   for(const light of guildLights)light.visible=guildNear;
   const clerk=guildClerk(game.town),people=clerk?[...game.interior.people,clerk]:game.interior.people;
@@ -154,5 +155,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{stone.dispose();gardens.dispose();plaza.dispose();facades.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{stone.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

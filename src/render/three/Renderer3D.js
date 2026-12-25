@@ -164,6 +164,7 @@ export class Renderer3D{
     if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
     if(setting.sea)setting.update(game.interior,reduced);
     if(setting.city)setting.update(game,x,z,first,reduced);
+    setting.whisper?.(game,time,reduced);
     const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
     let camera=this.camera;
     if(first){
@@ -191,7 +192,7 @@ export class Renderer3D{
       }else if(setting.exploration){
         const b=setting.exploration.bounds;
         const aspect=Math.max(.2,this.camera.aspect);
-        const span=setting.room.userData.updateFamily?Math.max(28,b.bottom-b.top+1.5,(b.right-b.left+1.5)/aspect):Math.max(28,23/aspect);
+        const span=setting.room.userData.updateFamily||setting.whisper?Math.max(28,b.bottom-b.top+1.5,(b.right-b.left+1.5)/aspect):Math.max(28,23/aspect);
         const width=span*this.camera.aspect;
         camera=this.discoveryOverview??=new T.OrthographicCamera(-1,1,1,-1,.1,75);
         Object.assign(camera,{left:-width/2,right:width/2,top:span/2,bottom:-span/2});

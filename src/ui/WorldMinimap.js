@@ -1,5 +1,7 @@
+import {WHISPER_ID,WHISPER_LINK,WHISPER_JOBS,WHISPER_CREATURES,WHISPER_ARCHIVE,whisperState,whisperCreaturePosition} from '../world/WhisperDungeon.js';
 import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,cityRiverX} from '../world/SantuarioCity.js';
 import {CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
+import {CITY_TRAIL_SITES,trailCompleted} from '../world/CityTrailWorks.js';
 import {GUILD_CENTRE,GUILD_LOT} from '../world/Guild.js';
 import {contractStopPoint} from '../world/ContractActions.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
@@ -225,6 +227,7 @@ function interior(ctx,map,game,expanded){
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
     for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null);
+    for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null);}
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
@@ -251,6 +254,11 @@ function interior(ctx,map,game,expanded){
     const r=EXPLORATION_ROOMS[id];
     for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#b4bb98');
     for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#83a6a4');
+    if(id===WHISPER_ID){const s=whisperState(game.town?.wallet);
+      WHISPER_JOBS.forEach((q,i)=>{if(!(s.cleared&(1<<i)))m.dot(q.x*U,q.z*U,'#ad743e',2.7);});
+      WHISPER_CREATURES.forEach((q,i)=>{if(!(s.repelled&(1<<i))){const p=whisperCreaturePosition(i,room.time);m.dot(p.x*U,p.z*U,'#a35768',2.4);}});
+      m.dot(WHISPER_ARCHIVE.x*U,WHISPER_ARCHIVE.z*U,s.completed?'#3f866a':'#6279a6',3.1);
+    }
     if(id===AERIE_ID){
       m.oval(NEST.x*U,NEST.z*U,NEST.radius*U,NEST.radius*U,0,'#ad8e64','#835d42');
       for(const q of OBSERVATIONS)m.dot(q.x*U,q.z*U,'#36786c',2.65);
@@ -258,7 +266,7 @@ function interior(ctx,map,game,expanded){
     for(const q of r.exits)m.dot(q.x*U,q.z*U,'#8b4e2c',3);
   }else if(id===SEWER_ID){
     for(const q of SEWER_TILES)m.box(box(q.x,q.y,SEWER_CELL+.1,SEWER_CELL+.1),'#acb99b');
-    for(const q of [...SEWER_EXITS,SEWER_CAVE_LINK])m.dot(q.x,q.y,q.tint,2.9);
+    for(const q of [...SEWER_EXITS,SEWER_CAVE_LINK,WHISPER_LINK])m.dot(q.x,q.y,q.tint,2.9);
   }else if(id===CAVE_ID){
     m.path(Array.from({length:41},(_,i)=>{const z=15+19.25*i/40;return [(approachX(z)-approachWidth(z))*U,z*U];})
       .concat(Array.from({length:41},(_,i)=>{const z=34.25-19.25*i/40;return [(approachX(z)+approachWidth(z))*U,z*U];})),

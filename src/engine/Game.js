@@ -1,3 +1,5 @@
+import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
+import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
 import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
@@ -328,6 +330,15 @@ export class Game {
     this.ui.closeInfo?.();this.ui.update(this,true);
     return true;
   }
+  enterWhisper(){
+    const parent=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||parent?.id!==SEWER_ID||!nearWhisperLink(parent.actor))return false;
+    parent.actor.vx=parent.actor.vy=0;
+    this.interior={id:WHISPER_ID,actor:{...WHISPER_START,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8,parentRoom:parent,outsideGaze:{...this.gaze},whisperAlert:0,whisperCreature:null};
+    this.gaze={yaw:0,pitch:-.06};this.input.reset();this.syncLook();
+    this.explorationNotice('Galerias dos Sussurros. Afugente as criaturas com E (luz), retire os escombros e procure a Câmara da Lua. O retorno está sempre livre.',10);
+    return true;
+  }
   goDeeper(id){
     const parent=this.interior;
     if(!parent||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
@@ -361,7 +372,7 @@ export class Game {
       return true;
     }
     if(room.parentRoom){
-      const atExit=room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
+      const atExit=room.id===WHISPER_ID?nearWhisperExit(room.actor):room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
       if(!atExit)return false;
       this.interior=room.parentRoom;this.gaze=room.outsideGaze;
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
@@ -482,10 +493,11 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
+    if(room.id===WHISPER_ID){this.nearbyInteraction=whisperTarget(room,this.town.wallet);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
       const at=room.fall<=0?cinderPointNear(p):null;
@@ -511,7 +523,7 @@ export class Game {
     }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
       this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${room.cityReturn?(exit.id==='village'?'Novo Santuário':exit.name+' (Vale antigo)'):exit.name}`}
-        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
+        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:nearWhisperLink(p)?{kind:'whisper-enter',label:'E · Investigar Galerias dos Sussurros'}:null;
     } else if(room.id===CAVE_ID){
       const link=nearCaveLink(p);
       this.nearbyInteraction=link==='house'?{kind:'room-abandoned',label:'E · Abrir a passagem da ilha'}
@@ -585,12 +597,13 @@ export class Game {
     }else{
       const speed=this.player.speed*.82;
       const dx=v.x*speed*dt,dy=v.y*speed*dt;
-      const next=isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
+      const next=room.id===WHISPER_ID?moveInWhisper(whisperState(this.town.wallet),p,dx,dy,this.player.radius):isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
         hasExplorationRoom(room.id)?moveInExplorationRoom(room.id,p,dx,dy,this.player.radius):
           moveInRoom(room,dx,dy,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
+    if(room.id===WHISPER_ID){const warning=stepWhisper(room,this.player,this.town.wallet,dt);if(warning){this.interactionMessage=warning;this.interactionMessageTime=3.2;}}
     if(room.id===AERIE_ID){
       const response=updateNestGuard(room,dt);
       if(response){
@@ -897,6 +910,11 @@ export class Game {
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
     }
+    if(target.kind==='city-trail'){
+      const result=visitCityTrail(this,target.key,saveTownWallet);
+      if(result.message)this.explorationNotice(result.message,9);
+      this.updateInteractionTarget();this.ui.update(this,true);return result.ok;
+    }
     if(target.kind==='city-fauna'){
       if(!this.renderer?.isCityAnimalVisible(target.key))return false;
       const note=observeCityFauna(this,target.key);if(!note)return false;
@@ -1009,6 +1027,9 @@ export class Game {
       if(result.changed){saveExpedition(room.id,s);this.audio.play(target.key==='altar'?'level':'pickup');}
       this.explorationNotice(result.text,9);return true;
     }
+    if(target.kind==='whisper-enter')return this.enterWhisper();
+    if(target.kind==='whisper-exit')return this.leaveRoom();
+    if(target.kind==='whisper-action'){const result=whisperAction(this,target.key,saveTownWallet);if(!result)return false;this.explorationNotice(result,8);return true;}
     if(target.kind==='room-exit')return this.leaveRoom();
     if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
     if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);

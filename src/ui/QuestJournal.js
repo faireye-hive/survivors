@@ -1,6 +1,8 @@
 import {readRain,RAIN_HINT,RAIN_NOTE,RAIN_SIGILS,RAIN_DEVICES} from '../world/RainArchive.js';
 import {SPECIES} from '../world/FieldFauna.js';
 import {CITY_FAUNA_SPECIES,CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
+import {CITY_TRAIL_SITES,trailCompleted} from '../world/CityTrailWorks.js';
+import {WHISPER_JOBS,WHISPER_CREATURES,WHISPER_REWARD,whisperState} from '../world/WhisperDungeon.js';
 import {BELL_TITLE,BELL_PAGES,bellState,bellHint} from '../world/CinderBell.js';
 import {contractBoard} from './ContractBoard.js';
 import {mainStoryJournal} from './MainStoryJournal.js';
@@ -95,6 +97,23 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
     cityNotes.append(node('strong',known?s.name+' · '+habitat:habitat+' · rastro não identificado'),node('p',known?s.notes:'Siga a trilha até os arredores e aproxime-se com calma.'));
   }
   list.append(cityNotes);
+  const trails=node('details','');trails.className='popover-entry';
+  const trailCount=CITY_TRAIL_SITES.filter(s=>trailCompleted(wallet,s.id)).length;
+  trails.append(node('summary','Trabalhos da Trilha · '+trailCount+' / '+CITY_TRAIL_SITES.length));
+  for(const site of CITY_TRAIL_SITES){
+    const done=trailCompleted(wallet,site.id);
+    trails.append(node('strong',(done?'✓ ':'◇ ')+site.name+' · '+site.coins+' moedas'),
+      node('p',done?site.note:site.hint+' '+site.action+'.'));
+  }
+  list.append(trails);
+  const dungeon=node('details','');dungeon.className='popover-entry';
+  const ws=whisperState(wallet);
+  dungeon.append(node('summary','Galerias dos Sussurros · '+(ws.completed?'Concluída':'Expedição opcional')),
+    node('p','Da praça, siga para a escotilha das galerias. No esgoto, procure o ramal sem saída a oeste do corredor central. A Câmara da Lua guarda um mapa antigo.'),
+    node('small',WHISPER_REWARD+' moedas ao registrar a descoberta.'));
+  for(const [i,job] of WHISPER_JOBS.entries())dungeon.append(node('p',((ws.cleared&(1<<i))?'✓ ':'◇ ')+job.name));
+  for(const [i,beast] of WHISPER_CREATURES.entries())dungeon.append(node('p',((ws.repelled&(1<<i))?'✓ ':'◇ ')+'Afugentar: '+beast.name));
+  list.append(dungeon);
   const rain=readRain(wallet.rainArchive);
   if(rain){
     const page=node('details','');page.className='popover-entry';page.append(node('summary','Arqueologia · Arquivo da Chuva'));

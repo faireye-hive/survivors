@@ -1,3 +1,4 @@
+import {normalizeCityTrail} from './CityTrailWorks.js';
 import {readRain} from './RainArchive.js';
 import {normalizeBond} from './RangerBond.js';
 import {cleanKitchen,kitchenDiners} from './CommunityKitchen.js';
@@ -53,7 +54,8 @@ export function loadTownWallet(storage){
         [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0])),
         ...(raw.rangerBond?.version>1?{rangerBond:raw.rangerBond}:normalizeBond(raw.rangerBond)?{rangerBond:normalizeBond(raw.rangerBond)}:{}),
         ...(raw.rainArchive?.version>1?{rainArchive:raw.rainArchive}:readRain(raw.rainArchive)?{rainArchive:readRain(raw.rainArchive)}:{}),
-        ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{})};
+        ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{}),
+        ...(raw.cityTrail?.version>1?{cityTrail:raw.cityTrail}:normalizeCityTrail(raw.cityTrail)?{cityTrail:normalizeCityTrail(raw.cityTrail)}:{})};
     }
   }catch{}
   return {coins:32,stock:{water:1,meals:1},quests:{},equipment:cleanEquipment()};
