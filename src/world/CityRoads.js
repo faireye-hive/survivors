@@ -1,3 +1,4 @@
+import {CITY_FERRY_ROAD} from './CityFerry.js';
 import {WEST_ROADS} from './CityWestRoads.js';
 import {CITY_SOUTH_ROADS} from './CitySouthRoads.js';
 import {EAST_ROADS} from './CityEastRoads.js';
@@ -29,7 +30,8 @@ export const CITY_ROADS=Object.freeze([
  ...CITY_ADVENTURE_SITES.map(s=>road(s.road,s.name,s.width,'branch',s.approach)),
  ...WEST_ROADS,
  ...EAST_ROADS,
- ...CITY_SOUTH_ROADS
+ ...CITY_SOUTH_ROADS,
+ CITY_FERRY_ROAD
 ]);
 // Rounded, resampled line for consistent mesh footprint. Catmull-like
 // quadratic smoothing only at authored corners; no interpolation beyond endpoints.

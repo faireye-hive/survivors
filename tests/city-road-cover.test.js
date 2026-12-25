@@ -23,6 +23,7 @@ test('new routes remove baked grass only under actual road ribbons and leave ori
   g.dispose();
  });
  assert.ok(changed>0&&removed>50,{changed,removed});
- for(const r of CITY_ROAD_LINES.filter(r=>['trilha-carvoeiros','east-river','rota-pomar-sul'].includes(r.id)))assert.ok(r.points.every(p=>newRoadCoverBlocked(...p)));
+ for(const r of CITY_ROAD_LINES.filter(r=>['trilha-carvoeiros','east-river','rota-pomar-sul','caminho-cais-rio'].includes(r.id)))assert.ok(r.points.every(p=>newRoadCoverBlocked(...p)));
+ assert.equal(newRoadCoverBlocked(64,-37),true);assert.equal(newRoadCoverBlocked(64,-39.5),false);
  assert.equal(newRoadCoverBlocked(0,8),false);
 });

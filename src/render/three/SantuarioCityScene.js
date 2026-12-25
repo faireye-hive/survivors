@@ -1,3 +1,4 @@
+import {buildCityFerryScene} from './CityFerryScene.js';
 import {clearNewRoadCover} from './CityRoadCover.js';
 import {buildCityWestRoadScene} from './CityWestRoadScene.js';
 import {buildCitySouthRoad} from './CitySouthRoadScene.js';
@@ -139,6 +140,7 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
+ const ferry=buildCityFerryScene(room);
  const westRoad=buildCityWestRoadScene(room);
  const eastRoads=buildCityEastRoads(room),roads=buildCityRoads(room),adventure=buildCityAdventure(room),dao=buildCityDao(room);
  const yards=buildCityYards(room),squares=buildCitySquares(room),mosaic=buildCityCompassMosaic(room);
@@ -193,5 +195,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();meteorGeometry.forEach(g=>g.dispose());adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();westRoad.dispose();eastRoads.dispose();roads.dispose();southRoad.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();meteorGeometry.forEach(g=>g.dispose());adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();ferry.dispose();westRoad.dispose();eastRoads.dispose();roads.dispose();southRoad.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

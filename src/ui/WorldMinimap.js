@@ -1,3 +1,4 @@
+import {CITY_FERRY} from '../world/CityFerry.js';
 import {ROAD_DISCOVERIES,roadDiscovered} from '../world/CityRoadDiscoveries.js';
 import {NORTH_VOLCANO_ID,NORTH_VOLCANO_NAME,NORTH_VOLCANO_BOUNDS,NORTH_VOLCANO_EXIT,NORTH_VOLCANO_APPROACH} from '../world/NorthVolcano.js';
 import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
@@ -268,6 +269,8 @@ function interior(ctx,map,game,expanded,labels){
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
     for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null,2);}
     for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,{'fissure':'#d8763a','dragon-aerie':'#8e4440','amber-mine':'#b88132','abbey-ruins':'#7b6652','cistern-ruins':'#427871','estelas-pass':'#99804c'}[s.kind]??'#69548b',4.2,expanded?(s.id==='meteor'?'Sumidouro':s.name):null,s.sign?6:4);
+    m.path([[CITY_FERRY.startX*U,CITY_FERRY.z*U],[CITY_FERRY.endX*U,CITY_FERRY.z*U]],'#af8859',Math.max(1.5,CITY_FERRY.deckHalf*2*U*map.scale));
+    m.dot(CITY_FERRY.x*U,CITY_FERRY.z*U,'#2b7081',4.2,expanded?'Cais · Mar das Três Marés':null,9);
     m.dot(NORTH_VOLCANO_PASS.x*U,NORTH_VOLCANO_PASS.z*U,'#aa6342',4.3,expanded?'Serra de Brasa':null,9);
     m.dot(CITY_DAO.x*U,CITY_DAO.z*U,'#8c6748',4.2,expanded?'Pico Sem Nome':null,8);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null,3);

@@ -1,3 +1,4 @@
+import {cityFerryTarget} from '../world/CityFerry.js';
 import {roadDiscoveryTarget,visitRoadDiscovery} from '../world/CityRoadDiscoveries.js';
 import {NORTH_VOLCANO_ID,northVolcanoCityTarget,northVolcanoRoom,northVolcanoExitNear,northVolcanoBeaconNear,northVolcanoGaze,moveInNorthVolcano} from '../world/NorthVolcano.js';
 import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
@@ -226,6 +227,15 @@ export class Game {
     if(this.interior)this.interior.hintUntil=this.interior.time+8;
     this.updateInteractionTarget();this.ui.update(this,true);
     return true;
+  }
+  enterCityFerry(){
+    const city=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||!cityFerryTarget(city,cityGround))return false;
+    city.actor.vx=city.actor.vy=0;
+    const r=newSeaRoom();r.outsideGaze={...this.gaze};r.cityFerryReturn=city;
+    this.interior=r;this.afterValleyTransition();
+    this.explorationNotice('Porto da Vigia. A barca trouxe você rio abaixo. O barco do arquipélago aguarda no cais; a placa do porto leva de volta ao Novo Santuário.',10);
+    this.ui.update(this,true);return true;
   }
   enterNorthVolcano(){
     const city=this.interior;
@@ -613,7 +623,7 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),roadDiscoveryTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),northVolcanoCityTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),roadDiscoveryTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),cityFerryTarget(room,cityGround),northVolcanoCityTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
@@ -1080,6 +1090,7 @@ export class Game {
     }
     if(target.kind==='city-adventure')return this.enterCityAdventure(target.key);
     if(target.kind==='north-volcano')return this.enterNorthVolcano();
+    if(target.kind==='city-ferry')return this.enterCityFerry();
     if(target.kind==='city-supply'){
       const result=visitCitySupply(this,target.key,saveTownWallet);
       if(result.message)this.explorationNotice(result.message,8);
@@ -1196,9 +1207,9 @@ export class Game {
     if(target.kind==='sea'){
       const r=this.interior;if(this.state!=='playing'||r?.id!==SEA_ID)return false;
       const outcome=seaAction(r,target.key);if(!outcome)return false;
-      if(outcome.leave){this.interior=null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.updateInteractionTarget();}
+      if(outcome.leave){this.interior=r.cityFerryReturn?.id===CITY_ID?r.cityFerryReturn:null;this.afterValleyTransition();this.gaze=r.outsideGaze;this.syncLook();this.updateInteractionTarget();}
       else if(Number.isFinite(outcome.yaw)){this.gaze={yaw:outcome.yaw,pitch:-.09};this.input.reset();}
-      this.interactionMessage=outcome.text??'De volta à margem do rio.';this.interactionMessageTime=6;
+      this.interactionMessage=outcome.text??(r.cityFerryReturn?'De volta ao Cais do Rio.':'De volta à margem do rio.');this.interactionMessageTime=6;
       this.updateInteractionTarget();this.ui.update(this,true);return true;
     }
     if(target.kind==='room-door')return this.enterRoom(target.key);

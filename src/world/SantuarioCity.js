@@ -1,3 +1,4 @@
+import {cityFerryWalkHeight} from './CityFerry.js';
 import {northMilestoneBlocked} from './CityNorthRoadFinish.js';
 import {southRoadReserve,southRoadBlocked} from './CitySouthRoads.js';
 import {eastRoadBlocked} from './CityEastRoads.js';
@@ -99,6 +100,7 @@ function local(l,x,z){
  return [dx*Math.cos(rot)+dy*Math.sin(rot),-dx*Math.sin(rot)+dy*Math.cos(rot)];
 }
 export function cityWalkHeight(actor,x,z){
+ const deck=cityFerryWalkHeight(actor,x,z,cityGround);if(deck!==undefined)return deck;
  if(landscapeBlocked(x,z))return null;
  const l=cityLotAt(x,z),prev=cityLotAt(actor.x/U,actor.y/U);
  if(!l){if(prev&&actor.h>prev.h+1.3)return null;return cityGround(x,z)+.055;}

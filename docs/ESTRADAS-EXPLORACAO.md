@@ -1,6 +1,6 @@
 # Estradas de exploração · Novo Santuário
 
-O viajante agora dispõe de **34 caminhos contínuos com 1.045 m de eixos**
+Na primeira rodada, o viajante ganhou **34 caminhos contínuos com 1.045 m de eixos**
 amostrados. São sete trechos novos, **404 m** a mais no mesmo terreno,
 além do acabamento da antiga estrada da Vigia. Não são linhas fictícias
 no mapa: a mesma polilinha desenha o chão e o Atlas. Os antigos portões,
@@ -16,6 +16,13 @@ o rio, a mina, as cavernas e demais destinos continuam acessíveis.
 Os comprimentos arredondados por região são aproximações; os valores
 totais acima usam as mesmas polilinhas arredondadas da física/renderização.
 Não foi expandido o limite do terreno nesta etapa.
+
+Etapa seguinte: o [Caminho do Cais do Rio](CAIS-DO-RIO.md) acrescentou
+33,37 m de estrada e 6,95 m de convés físico, levando a rede a **35 vias
+e 1.078,75 m de eixos**. O cais conecta a cidade ao Mar das Três Marés por
+uma travessia, com porto, barco navegável e ilhas. Veja também o
+[remaster do Porto da Vigia](PORTO-VIGIA-REMASTER.md). As métricas e
+capturas abaixo documentam a rodada anterior.
 
 ## Carta dos Caminhos
 

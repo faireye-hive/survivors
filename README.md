@@ -6,6 +6,8 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 
 Explore os [bairros vivos, jardins e praças](docs/BAIRROS-VIVOS-SANTUARIO.md) do [Novo Santuário](docs/SANTUARIO-VIVO.md): jardins com fauna, estradas, placas e ramais até as hortas, bosques e relíquias. As [aventuras do Vale conectadas ao Novo Santuário](docs/AVENTURAS-NOVO-SANTUARIO.md) incluem grutas, Matriarca das Teias, túnel, furna dos dragões e Cidade de Cinza. A [Trilha das Inscrições](docs/PICO-NOVO-SANTUARIO.md) leva às ruínas do Dao e ao enigma do Arquivo da Chuva sem sair do novo mapa. As [novas expedições](docs/EXPEDICOES-NOVO-SANTUARIO.md) levam à Mina do Âmbar, à Cripta da Abadia, às Cisternas e às Estelas por quatro ramais adicionais.
 
+As [estradas de exploração](docs/ESTRADAS-EXPLORACAO.md) conectam mirantes e caminhos rurais. No Aguadeiro, siga para norte pelo [Cais do Rio](docs/CAIS-DO-RIO.md): embarque para o [Porto da Vigia remasterizado](docs/PORTO-VIGIA-REMASTER.md), pilote o barco entre as três ilhas, pesque e observe espécies. O retorno pelo porto traz você ao mesmo cais do Novo Santuário.
+
 No **Novo Santuário**, procure Elara na recepção da Casa da Rosa dos Ventos: escolha no Diário um vestígio para investigar e leve a pista à guilda. O prólogo desbloqueia a campanha de Gia em três capítulos. A história aceita duas trilhas de investigação e termina com uma decisão sua; não interrompe a fazenda nem obriga a visitar todos os planetas. [Guia e detalhes do enredo](docs/HISTORIA_PRINCIPAL.md).
 
 ## Jogar

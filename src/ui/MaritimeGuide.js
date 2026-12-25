@@ -10,6 +10,6 @@ export function paintNauticalGuide(root,r){
   const body=root.lastElementChild;
   const list=ISLES.map(i=>i.name+': '+(r.book.notes.includes(i.id)?i.animal:'fauna por observar')+' / '+(r.book.fish.includes(i.fish)?i.species:'peixe por registrar')).join('\n');
   const copy='CARTA NÁUTICA · '+r.book.fish.length+'/3 peixes\n'+list+
-    '\nPilote com W/S e A/D (ou arraste o lado esquerdo). Solte para parar; E ou o botão de ação pesca ou atraca. No porto, a placa junto ao abrigo volta ao vale.';
+    '\nPilote com W/S e A/D (ou arraste o lado esquerdo). Solte para parar; E ou o botão de ação pesca ou atraca. No porto, a placa junto ao abrigo volta '+(r.cityFerryReturn?'ao Novo Santuário.':'ao vale.');
   if(body.textContent!==copy)body.textContent=copy;
 }

@@ -69,7 +69,7 @@ export function seaTarget(r){
   const target=(key,label)=>({kind:'sea',key,label:'E · '+label});
   if(i){
     if(dist(p,pierEnd(i))<2)return target('board','Assumir o leme');
-    if(i===ISLES[0]&&dist(p,{x:3.1,z:i.z-2})<2.1)return target('home','Voltar ao Vale');
+    if(i===ISLES[0]&&dist(p,{x:3.1,z:i.z-2})<2.1)return target('home',r.cityFerryReturn?'Voltar ao Novo Santuário':'Voltar ao Vale');
     if(dist(p,notePoint(i))<2.2)return target('study',i===ISLES[2]?'Ler as pedras do farol':'Observar: '+i.animal);
     return null;
   }

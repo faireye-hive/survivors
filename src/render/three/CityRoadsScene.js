@@ -54,6 +54,7 @@ export function cityRoadGeometry(r){
 }
 const labels=[
  ...EAST_ROAD_SIGNS,
+ {id:'caminho-cais-rio',text:['CAIS DO RIO','↑ Mar das Três Marés'],p:[55.6,-7.8],yaw:0},
  {id:'trilha-carvoeiros',text:['CARVOEIROS','mirante · mina'],p:[-99.5,-4],yaw:.35},
  {id:'acesso-mirante-carvoeiro',text:['MIRANTE','abrigo antigo'],p:[-90.0,-39.5],yaw:.35},
  {id:'rota-pomar-sul',text:['SINO PERDIDO','circuito rural'],p:[33.5,81.5],yaw:Math.PI/2},
