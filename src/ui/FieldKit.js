@@ -1,3 +1,4 @@
+import {adventureFinds} from './AdventureFinds.js';
 import {artFor,setAttackMode} from '../data/combatArts.js';
 import {bondDescription} from '../world/RangerBond.js';
 import {EQUIPMENT,gearChange,gearQuantity} from '../data/equipment.js';
@@ -81,7 +82,12 @@ export function createFieldKit(game,trigger){
    }
    if(!stock.childElementCount)stock.append(element('li','','Nenhum suprimento na bolsa.'));
    const coins=element('div','kit-coins');coins.append(element('span','','Moedas da feira'),element('b','',String(w.coins)));
-   aside.append(stock,coins);body.append(main,aside);content.append(body);
+   aside.append(stock,coins);
+   const finds=adventureFinds(w),records=element('ul','kit-stock');
+   aside.append(title('04 / RELÍQUIAS','Itens de aventura'));
+   for(const item of finds){const li=element('li');li.append(art(item.kind==='chart'?'compass':'goods'),element('span','',item.name+' · '+item.detail),element('b','','×1'));records.append(li);}
+   if(!finds.length)records.append(element('li','','Nenhum item de aventura na mochila.'));
+   aside.append(records);body.append(main,aside);content.append(body);
  }
  function stats(){
    const s=hudStats(game);content.append(title('FICHA / EXPEDIÇÃO',s.name));

@@ -1,3 +1,4 @@
+import {cleanCaveCombat} from './CaveCombat.js';
 import {cleanWhisper} from './WhisperDungeon.js';
 import {cleanBell} from './CinderBell.js';
 import {cleanStory} from './MainStory.js';
@@ -42,6 +43,7 @@ export function normalizeQuestLog(raw){
   else {const s=cleanBell(bell);if(s)log.cinderBell=s;}
   const story=cleanStory(raw?.mainStory);if(story)log.mainStory=story;
   const gallery=raw?.whisperGallery;if(gallery?.version>1)log.whisperGallery=gallery;else {const g=cleanWhisper(gallery);if(g)log.whisperGallery=g;}
+  const cave=raw?.caveCombat;if(cave?.version>1)log.caveCombat=cave;else{const s=cleanCaveCombat(cave);if(s)log.caveCombat=s;}
   return log;
 }
 export function questStatus(wallet,q){

@@ -165,6 +165,7 @@ export class Renderer3D{
     if(setting.sea)setting.update(game.interior,reduced);
     if(setting.city)setting.update(game,x,z,first,reduced);
     setting.whisper?.(game,time,reduced);
+    setting.combat?.(game,time,reduced);
     const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
     let camera=this.camera;
     if(first){
