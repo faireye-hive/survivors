@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -25,8 +26,32 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Aguardar artefato desta tentativa
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..12}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT_NAME" --jq '[.artifacts[] | select(.expired == false)] | length') || count=0
+            if [[ "$count" == 1 ]]; then
+              exit 0
+            fi
+            if [[ "$count" =~ ^[0-9]+$ ]] && (( count > 1 )); then
+              echo "::error::Mais de um artefato com o nome único desta tentativa."
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "::error::O artefato desta tentativa não ficou disponível em 60 segundos."
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
