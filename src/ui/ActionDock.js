@@ -11,7 +11,7 @@ export function mountActionDock(g,root){
    root.hidden=!canUseCombatActions(g)||!!g.ui.miniExpanded;
    if(root.hidden)return;
    const a=artFor(g.player),time=Math.ceil(g.artCooldown||0);
-   strike.hidden=g.attackMode!=='manual';strike.disabled=(g.weapons[0]?.cooldown??0)>0;
+   strike.hidden=g.attackMode!=='manual';strike.disabled=(g.interior?.caveCombat?.attackCooldown??g.weapons[0]?.cooldown??0)>0;
    art.disabled=time>0;art.title=a.detail+' Recarga: '+a.cooldown+' s.';
    const label=time?a.name+' · '+time+'s':a.name;
    if(art.lastElementChild.textContent!==label)art.lastElementChild.textContent=label;

@@ -4,6 +4,7 @@ import {AERIE_ID} from '../../world/DragonAerie.js';
 import {inhabitDragonVault} from './assets/aerie/Vault.js';
 import {CINDER_ID,CINDER_NAME} from '../../world/Cinder.js';
 import {createCinderWorld} from './assets/CinderWorld.js';
+import {populateCaveCombat} from './assets/CaveCombatScenery.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../../world/ExplorationRooms.js';
 import {createExplorationRoom} from './assets/ExplorationRooms.js';
 import {CAVE_SHORTCUT,HOUSE_SHORTCUT,isValleyRoom} from '../../world/Valley.js';
@@ -82,7 +83,7 @@ export function buildInteriorScene(id){
     const scene=new T.Scene();scene.name=EXPLORATION_ROOMS[id].name;
     scene.background=new T.Color('#141b1c');scene.fog=new T.Fog('#141b1c',10,32);
     const room=createExplorationRoom(id),cutaway=[];
-    const whisper=id===WHISPER_ID?populateWhisper(room):null;
+    const whisper=id===WHISPER_ID?populateWhisper(room):null,combat=populateCaveCombat(room,id);
     if(id===AERIE_ID){
       inhabitDragonVault(room);
       scene.background=new T.Color('#546773');scene.fog.color.set('#53565e');
@@ -93,7 +94,7 @@ export function buildInteriorScene(id){
     const sky=new T.HemisphereLight('#d9ddd1','#67606e',1.16);
     const light=new T.DirectionalLight(id==='eco'||id===WHISPER_ID?'#badfff':'#ffdfb2',1.52);
     light.position.set(-4,11,5);scene.add(room,sky,light);
-    return {scene,room,cutaway,exploration:EXPLORATION_ROOMS[id],whisper};
+    return {scene,room,cutaway,exploration:EXPLORATION_ROOMS[id],whisper,combat};
   }
   if(id===CELESTIAL_ID){
     const scene=new T.Scene();scene.name='Templos do Firmamento';
