@@ -1,3 +1,4 @@
+import {AMBER_MINE_ID,AMBER_MINE_NAME} from './AmberMine.js';
 import {AERIE_ID,AERIE_NAME,AERIE_ROUTE} from './DragonAerie.js';
 import {DAO_RUINS,daoBlocked,daoReserve} from './DaoRuins.js';
 // Small, authored discoveries in the open Vale. All trails and models use
@@ -30,7 +31,12 @@ export const EXPLORATION_SITES=Object.freeze([
   site(DAO_RUINS.id,'dao-ruins',DAO_RUINS.name,null,'Três paredes ainda guardam inscrições. Nem todas as palavras sobreviveram.',
     [[-10,-29.7],[-6.7,-30],[-4.65,-31.55],[-2.55,-33.8],[-2.6,-37.3],[-5,-41.1],[DAO_RUINS.x,DAO_RUINS.z]])
 ]);
-export const EXPLORATION_BY_ID=Object.freeze(Object.fromEntries(EXPLORATION_SITES.map(s=>[s.id,s])));
+// Discovery and exit identity are shared by cities and old Vale, but only
+// EXPLORATION_SITES drives the old exterior paths, art and collision.
+const cityOnly=Object.freeze({id:AMBER_MINE_ID,kind:'amber-mine',name:AMBER_MINE_NAME,room:AMBER_MINE_ID,
+  face:'entry',cityOnly:true,note:'Trilhos antigos levam a dois postos abandonados e à câmara da Lente da Aurora. Leia o livro de turnos e vença os três guardiões.'});
+export const EXPLORATION_BY_ID=Object.freeze({...Object.fromEntries(EXPLORATION_SITES.map(s=>[s.id,s])),
+  [AMBER_MINE_ID]:cityOnly});
 export const EXPLORATION_UNIT=U;
 export const TRAP=Object.freeze({x:51.4*U,y:40.78*U,r:26,range:104});
 const key='cronicas_eter_descobertas_v1';
@@ -46,7 +52,7 @@ export function recordDiscovery(found,id,storage){
   try{(storage??globalThis.localStorage)?.setItem(key,JSON.stringify([...found]));}catch{}
   return true;
 }
-export const explorationNear=(p,s)=>Math.hypot(p.x-s.x,p.y-s.y)<=s.range;
+export const explorationNear=(p,s)=>!s.cityOnly&&Math.hypot(p.x-s.x,p.y-s.y)<=s.range;
 export function reserveExploration(x,z,pad=0){
   const dragon=EXPLORATION_BY_ID[AERIE_ID];
   const dx=x-dragon.mx,dz=z-dragon.mz;

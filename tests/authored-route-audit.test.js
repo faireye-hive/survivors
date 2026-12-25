@@ -74,7 +74,7 @@ function flood({start,move,step,bounds,stop=()=>false}){
   }
   return queue;
 }
-test('Novo Santuário: 77 destinos ligados desde a praça, sem teleporte nem travessia de muro',()=>{
+test('Novo Santuário: 81 destinos ligados desde a praça, sem teleporte nem travessia de muro',()=>{
   const a=cityRoom({yaw:0},{home:true}).actor,b=CITY_BOUNDS;
   const q=flood({start:a,step:UNIT,bounds:[b.left*UNIT,b.right*UNIT,b.top*UNIT,b.bottom*UNIT],move:(p,n)=>moveInCity(p,n.x-p.x,n.y-p.y)});
   const targets=[
@@ -85,9 +85,9 @@ test('Novo Santuário: 77 destinos ligados desde a praça, sem teleporte nem tra
     {id:'fonte',...CITY_STORY_WELL},{id:'galerias',...CITY_SEWER},
     ...[[0,43],[0,-43],[-51,0],[51,0],[70,0],[110,0],[-103,0],[0,-95],[0,82]].map(([x,z])=>({id:'via '+x+','+z,x,z}))
   ];
-  // Six new solid entrances (including the full-size Furna) occupy a few hundred cells.
-  // Require the established 71 destinations AND six new reachable interaction mouths.
-  assert.equal(targets.length,71);assert.equal(CITY_ADVENTURE_SITES.length,6);assert.ok(q.length>33500);
+  // Ten solid entrances (including the full-size Furna) occupy a few hundred cells.
+  // Require the established 71 destinations AND ten reachable interaction mouths.
+  assert.equal(targets.length,71);assert.equal(CITY_ADVENTURE_SITES.length,10);assert.ok(q.length>33200);
   for(const t of targets)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-t.x,p.y/UNIT-t.z)<.6),t.id);
   for(const s of CITY_ADVENTURE_SITES)assert.ok(q.some(p=>Math.hypot(p.x/UNIT-s.x,p.y/UNIT-s.z)<=s.range&&cityAdventureTarget({id:'santuario-ampliado',actor:p},s.id)),s.id);
 });

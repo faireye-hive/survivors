@@ -43,5 +43,5 @@ colisão do jogo, leu-se a inscrição e resolveu-se todo o circuito pelos
 botões reais, com saldo 32 → 44 moedas e sem duplicar o prêmio em nova
 interação. Em mobile touch (420×780) percorreu-se a trilha e leu-se a
 inscrição com o botão de interação. Sem erros JavaScript nessas sessões.
-Ainda falta migrar a montanha, o vulcão, os planetas e as outras regiões
-históricas; esta entrega não altera esses mapas.
+Sequência: [quatro expedições adicionais](EXPEDICOES-NOVO-SANTUARIO.md).
+Ainda falta migrar a montanha, o vulcão e os planetas.

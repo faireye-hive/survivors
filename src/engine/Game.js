@@ -1,3 +1,4 @@
+import {AMBER_MINE_LORE} from '../world/AmberMine.js';
 import {cityDaoTargets} from '../world/CityDaoAccess.js';
 import {cityAdventureTarget,cityAdventureReturnSite,positionAtCityAdventureExit} from '../world/CityAdventureAccess.js';
 import {avoidSpiderCore} from '../world/SpiderBoss.js';
@@ -6,7 +7,7 @@ import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArc
 import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
 import {citySupplyTarget,visitCitySupply} from '../world/CitySupply.js';
 import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
-import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
+import {CITY_ID,CITY_ENTRY,CITY_SEWER,cityGround,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
 import {RAIN_DEVICES,rainTarget,commitRain} from '../world/RainArchive.js';
@@ -246,9 +247,11 @@ export class Game {
     this.interior.jumpQueued=true;
     return true;
   }
-  openValleyRoom(id,point=RUIN_START){
-    this.interior={id,actor:{x:point.x,y:point.y,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8};
+  openValleyRoom(id,point=RUIN_START,cityReturn=null){
+    this.interior={id,actor:{x:point.x,y:point.y,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8,...(cityReturn?{cityAdventureReturn:cityReturn}:{})};
     this.afterValleyTransition();
+    if(this.valley?.[id])return this.missionEvent('valley:'+id);
+    return '';
   }
   afterValleyTransition(){
     cancelDodge(this.player);
@@ -265,10 +268,13 @@ export class Game {
   valleyInteraction(target){
     const active=this.interior;
     const here=active&&valleyTarget(active.id,active.actor,this.valley);
-    if(!here||here.kind!==target.kind||here.id!==target.id||this.state!=='playing')return false;
+    if(!here||here.kind!==target.kind||here.id!==target.id||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
     if(here.kind==='valley-exit'){
       const door=VALLEY_SITES[active.id];
       if(!nearValleyPoint(active.actor,RUIN_EXIT))return false;
+      // A connected dungeon exits at its own surface entrance, not wherever
+      // the traveller entered the underground network.
+      if(active.cityAdventureReturn)return this.restoreCityAdventure(active,cityAdventureReturnSite(active.id,'entry',active.id));
       this.player.x=door.x;this.player.y=door.y+42;
       this.player.vx=this.player.vy=0;this.interior=null;
       this.farm=getFarm();this.farmTimer=.8;this.campaign=getCampaign();
@@ -278,23 +284,33 @@ export class Game {
       const notice=applyValleyAction(this.valley,here.id);
       if(!notice)return false;
       saveValley(this.valley);
-      this.interactionMessage=notice;this.interactionMessageTime=6.5;
+      const event=this.valley[active.id]&&isValleyRoom(active.id)?this.missionEvent('valley:'+active.id):'';
+      this.interactionMessage=notice+event;this.interactionMessageTime=6.5;
       if(this.valley[here.id])this.audio.play('level');
       this.updateRoomTarget();this.ui.update(this,true);return true;
     }
-    if(isValleyRoom(here.to)){this.openValleyRoom(here.to,here.point);return true;}
+    // Preserve the starting surface across links chained through the cave,
+    // abandoned house or city sewer. A room reached from the old Vale
+    // continues to use the original exits.
+    let cityReturn=active.cityAdventureReturn??null,ancestor=active;
+    for(let depth=0;!cityReturn&&ancestor&&depth<5;depth++,ancestor=ancestor.parentRoom){
+      if(ancestor.cityReturn?.id===CITY_ID)cityReturn={city:ancestor.cityReturn,originId:here.id};
+    }
+    if(isValleyRoom(here.to)){this.openValleyRoom(here.to,here.point,cityReturn);return true;}
     // A shortcut opens into the existing room graph. Build a fresh path to the
     // sewer so old exits still lead where their signs say, regardless of entry.
     const sewer=roomSession(SEWER_ID,this.gaze);
     Object.assign(sewer.actor,{x:SEWER_CAVE_LINK.x,y:SEWER_CAVE_LINK.y});
     sewer.valleyEntry=true;
+    if(cityReturn){sewer.cityReturn=cityReturn.city;sewer.cityAdventureReturn=cityReturn;}
     const cave=roomSession(CAVE_ID,this.gaze);
-    cave.parentRoom=sewer;
+    cave.parentRoom=sewer;if(cityReturn)cave.cityAdventureReturn=cityReturn;
     const room=here.to===CAVE_ID?cave:roomSession(ABANDONED_ID,this.gaze,roomObstacles(ABANDONED_ID));
     if(here.to===ABANDONED_ID){
       Object.assign(cave.actor,{x:CAVE_LINKS.house.x,y:CAVE_LINKS.house.y});
       room.parentRoom=cave;
     }
+    if(cityReturn)room.cityAdventureReturn=cityReturn;
     Object.assign(room.actor,{x:here.point.x,y:here.point.y});room.hintUntil=8;
     this.interior=room;this.afterValleyTransition();return true;
   }
@@ -392,7 +408,14 @@ export class Game {
       const exit=sewerExitNear(room.actor);
       if(!exit)return false;
       if(exit.id==='village'&&room.cityReturn){
-        this.interior=room.cityReturn;this.gaze=room.outsideGaze;
+        this.interior=room.cityReturn;
+        // The city's hatch is the physical surface corresponding to the
+        // underground village exit, even when the route began in a crypt.
+        if(room.valleyEntry){
+          const {x,z}=CITY_SEWER;
+          Object.assign(this.interior.actor,{x:x*50,y:z*50,h:cityGround(x,z)+.055,vx:0,vy:0});
+        }
+        this.gaze=room.outsideGaze;
         this.input.reset();this.syncLook();this.farm=getFarm();this.farmTimer=.8;
         this.updateRoomTarget();this.ui.update(this,true);return true;
       }
@@ -480,6 +503,12 @@ export class Game {
       this.interior===city&&cityAdventureTarget(city,id)?.key===id;
     if(!atGate())return false;
     if(id==='meteor')return this.fallToCinder(city);
+    if(isValleyRoom(id)){
+      city.actor.vx=city.actor.vy=0;
+      const progress=this.openValleyRoom(id,RUIN_START,{city,originId:id});
+      this.explorationNotice('Investigue '+VALLEY_SITES[id].name+'. Os caminhos subterrâneos podem ligar outras ruínas.'+progress,10);
+      return true;
+    }
     if(!EXPLORATION_BY_ID[id]?.room)return false;
     if(id===AERIE_ID&&!loadedDragonArt()){
       if(this.loadingCityAdventure===city)return true;
@@ -498,7 +527,7 @@ export class Game {
   }
   openDiscoverySite(id,city=null){
     const site=EXPLORATION_BY_ID[id];
-    if(!site)return false;
+    if(!site||site.cityOnly&&!city)return false;
     const found=recordDiscovery(this.discoveries,id);
     if(site.room){
       const spawn=explorationRoomSpawn(site.room,site.face);
@@ -560,7 +589,10 @@ export class Game {
       const bell=bellTarget(room,this.town?.wallet);
       if(room.bellChoice&&bell?.key!==room.bellChoice)room.bellChoice=null;
       this.nearbyInteraction=at?{kind:'cinder-point',label:'E · '+(at.id==='lift'||at.id==='archive'?'Voltar à superfície':'Examinar: '+at.name)}:bell;
-    }else if(valley||isValleyRoom(room.id))this.nearbyInteraction=valley;
+    }else if(valley||isValleyRoom(room.id)){
+      const s=valley?.kind==='valley-exit'&&room.cityAdventureReturn?cityAdventureReturnSite(room.id,'entry',room.id):null;
+      this.nearbyInteraction=s?{...valley,label:'E · Subir: '+s.name+' · Novo Santuário'}:valley;
+    }
     else if(hasExplorationRoom(room.id)){
       const exit=explorationExitNear(room.id,p);
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
@@ -1083,7 +1115,8 @@ export class Game {
     if(target.kind==='exploration-lore'){
       const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
         teia:'Os casulos antigos ainda guardam restos de uma expedição.',
-        atalho:'As caixas vazias têm a mesma marca das Ruínas do Vigia.'};
+        atalho:'As caixas vazias têm a mesma marca das Ruínas do Vigia.',
+        'mina-ambar':AMBER_MINE_LORE};
       const r=this.interior,site=r&&EXPLORATION_ROOMS[r.id]?.tiles.find(t=>['k','s','b'].includes(t.tile));
       if(!site||Math.hypot(r.actor.x-site.x*50,r.actor.y-site.z*50)>69)return false;
       this.explorationNotice((r.id==='eco'&&this.recordStory('eco'))||notes[r.id],12);return true;

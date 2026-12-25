@@ -1,4 +1,4 @@
-import {cityAdventureReserve} from '../../../world/CityAdventureSites.js';
+import {cityAdventureLandmarkReserve} from '../../../world/CityAdventureSites.js';
 import {CITY_ROAD_LINES,cityRoadDistance} from '../../../world/CityRoads.js';
 // Authored scenery follows the *same* centre lines as the atlas and collision.
 // Small non-solid verge decorations only; no paths or save data are modified.
@@ -37,7 +37,11 @@ const themes=Object.freeze({
  'city-west':['fern','#618545','#e1b456','#7c8066'],
  'city-north':['flower','#71944c','#bca4e3','#a3a298'],
  'city-east':['reed','#61876b','#e4d6a6','#869b91'],
- 'city-south':['flower','#8d9e4e','#eabe64','#927f60']
+ 'city-south':['flower','#8d9e4e','#eabe64','#927f60'],
+ 'city-ambar':['crystal','#8b6c41','#d0963d','#765e50'],
+ 'city-abadia':['flower','#849564','#e3d4ad','#b6ae98'],
+ 'city-cisternas':['reed','#648b75','#b8cbbb','#69878a'],
+ 'city-estelas':['rune','#8a7555','#d5ad65','#81736c']
 });
 export const SCENIC_THEMES=themes;
 const hash=(a,b)=>{const v=Math.sin((a+17)*124.51+(b+5)*78.233)*43758.5453;return v-Math.floor(v);};
@@ -52,11 +56,11 @@ export function safeValleyMargin(x,z){
 }
 // Four exterior approaches are aligned to the actual Blender road formula.
 // Keep the bridge, city gate landings and farm crossings open.
-const cityThemes={'pico-sem-nome':'pico-sem-nome',poente:'city-west',pedreira:'city-west',carvoeiro:'city-west',bosque:'city-west',vigia:'city-north',marco:'city-north',serra:'city-north','leste-portao':'city-east',aguadeiro:'city-east',travessia:'city-east',malote:'city-east',farol:'city-east',horta:'city-south','campos-oeste':'city-south','campos-leste':'city-south','eco-gruta':'city-north','teia-ninho':'city-east','atalho-varzea':'city-east','atalho-barranco':'city-east','fenda-cinza':'city-south','furna-brasas':'city-west'};
+const cityThemes={'pico-sem-nome':'pico-sem-nome',poente:'city-west',pedreira:'city-west',carvoeiro:'city-west',bosque:'city-west',vigia:'city-north',marco:'city-north',serra:'city-north','leste-portao':'city-east',aguadeiro:'city-east',travessia:'city-east',malote:'city-east',farol:'city-east',horta:'city-south','campos-oeste':'city-south','campos-leste':'city-south','eco-gruta':'city-north','teia-ninho':'city-east','atalho-varzea':'city-east','atalho-barranco':'city-east','fenda-cinza':'city-south','furna-brasas':'city-west','trilha-ambar':'city-ambar','trilha-abadia':'city-abadia','trilha-cisternas':'city-cisternas','trilha-estelas':'city-estelas'};
 const cityRoutes=CITY_ROAD_LINES.map(r=>({id:cityThemes[r.id],width:r.width/2,points:r.points.filter((_,i)=>i%3===0)}));
 export function safeCityMargin(x,z){
  if(!finite(x,z)||x<CITY_BOUNDS.left+1||x>CITY_BOUNDS.right-1||z<CITY_BOUNDS.top+1||z>CITY_BOUNDS.bottom-1)return false;
- if(cityAdventureReserve(x,z,1)||Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5||cityRoadDistance(x,z)<.60)return false;
+ if(cityAdventureLandmarkReserve(x,z,1)||Math.abs(x)<51&&Math.abs(z)<43||Math.abs(x-cityRiverX(z))<10.5||cityRoadDistance(x,z)<.60)return false;
  if(CITY_FIELDS.some(f=>Math.abs(x-f.x)<f.w/2+1&&Math.abs(z-f.z)<f.d/2+1))return false;
  if([...Object.values(CITY_STATIONS),...Object.values(CITY_FAUNA_WATER),...CITY_RELICS,...CITY_TRAIL_SITES].some(p=>Math.hypot(x-p.x,z-p.z)<2.1))return false;
  const y=cityGround(x,z);

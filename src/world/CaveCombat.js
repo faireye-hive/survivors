@@ -1,4 +1,4 @@
-// Optional finite encounters in the two existing exploration caves.
+// Optional finite encounters in exploration dungeons.
 // Distances are normal game units (50/m). Nothing here uses the exterior
 // enemy spawn loop, which keeps these territories independent of the town.
 import {explorationRoomWalkable,moveInExplorationRoom,explorationRoomSpawn} from './ExplorationRooms.js';
@@ -6,6 +6,7 @@ import {activeWeapon} from '../data/activeWeapon.js';
 import {guardedDamage} from '../systems/AdventureDefense.js';
 import {artFor} from '../data/combatArts.js';
 import {incomingCreatureDamage} from '../data/adventureSkills.js';
+import {AMBER_MINE_ID,AMBER_MINE_NAME,AMBER_MINE_GUARDS,AMBER_MINE_CACHE,AMBER_MINE_RELIC,AMBER_MINE_REWARD} from './AmberMine.js';
 import {SPIDER_MATRIARCH,enterSpiderFrenzy,stepSpiderBoss} from './SpiderBoss.js';
 
 const enemy=(id,name,x,z,hp,damage,kind,windup,reach)=>Object.freeze({id,name,x:x*50,y:z*50,hp,damage,kind,windup,reach,radius:21});
@@ -15,7 +16,9 @@ export const CAVE_ENCOUNTERS=Object.freeze({
   enemy('prismatic','Sentinela de cristal',2.65,1.325,70,10,'crystal',1.15,59)]),
  teia:cave('Covil das Teias','Medalhão da Expedição Perdida',30,5.3,-6.625,[
   enemy('weaver','Tecelã das sombras',-2.65,1.325,56,8,'spider',.88,52),
-  Object.freeze({...enemy('warden','Matriarca das Teias',2.65,-3.975,196,12,'spider',1.24,67),radius:SPIDER_MATRIARCH.defenseRadius,boss:SPIDER_MATRIARCH})])
+  Object.freeze({...enemy('warden','Matriarca das Teias',2.65,-3.975,196,12,'spider',1.24,67),radius:SPIDER_MATRIARCH.defenseRadius,boss:SPIDER_MATRIARCH})]),
+ [AMBER_MINE_ID]:cave(AMBER_MINE_NAME,AMBER_MINE_RELIC,AMBER_MINE_REWARD,AMBER_MINE_CACHE.x,AMBER_MINE_CACHE.z,
+  AMBER_MINE_GUARDS.map(q=>Object.freeze({...enemy(q.id,q.name,q.x,q.z,q.hp,q.damage,'amber',q.windup,q.reach),radius:q.radius??21})))
 });
 const valid=(id)=>Object.hasOwn(CAVE_ENCOUNTERS,id);
 export function cleanCaveCombat(raw){
@@ -171,7 +174,7 @@ export function stepCaveCombat(g,dt,write){
    const target=engaged?p:{x:e.homeX,y:e.homeY},dist=distance(target,e);
    e.phase=engaged?'hunt':'idle';
    if(dist<2)continue;
-   const speed=e.kind==='crystal'?39:57,step=Math.min(dist,speed*d);
+   const speed=e.kind==='crystal'?39:e.kind==='amber'?44:57,step=Math.min(dist,speed*d);
    const n=moveInExplorationRoom(room.id,e,(target.x-e.x)*step/dist,(target.y-e.y)*step/dist,e.radius);
    if(distance(n,{x:e.homeX,y:e.homeY})<130){e.x=n.x;e.y=n.y;e.yaw=Math.atan2(target.x-e.x,target.y-e.y);}
   }

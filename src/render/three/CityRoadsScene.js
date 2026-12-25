@@ -50,7 +50,11 @@ const labels=[
  {id:'travessia',text:['TRAVESSIA','↑ caminho do leste'],p:[85,3.5],yaw:Math.PI/2},
  {id:'farol',text:['FAROL','↖ trilha setentrional'],p:[98,-4.5],yaw:Math.PI/2},
  {id:'horta',text:['HORTAS','↓ talhões do sul'],p:[4.2,43.5],yaw:Math.PI},
- {id:'campos',text:['TALHÕES','← poente · nascente →'],p:[3.8,57.8],yaw:Math.PI}
+ {id:'campos',text:['TALHÕES','← poente · nascente →'],p:[3.8,57.8],yaw:Math.PI},
+ {id:'trilha-ambar',text:['MINA DO ÂMBAR','trilha da pedreira'],p:[-72,-27],yaw:0},
+ {id:'trilha-abadia',text:['ABADIA DO SINO','trilha da serra'],p:[32,-72],yaw:0},
+ {id:'trilha-cisternas',text:['CIDADE AFUNDADA','trilha das comportas'],p:[91,4],yaw:Math.PI},
+ {id:'trilha-estelas',text:['DESFILADEIRO DAS ESTELAS','trilha dos monólitos'],p:[-40,79],yaw:Math.PI/2}
 ];
 function clearSign(x,z){
  const h=cityGround(x,z);
