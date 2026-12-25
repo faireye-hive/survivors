@@ -1,5 +1,6 @@
 import {readRain,RAIN_HINT,RAIN_NOTE,RAIN_SIGILS,RAIN_DEVICES} from '../world/RainArchive.js';
 import {SPECIES} from '../world/FieldFauna.js';
+import {CITY_FAUNA_SPECIES,CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
 import {BELL_TITLE,BELL_PAGES,bellState,bellHint} from '../world/CinderBell.js';
 import {contractBoard} from './ContractBoard.js';
 import {mainStoryJournal} from './MainStoryJournal.js';
@@ -87,6 +88,13 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
     notes.append(node('strong',known?s.name+' · '+s.habitat:s.habitat+' · rastro não identificado'),node('p',known?s.notes:s.hint));
   }
   list.append(notes);
+  const cityNotes=node('details','');cityNotes.className='popover-entry';
+  cityNotes.append(node('summary','Fauna do Novo Santuário · '+(game.cityFaunaNotes?.size??0)+' / '+Object.keys(CITY_FAUNA_SPECIES).length));
+  for(const [id,s] of Object.entries(CITY_FAUNA_SPECIES)){
+    const known=game.cityFaunaNotes?.has(id),habitat=CITY_FAUNA_HABITATS.filter(h=>h.species===id).map(h=>h.name).join(' · ')||'Novo Santuário';
+    cityNotes.append(node('strong',known?s.name+' · '+habitat:habitat+' · rastro não identificado'),node('p',known?s.notes:'Siga a trilha até os arredores e aproxime-se com calma.'));
+  }
+  list.append(cityNotes);
   const rain=readRain(wallet.rainArchive);
   if(rain){
     const page=node('details','');page.className='popover-entry';page.append(node('summary','Arqueologia · Arquivo da Chuva'));
