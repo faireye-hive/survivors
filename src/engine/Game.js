@@ -1,3 +1,6 @@
+import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArchive} from '../world/CityRelics.js';
+import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
+import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
 import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
 import {loadCityArt,loadedCityArt} from '../render/three/SantuarioCityScene.js';
@@ -24,6 +27,7 @@ import {METEOR,crossesMeteor,knowsMeteor,rememberMeteor} from '../world/Meteor.j
 import {bellTarget,useBell} from '../world/CinderBell.js';
 import {CINDER_ID,CINDER_START,CINDER_CHECKPOINT,CINDER_FALL_SECONDS,cinderPointNear,moveInCinder} from '../world/Cinder.js';
 import {EXPLORATION_SITES,EXPLORATION_BY_ID,TRAP,explorationNear,loadDiscoveries,recordDiscovery,moveAtExplorationWall,tunnelExitSite} from '../world/Exploration.js';
+import {beginCaveCombat,caveTarget,collectCaveRelic,stepCaveCombat} from '../world/CaveCombat.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom,explorationRoomSpawn,explorationExitNear,moveInExplorationRoom} from '../world/ExplorationRooms.js';
 import {ADVENTURE} from '../data/territories.js';
 import {POTTER_HOME_ID} from '../world/PotteryQuarter.js';
@@ -328,6 +332,15 @@ export class Game {
     this.ui.closeInfo?.();this.ui.update(this,true);
     return true;
   }
+  enterWhisper(){
+    const parent=this.interior;
+    if(this.state!=='playing'||this.paused||this.safeZoneOpen||parent?.id!==SEWER_ID||!nearWhisperLink(parent.actor))return false;
+    parent.actor.vx=parent.actor.vy=0;
+    this.interior={id:WHISPER_ID,actor:{...WHISPER_START,vx:0,vy:0,facing:-Math.PI/2},time:0,hintUntil:8,parentRoom:parent,outsideGaze:{...this.gaze},whisperAlert:0,whisperCreature:null};
+    this.gaze={yaw:0,pitch:-.06};this.input.reset();this.syncLook();
+    this.explorationNotice('Galerias dos Sussurros. Afugente as criaturas com E (luz), retire os escombros e procure a Câmara da Lua. O retorno está sempre livre.',10);
+    return true;
+  }
   goDeeper(id){
     const parent=this.interior;
     if(!parent||this.state!=='playing'||this.paused||this.safeZoneOpen)return false;
@@ -361,7 +374,7 @@ export class Game {
       return true;
     }
     if(room.parentRoom){
-      const atExit=room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
+      const atExit=room.id===WHISPER_ID?nearWhisperExit(room.actor):room.id===CAVE_ID?nearCaveLink(room.actor)==='sewer':nearRoomExit(room.actor);
       if(!atExit)return false;
       this.interior=room.parentRoom;this.gaze=room.outsideGaze;
       this.input.reset();this.syncLook();this.updateRoomTarget();this.ui.update(this,true);
@@ -455,10 +468,11 @@ export class Game {
       const spawn=explorationRoomSpawn(site.room,site.face);
       this.interior={id:site.room,actor:{x:spawn.x,y:spawn.y,vx:0,vy:0,facing:spawn.yaw-Math.PI/2},
         time:0,hintUntil:8};
+      beginCaveCombat(this.interior,this.town.wallet);
       this.afterValleyTransition();
       this.gaze={yaw:spawn.yaw,pitch:-.03};this.syncLook();
     }
-    this.explorationNotice((found?`Descoberta: ${site.name}. +${ADVENTURE_REWARDS.discovery} XP de aventura. `:'')+site.note+this.missionEvent('site:'+id));
+    this.explorationNotice((found?`Descoberta: ${site.name}. +${ADVENTURE_REWARDS.discovery} XP de aventura. `:'')+site.note+(this.interior?.caveCombat?' Guardiões territoriais: F ataca, R usa técnica. Recupere a relíquia ao fundo.':'')+this.missionEvent('site:'+id));
     if(found)this.audio.play('level');
     return true;
   }
@@ -482,10 +496,12 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
     if(room.id===SEA_ID){this.nearbyInteraction=seaTarget(room);this.interactionHint=this.nearbyInteraction?.label??null;return;}
+    if(room.id===WHISPER_ID){this.nearbyInteraction=whisperTarget(room,this.town.wallet);this.interactionHint=this.nearbyInteraction?.label??null;return;}
     const valley=valleyTarget(room.id,p,this.valley);
     if(room.id===CINDER_ID){
       const at=room.fall<=0?cinderPointNear(p):null;
@@ -497,9 +513,10 @@ export class Game {
       const exit=explorationExitNear(room.id,p);
       const lore=EXPLORATION_ROOMS[room.id].tiles.find(t=>['k','s','b'].includes(t.tile));
       const observation=room.id===AERIE_ID&&observationNear(p);
+      const cache=caveTarget(room,this.town.wallet);
       this.nearbyInteraction=exit?{kind:'exploration-exit',label:'E · Subir: '+tunnelExitSite(room.id,exit.id).name}:
         observation?{kind:'aerie-study',key:observation.id,label:'E · '+observation.label}:
-        lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null;
+        cache??(lore&&Math.hypot(p.x-lore.x*50,p.y-lore.z*50)<=69?{kind:'exploration-lore',label:'E · Examinar este lugar'}:null);
     }else if(room.id===CELESTIAL_ID){
       const gate=celestialGateNear(p);
       this.nearbyInteraction=gate?{kind:'planet-gate',key:gate,label:'E · '+PLANETS[gate].name+' · Perigo '+PLANETS[gate].level}:
@@ -511,7 +528,7 @@ export class Game {
     }else if(room.id===SEWER_ID){
       const exit=sewerExitNear(p);
       this.nearbyInteraction=exit?{kind:'room-exit',label:`E · Subir: ${room.cityReturn?(exit.id==='village'?'Novo Santuário':exit.name+' (Vale antigo)'):exit.name}`}
-        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:null;
+        : nearSewerCave(p)?{kind:'room-cave',label:'E · Seguir pelo ramal de terra'}:nearWhisperLink(p)?{kind:'whisper-enter',label:'E · Investigar Galerias dos Sussurros'}:null;
     } else if(room.id===CAVE_ID){
       const link=nearCaveLink(p);
       this.nearbyInteraction=link==='house'?{kind:'room-abandoned',label:'E · Abrir a passagem da ilha'}
@@ -523,9 +540,10 @@ export class Game {
     }else this.nearbyInteraction=null;
     this.interactionHint=this.nearbyInteraction?.label??null;
   }
-  stepRoom(dt){
+  stepRoom(dt,{strike=false,technique=false}={}){
     const room=this.interior,p=room.actor;
     room.time+=dt;
+    if(room.caveCombat&&this.ui?.currentPanel){p.vx=p.vy=0;this.input.reset();return;}
     this.interactionMessageTime=Math.max(0,this.interactionMessageTime-dt);
     const movement=this.input.vector();
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
@@ -585,12 +603,13 @@ export class Game {
     }else{
       const speed=this.player.speed*.82;
       const dx=v.x*speed*dt,dy=v.y*speed*dt;
-      const next=isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
+      const next=room.id===WHISPER_ID?moveInWhisper(whisperState(this.town.wallet),p,dx,dy,this.player.radius):isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
         hasExplorationRoom(room.id)?moveInExplorationRoom(room.id,p,dx,dy,this.player.radius):
           moveInRoom(room,dx,dy,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
+    if(room.id===WHISPER_ID){const warning=stepWhisper(room,this.player,this.town.wallet,dt);if(warning){this.interactionMessage=warning;this.interactionMessageTime=3.2;}}
     if(room.id===AERIE_ID){
       const response=updateNestGuard(room,dt);
       if(response){
@@ -600,6 +619,7 @@ export class Game {
     }
     if(this.viewMode===FIRST)p.facing=this.gaze.yaw-Math.PI/2;
     else if(Math.abs(p.vx)+Math.abs(p.vy)>1)p.facing=Math.atan2(p.vy,p.vx);
+    if(room.caveCombat){stepCaveCombat(this,dt,saveTownWallet);if(strike)useCombatAction(this,'attack');if(technique)useCombatAction(this,'art');}
     this.updateRoomTarget();
     if(this.input.consumeKey('KeyE'))this.interact();
     if(this.interior)this.ui.update(this);
@@ -623,7 +643,7 @@ export class Game {
     const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR');
     this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.eagleFlight){tickFlight(this,dt);return;}
-    if(this.interior){this.stepRoom(dt);return;}
+    if(this.interior){this.stepRoom(dt,{strike,technique});return;}
     this.worldTime+=dt;
     if(this.orcLife)stepOrcLife(this.orcLife,dt,valleyElapsed(this.town?.economy,this.worldTime),this.player);
     const movement=this.input.vector(),p=this.player;
@@ -872,7 +892,16 @@ export class Game {
     if(this.safeZoneOpen||this.paused||target.kind==='project'||this.interior?.id===CITY_ID&&this.ui?.currentPanel==='records')return false;
     if(target.kind==='city-door')return this.enterSantuarioCity();
     if(target.kind==='city-sewer')return this.enterCitySewer();
+    if(target.kind==='city-relic'){
+      const result=visitCityRelic(this,target.key,saveTownWallet);
+      if(result?.message)this.explorationNotice(result.message,10);
+      this.updateInteractionTarget();this.ui.update(this,true);return result?.ok??false;
+    }
     if(target.kind==='guild-point'){
+      if(target.key==='archive'){
+        const delivered=visitCityRelicArchive(this,saveTownWallet);
+        if(delivered){if(delivered.message)this.explorationNotice(delivered.message,10);this.updateInteractionTarget();this.ui.update(this,true);return delivered.ok;}
+      }
       const result=visitGuild(this,target.key,saveTownWallet);
       if(!result.ok){if(result.message)this.explorationNotice(result.message);return false;}
       this.explorationNotice(result.message,7);
@@ -896,6 +925,11 @@ export class Game {
     if(target.kind==='dispatch-stop'){
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
+    }
+    if(target.kind==='city-trail'){
+      const result=visitCityTrail(this,target.key,saveTownWallet);
+      if(result.message)this.explorationNotice(result.message,9);
+      this.updateInteractionTarget();this.ui.update(this,true);return result.ok;
     }
     if(target.kind==='city-fauna'){
       if(!this.renderer?.isCityAnimalVisible(target.key))return false;
@@ -971,6 +1005,7 @@ export class Game {
       if(!s||target.key!==s.id)return false;
       this.explorationNotice(s.text+this.missionEvent('aerie:'+s.id),12);return true;
     }
+    if(target.kind==='cave-relic'){const r=collectCaveRelic(this,target.key,saveTownWallet);if(r.message)this.explorationNotice(r.message,8);return r.ok;}
     if(target.kind==='exploration-lore'){
       const notes={eco:'Cristais azuis iluminam um lago raso entre as pedras.',
         teia:'Os casulos antigos ainda guardam restos de uma expedição.',
@@ -1009,6 +1044,9 @@ export class Game {
       if(result.changed){saveExpedition(room.id,s);this.audio.play(target.key==='altar'?'level':'pickup');}
       this.explorationNotice(result.text,9);return true;
     }
+    if(target.kind==='whisper-enter')return this.enterWhisper();
+    if(target.kind==='whisper-exit')return this.leaveRoom();
+    if(target.kind==='whisper-action'){const result=whisperAction(this,target.key,saveTownWallet);if(!result)return false;this.explorationNotice(result,8);return true;}
     if(target.kind==='room-exit')return this.leaveRoom();
     if(target.kind==='room-cave')return this.goDeeper(CAVE_ID);
     if(target.kind==='room-abandoned')return this.goDeeper(ABANDONED_ID);

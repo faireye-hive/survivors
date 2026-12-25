@@ -1,3 +1,5 @@
+import {canUseCaveCombat,caveAttack} from '../world/CaveCombat.js';
+import {saveTownWallet} from '../world/TownLife.js';
 import {isAdventure} from '../data/territories.js';
 import {canAutoTarget,recordTerritoryDefeat} from './TerritorialEnemies.js';
 import { WEAPONS } from '../data/weapons.js';
@@ -91,10 +93,11 @@ function fire(g,w,target){
 // Only explicit actions create manual attacks. The same hurt/trace functions
 // used by auto combat enforce armor, cover, pierce, ownership and rewards.
 export function canUseCombatActions(g){
-  return isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&!g.eagleFlight&&g.player.hp>0&&
+  return canUseCaveCombat(g)||isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&!g.eagleFlight&&g.player.hp>0&&
     !insideFortress(g,g.player)&&!onVolcanicTrail(g,g.player);
 }
 export function useCombatAction(g,action){
+  if(g.interior?.caveCombat)return caveAttack(g,action,saveTownWallet);
   if(!canUseCombatActions(g))return false;
   const p=g.player, angle=g.viewMode===FIRST?g.gaze.yaw-Math.PI/2:p.facing;
   if(action==='attack'){

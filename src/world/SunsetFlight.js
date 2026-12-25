@@ -1,3 +1,5 @@
+import {advanceAerialSurvey,aerialSurveyProgress,beginAerialSurvey,finishAerialSurvey,nearestSurveySite,AERIAL_SURVEY_ITEM,SURVEY_HEIGHT_TOLERANCE} from './AerialSurvey.js';
+import {saveTownWallet} from './TownLife.js';
 // Arcade flight over a bounded surface region. No airborne coordinates are saved:
 // return/landing restores the exact point at which the player mounted.
 export const ROOST=Object.freeze({x:14,z:24});
@@ -27,7 +29,7 @@ export function roostTarget(game){
   const x=ROOST.x*U,y=ROOST.z*U, d=Math.hypot(game.player.x-x,game.player.y-y);
   if(d>125)return null;
   const mem=game.eagleJournal??{invited:false,best:0},can=game.player.classId==='ranger'||mem.invited;
-  return {kind:'eagle-roost',x,y,dist:d,label:'E · '+(can?'Montar a Águia do Poente':'Ler o convite da falcoeira')+(mem.best?' · melhor '+mem.best+'/3':'')};
+  return {kind:'eagle-roost',x,y,dist:d,label:'E · '+(can?'Montar a Águia do Poente':'Ler o convite da falcoeira')+(mem.best?' · melhor '+mem.best+'/3':'')+(aerialSurveyProgress(game.town?.wallet).enabled&&!aerialSurveyProgress(game.town?.wallet).completed?' · Carta Celeste '+aerialSurveyProgress(game.town?.wallet).count+'/3':'')};
 }
 // Keep walking players outside the low stone perch; this only affects ~2 m
 // around a naturally tree-free spot, never the rest of the farm or village.
@@ -43,6 +45,14 @@ export function flightHint(f){
   if(f.phase==='return'||f.phase==='land')return 'Retorno ao poleiro · pouso automático';
   if(f.phase==='launch')return 'E · Pedir pouso · decolando';
   if(f.limit)return 'E · Pousar · Limite do vale · vire para dentro';
+  const survey=nearestSurveySite(f);
+  if(survey){
+    const {site,distance}=survey,angle=wrap(Math.atan2(site.x-f.x,site.z-f.z)-f.yaw),relative=Math.abs(angle)<.45?'à frente':Math.abs(angle)>2.5?'atrás':angle>0?'à esquerda':'à direita';
+    const count=[1,2,4].filter(bit=>f.surveyMask&bit).length;
+    const lift=Math.abs(f.height-site.height)<=SURVEY_HEIGHT_TOLERANCE?'':f.height<site.height?' · suba':' · desça';
+    return 'E · Pousar · Carta '+count+'/3 · '+site.name+' · '+Math.round(distance)+' m '+relative+' · alvo '+site.height+' m'+lift+(distance<=2.8?' · solte para mapear':'')+' · alt. '+Math.round(f.height)+' m';
+  }
+  if(f.surveyEnabled&&f.surveyMask===7)return 'Carta 3/3 · E para retornar e receber o mapa · Correntes '+f.seals+'/3';
   let m=null,distance=Infinity;
   for(let i=0;i<FLIGHT_MARKS.length;i++){
     if(f.claimed&(1<<i))continue;
@@ -78,9 +88,9 @@ export function eagleAction(g,store){
     g.updateInteractionTarget();g.ui.update(g,true);return true;
   }
   g.eagleFlight={phase:'launch',x:ROOST.x,z:ROOST.z,height:.78,targetHeight:13,speed:0,yaw:0,bank:0,time:0,seals:0,crossed:0,claimed:0,limit:false,
-    outsideGaze:{...g.gaze},homeX:g.player.x,homeY:g.player.y};
+    ...beginAerialSurvey(g.town?.wallet),outsideGaze:{...g.gaze},homeX:g.player.x,homeY:g.player.y};
   g.player.vx=g.player.vy=0;g.gaze={yaw:Math.PI,pitch:-.14};g.input.reset();
-  g.interactionMessage='Voo livre no vale · solte para pairar. E retorna ao poleiro; V muda a câmera.';g.interactionMessageTime=7;
+  g.interactionMessage=g.eagleFlight.surveyEnabled?'Cartografe três marcos azuis. Solte os comandos no alvo para pairar; E retorna ao poleiro.':'Voo livre no vale · solte para pairar. E retorna ao poleiro; V muda a câmera.';g.interactionMessageTime=7;
   targets(g);g.ui.closeInfo?.();g.ui.update(g,true);return true;
 }
 export function advanceFlight(f,dt,v={x:0,y:0},lift=0){
@@ -109,6 +119,7 @@ export function advanceFlight(f,dt,v={x:0,y:0},lift=0){
         f.seals++;f.claimed|=1<<i;f.crossed=f.claimed;
       }
     });
+    advanceAerialSurvey(f,dt);
   }else if(f.phase==='return'){
     f.speed=0;f.limit=false;
     const dx=ROOST.x-f.x,dz=ROOST.z-f.z,dist=Math.hypot(dx,dz),d=Math.min(10*dt,dist);
@@ -119,7 +130,7 @@ export function advanceFlight(f,dt,v={x:0,y:0},lift=0){
   return false;
 }
 export function tickFlight(g,dt,store){
-  const f=g.eagleFlight,angle=f.yaw,prior=f.seals;
+  const f=g.eagleFlight,angle=f.yaw,prior=f.seals,priorSurvey=f.surveyMask;
   if(g.input.consumeKey('KeyE'))eagleAction(g,store);
   const held=g.input.held;
   const lift=Number(Boolean(held?.has('Space')||held?.has('KeyQ')))-Number(Boolean(held?.has('ShiftLeft')||held?.has('ShiftRight')||held?.has('KeyC')));
@@ -129,12 +140,17 @@ export function tickFlight(g,dt,store){
   g.worldTime+=dt;g.interactionMessageTime=Math.max(0,g.interactionMessageTime-dt);
   if(ended){
     const j=g.eagleJournal??=flightMemory(store);j.best=Math.max(j.best,f.seals);save(j,store);
+    const survey=finishAerialSurvey(g.town?.wallet,f,wallet=>saveTownWallet(wallet,store));
+    if(survey?.saved)g.town.wallet=survey.wallet;
     g.player.x=f.homeX;g.player.y=f.homeY;g.player.vx=g.player.vy=0;g.gaze=f.outsideGaze;g.eagleFlight=null;
     g.player.inv=Math.max(g.player.inv||0,1);g.input.reset();g.syncLook();g.interactionMessage='Pouso no poleiro. Correntes: '+f.seals+'/3 · melhor '+j.best+'/3.';g.interactionMessageTime=7;
+    if(survey?.saved)g.interactionMessage=survey.completed?'Cartografia concluída: '+AERIAL_SURVEY_ITEM+' e 16 moedas.':'Anotações salvas: '+survey.count+'/3 marcos. Volte para completar a carta.';
+    else if(survey&&!survey.saved)g.interactionMessage='Não foi possível salvar as anotações. Retorne aos marcos para tentar novamente.';
     g.updateInteractionTarget();g.ui.update(g,true);return;
   }
   g.player.x=f.x*U;g.player.y=f.z*U;g.player.vx=g.player.vy=0;g.player.facing=Math.PI/2-f.yaw;
   if(prior!==f.seals){g.interactionMessage='Corrente registrada: '+f.seals+'/3';g.interactionMessageTime=3;}
+  if(priorSurvey!==f.surveyMask){const count=aerialSurveyProgress(g.town?.wallet,f).count;g.interactionMessage=count===3?'Os três marcos foram mapeados. Retorne ao poleiro (E).':'Marco cartografado: '+count+'/3';g.interactionMessageTime=4;}
   targets(g);g.ui.update(g);
 }
 

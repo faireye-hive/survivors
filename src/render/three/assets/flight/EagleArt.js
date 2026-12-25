@@ -1,5 +1,6 @@
 import * as T from 'three';
 import raw from './EagleMesh.js';
+import {AERIAL_SURVEY_SITES} from '../../../../world/AerialSurvey.js';
 import {ROOST,MARKS,trackPoint} from '../../../../world/SunsetFlight.js';
 import {surfaceElevation} from '../../../../world/Volcano.js';
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -31,7 +32,7 @@ export function poseEagle(bird,t,airborne,reduced=false){
   b.head.rotation.set(.025*amp*Math.sin(t*1.6),.12*amp*Math.sin(t*.70),0);b.tail.rotation.x=airborne?-.1+.035*amp*beat:0;
 }
 export function createEagleRoost(){
-  const root=new T.Group(),stand=new T.Group(),bird=eagle(),gates=new T.Group(),created=new Set();root.name='Poleiro do Poente';root.add(stand,bird,gates);
+  const root=new T.Group(),stand=new T.Group(),bird=eagle(),gates=new T.Group(),markers=new T.Group(),created=new Set();root.name='Poleiro do Poente';root.add(stand,bird,gates,markers);
   const add=(parent,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);created.add(g);created.add(m);return o;};
   const ink=c=>new T.MeshStandardMaterial({color:c,roughness:.85});
   const stone=ink(0x91816d),wood=ink(0x76533a),brass=ink(0xe0b973),blue=ink(0x39666a),rock=new T.DodecahedronGeometry(1,0),bar=new T.CylinderGeometry(.085,.11,1,8);
@@ -42,6 +43,19 @@ export function createEagleRoost(){
   add(stand,new T.SphereGeometry(.11,8,6),brass,-1.55,2.52,-.14);
   const border=new T.TorusGeometry(2.65,.075,6,36,Math.PI*1.86),markerMat=new T.MeshStandardMaterial({color:0xffdc8b,emissive:0xe29837,emissiveIntensity:.46,roughness:.7});
   for(const m of MARKS){const p=trackPoint(m.at,m.offset),o=add(gates,border,markerMat,p.x,surfaceElevation(p.x,p.z)+m.height+1.4,p.z);o.rotation.order='YXZ';o.rotation.y=p.yaw;o.rotation.z=-Math.PI*.37;}
+  // The survey targets have blue crosshairs at rider eye level and a thin
+  // vertical beacon pointing to the actual object beneath. These are not wind
+  // rings: the user must slow down and hover in their capture volume.
+  const cross=new T.TorusGeometry(2.4,.045,5,24),core=new T.OctahedronGeometry(.34,0),shaft=new T.CylinderGeometry(.019,.019,1,5);
+  AERIAL_SURVEY_SITES.forEach(site=>{
+    const group=new T.Group(),ground=surfaceElevation(site.x,site.z),y=ground+site.height+2;
+    group.position.set(site.x,y,site.z);group.name=site.name;markers.add(group);
+    const m=new T.MeshBasicMaterial({color:site.color,fog:false,toneMapped:false});
+    const r=add(group,cross,m,0,0,0);r.rotation.x=Math.PI/2;
+    const r2=add(group,cross,m,0,0,0);r2.rotation.y=Math.PI/2;
+    add(group,core,m,0,2.85,0);
+    const beam=add(group,shaft,m,0,-site.height*.5-1,0);beam.scale.y=site.height;
+  });
   // A distant, non-interactive aerial panorama closes the finite tile pool at
   // altitude. Two static indexed ridgelines; no extra terrain tiles or actors.
   const sky=new T.Group(),positions=[],colors=[],indices=[];root.add(sky);
@@ -57,7 +71,7 @@ export function createEagleRoost(){
   const ridges=new T.Mesh(rg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));sky.add(ridges);created.add(rg);created.add(ridges.material);
   const haze=new T.Mesh(new T.CircleGeometry(74,64),new T.MeshBasicMaterial({color:0x83998e,fog:false,toneMapped:false}));
   haze.rotation.x=-Math.PI/2;haze.position.y=-1.1;sky.add(haze);created.add(haze.geometry);created.add(haze.material);
-  const white=new T.Color(0xffffff);let placard;
+  const white=new T.Color(0xffffff);let placard;const surveyLabels=[];
   function update(game,renderer,first){
     const f=game.eagleFlight,near=game.villageActive&&!game.interior&&Math.hypot(game.player.x/50-ROOST.x,game.player.y/50-ROOST.z)<33;
     sky.visible=!!f;
@@ -66,6 +80,11 @@ export function createEagleRoost(){
     if(!placard&&renderer.label){placard=renderer.label('Poleiro do Poente',3.1,.28,'#ffdfa4');placard.position.set(-.64,3.43,0);stand.add(placard);created.add(placard.material);}
     if(placard)placard.visible=!f&&Math.hypot(game.player.x/50-ROOST.x,game.player.y/50-ROOST.z)>3.1;
     stand.visible=near;gates.visible=!!f&&f.phase==='cruise';if(f)gates.children.forEach((g,i)=>g.visible=!(f.crossed&(1<<i)));
+    markers.visible=!!f&&f.phase==='cruise'&&f.surveyEnabled;
+    if(markers.visible)markers.children.forEach((group,i)=>{
+      group.visible=!(f.surveyMask&(1<<i));
+      if(!surveyLabels[i]&&renderer.label){const s=AERIAL_SURVEY_SITES[i],label=renderer.label(s.name+' · '+s.height+' m',5,.49,'#c4f4ff');label.position.y=3.75;label.material.fog=false;group.add(label);surveyLabels[i]=label;created.add(label.material);}
+    });
     poseEagle(bird,time,!!f,reduced);
     const x=f?.x??ROOST.x,z=f?.z??ROOST.z,y=surfaceElevation(x,z)+(f?.height??.78),yaw=f?.yaw??-.95;
     bird.position.set(x,y,z);bird.rotation.order='YXZ';bird.rotation.set(0,yaw,f?.bank??0);

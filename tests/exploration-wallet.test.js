@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loadTownWallet,saveTownWallet} from '../src/world/TownLife.js';
+import {CITY_TRAIL_SITES,trailCompleted} from '../src/world/CityTrailWorks.js';
+import {whisperState,cleanWhisper} from '../src/world/WhisperDungeon.js';
+const storage=()=>{const x=new Map();return {getItem:k=>x.get(k)??null,setItem:(k,v)=>{x.set(k,v);}};};
+test('recibos das trilhas e da masmorra sobrevivem ao salvamento real da carteira sem interferência',()=>{
+ const s=storage(),w=loadTownWallet(s);
+ w.coins=65;w.cityTrail={version:1,done:['carvoeiros','marco-vigia','malote-travessia','unknown','carvoeiros']};
+ w.quests={...w.quests,whisperGallery:{version:1,cleared:7,repelled:7,completed:true},fair:{mask:1,claimed:false}};
+ assert.equal(saveTownWallet(w,s),true);
+ const recovered=loadTownWallet(s);
+ assert.equal(recovered.coins,65);
+ assert.deepEqual(recovered.cityTrail.done,CITY_TRAIL_SITES.map(q=>q.id));
+ assert.ok(CITY_TRAIL_SITES.every(q=>trailCompleted(recovered,q.id)));
+ assert.deepEqual(whisperState(recovered),{version:1,cleared:7,repelled:7,completed:true});
+ assert.deepEqual(recovered.quests.fair,{mask:1,claimed:false});
+ recovered.cityTrail={version:9,opaque:true};recovered.quests.whisperGallery={version:9,opaque:true};
+ assert.equal(saveTownWallet(recovered,s),true);
+ const future=loadTownWallet(s);
+ assert.equal(future.cityTrail.version,9);
+ assert.equal(future.quests.whisperGallery.version,9);
+ assert.equal(cleanWhisper(future.quests.whisperGallery),null);
+});

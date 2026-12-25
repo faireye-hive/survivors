@@ -1,3 +1,4 @@
+import {WHISPER_ID} from '../../../world/WhisperDungeon.js';
 import {AERIE_ID} from '../../../world/DragonAerie.js';
 import {createDragonVault} from './aerie/Vault.js';
 import * as T from 'three';
@@ -5,6 +6,7 @@ import {part,group,compileModel} from '../Models.js';
 import {EXPLORATION_ROOMS,explorationRoomCell} from '../../../world/ExplorationRooms.js';
 
 const looks={
+  [WHISPER_ID]:{rocks:['#394f58','#465762','#34515a','#4c5b5c'],floor:['#435759','#39494f','#566266'],gem:'#98f3cf',light:0x89d4c8},
   eco:{rocks:['#465766','#526774','#6b7980','#404c56'],floor:['#4a555e','#414b55','#52616a'],gem:'#5fddcf',light:0x80d8ff},
   teia:{rocks:['#504455','#635564','#534c60','#392f42'],floor:['#4a404e','#4b3e50','#3b3644'],gem:'#d7aa89',light:0xe5b1a8},
   atalho:{rocks:['#615b56','#746a5f','#504c49','#65554d'],floor:['#4c473e','#59564d','#544e43'],gem:'#f5aa57',light:0xffc381}
@@ -79,6 +81,17 @@ export function createExplorationRoom(id){
         add(solid,'box','#866344',x+1.05,.30,z+.7,.34,.60,.59);
       }
       light(x,z,style.light,id==='eco'?19:12);
+    }
+    if(id===WHISPER_ID&&i%4===0){
+      const wallSide=sides.find(([dx,dz])=>!explorationRoomCell(room,col+dx,row+dz));
+      if(wallSide){const [dx,dz]=wallSide;
+        for(let k=0;k<3;k++){
+          const m=part(trim,'crystal',k%2?'#94daca':'#a3e9bb',[x+dx*1.22+dz*(k-1)*.25,.27+k*.14,z+dz*1.22+dx*(k-1)*.2],[.10,.26+k*.12,.11],true);
+          m.rotation.z=.16*(k-1);
+        }
+      }
+      if(i%12===0)light(x,z,style.light,8);
+      const taper=add(roof,'cone','#49656a',x+(i%3-1)*.45,2.79,z,.23,.57,.27);taper.rotation.z=Math.PI;
     }
     if(id==='eco'&&i%4===0){
       const sgn=i%3===0?-1:1;

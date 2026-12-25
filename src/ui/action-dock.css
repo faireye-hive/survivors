@@ -5,3 +5,11 @@
 #combat-dock button:focus-visible{outline:2px solid #ffe3ab;outline-offset:2px}
 #combat-dock kbd{padding:2px 4px;border:1px solid #a69070;border-radius:4px;font:600 11px monospace}
 @media(max-width:600px){#combat-dock{bottom:78px;max-width:calc(100% - 16px)}#combat-dock button{font-size:11px}}
+
+/* Cave warnings and cache prompts are in a separate overlay. Reserve enough
+   vertical space for them to remain clickable without covering F/R. */
+#app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:calc(clamp(78px,13vh,110px) + 52px)}
+#app:has(#combat-dock[data-cave]:not([hidden])) #camera-controls{display:none}
+@media(max-width:600px){
+ #app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:130px}
+}

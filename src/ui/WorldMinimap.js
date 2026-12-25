@@ -1,5 +1,11 @@
+import {CAVE_ENCOUNTERS,caveRecord} from '../world/CaveCombat.js';
+import {CITY_RELICS,relicStatus} from '../world/CityRelics.js';
+import {AERIAL_SURVEY_SITES,aerialSurveyProgress} from '../world/AerialSurvey.js';
+import {ROOST} from '../world/SunsetFlight.js';
+import {WHISPER_ID,WHISPER_LINK,WHISPER_JOBS,WHISPER_CREATURES,WHISPER_ARCHIVE,whisperState,whisperCreaturePosition} from '../world/WhisperDungeon.js';
 import {CITY_ID,CITY_NAME,CITY_BOUNDS,CITY_LOTS,CITY_FIELDS,CITY_RETURN,CITY_ENTRY,CITY_SEWER,CITY_STORY_WELL,cityRiverX} from '../world/SantuarioCity.js';
 import {CITY_FAUNA_HABITATS} from '../world/CityFauna.js';
+import {CITY_TRAIL_SITES,trailCompleted} from '../world/CityTrailWorks.js';
 import {GUILD_CENTRE,GUILD_LOT} from '../world/Guild.js';
 import {contractStopPoint} from '../world/ContractActions.js';
 import {BY_CONTRACT,STOPS} from '../world/ContractCatalog.js';
@@ -92,6 +98,12 @@ function surface(ctx,map,game,view){
   if(game.villageActive){
     m.dot(CITY_ENTRY.x,CITY_ENTRY.y,'#285c4b',3,view.mode==='village'?'Novo Santuário':null);
     m.path(villageLayout(game).outline,null,0,'#907b574f');
+    m.dot(ROOST.x*U,ROOST.z*U,'#864c99',3.2,view.mode!=='local'?'Águia do Poente':null);
+    const flight=aerialSurveyProgress(game.town?.wallet,game.eagleFlight);
+    for(const [i,site] of AERIAL_SURVEY_SITES.entries()){
+      const x=site.x*U,y=site.z*U;
+      if(game.eagleFlight||view.mode==='valley')m.dot(x,y,flight.mask&(1<<i)?'#61846b':'#9952a8',3.2,view.mode!=='local'?site.name:null);
+    }
     m.box(FARM_PADDOCK,'#b7a071bd');
     const z0=Math.max(RIVER.start,b.top/U),z1=Math.min(RIVER.end,b.bottom/U);
     if(z1>z0){
@@ -112,8 +124,10 @@ function surface(ctx,map,game,view){
       m.oval(METEOR.x*U,METEOR.z*U,METEOR.outer*U,METEOR.outer*U,0,'#b49b86','#79584c');
       m.dot(METEOR.x*U,METEOR.z*U,'#594981',2.7,view.mode==='valley'&&scale>.024?'Cratera':null);
     }
-    for(const site of EXPLORATION_SITES)if(game.discoveries?.has(site.id))
-      m.dot(site.x,site.y,site.room?'#245856':'#8a4f2c',2.8,view.mode==='valley'&&map.scale>.024?site.name:null);
+    for(const site of EXPLORATION_SITES)if(game.discoveries?.has(site.id)||Object.hasOwn(CAVE_ENCOUNTERS,site.id)){
+      const guarded=Object.hasOwn(CAVE_ENCOUNTERS,site.id),done=guarded&&caveRecord(game.town?.wallet,site.id).recovered;
+      m.dot(site.x,site.y,guarded?(done?'#52745b':'#963d48'):site.room?'#245856':'#8a4f2c',guarded?3.6:2.8,view.mode==='valley'&&map.scale>.024?site.name:null);
+    }
     for(const [z,half] of [[RIVER.bridgeZ,4.30],[RIVER.fordZ,3.72]]){
       m.path([[(riverX(z)-half)*U,z*U],[(riverX(z)+half)*U,z*U]],'#f7dfa9',z===RIVER.bridgeZ?2.5:1.7);
     }
@@ -225,7 +239,9 @@ function interior(ctx,map,game,expanded){
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
     for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null);
+    for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null);}
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null);
+    for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null);}
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
     if(stop)m.dot(stop.x*U,stop.z*U,'#8e4440',3.3,expanded?'Correio':null);
@@ -251,6 +267,16 @@ function interior(ctx,map,game,expanded){
     const r=EXPLORATION_ROOMS[id];
     for(const q of r.tiles)m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#b4bb98');
     for(const q of r.water??[])m.box(box(q.x*U,q.z*U,r.cell*U+.1,r.cell*U+.1),'#83a6a4');
+    if(id===WHISPER_ID){const s=whisperState(game.town?.wallet);
+      WHISPER_JOBS.forEach((q,i)=>{if(!(s.cleared&(1<<i)))m.dot(q.x*U,q.z*U,'#ad743e',2.7);});
+      WHISPER_CREATURES.forEach((q,i)=>{if(!(s.repelled&(1<<i))){const p=whisperCreaturePosition(i,room.time);m.dot(p.x*U,p.z*U,'#a35768',2.4);}});
+      m.dot(WHISPER_ARCHIVE.x*U,WHISPER_ARCHIVE.z*U,s.completed?'#3f866a':'#6279a6',3.1);
+    }
+    if(Object.hasOwn(CAVE_ENCOUNTERS,id)){
+      const c=CAVE_ENCOUNTERS[id],record=caveRecord(game.town?.wallet,id);
+      for(const e of room.caveCombat?.enemies??[])if(e.hp>0)m.dot(e.x,e.y,'#963d48',2.7);
+      m.dot(c.cache.x,c.cache.y,record.recovered?'#52745b':'#b87c35',3.5,expanded?'Relicário':null);
+    }
     if(id===AERIE_ID){
       m.oval(NEST.x*U,NEST.z*U,NEST.radius*U,NEST.radius*U,0,'#ad8e64','#835d42');
       for(const q of OBSERVATIONS)m.dot(q.x*U,q.z*U,'#36786c',2.65);
@@ -258,7 +284,7 @@ function interior(ctx,map,game,expanded){
     for(const q of r.exits)m.dot(q.x*U,q.z*U,'#8b4e2c',3);
   }else if(id===SEWER_ID){
     for(const q of SEWER_TILES)m.box(box(q.x,q.y,SEWER_CELL+.1,SEWER_CELL+.1),'#acb99b');
-    for(const q of [...SEWER_EXITS,SEWER_CAVE_LINK])m.dot(q.x,q.y,q.tint,2.9);
+    for(const q of [...SEWER_EXITS,SEWER_CAVE_LINK,WHISPER_LINK])m.dot(q.x,q.y,q.tint,2.9);
   }else if(id===CAVE_ID){
     m.path(Array.from({length:41},(_,i)=>{const z=15+19.25*i/40;return [(approachX(z)-approachWidth(z))*U,z*U];})
       .concat(Array.from({length:41},(_,i)=>{const z=34.25-19.25*i/40;return [(approachX(z)+approachWidth(z))*U,z*U];})),

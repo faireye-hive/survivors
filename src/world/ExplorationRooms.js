@@ -1,3 +1,4 @@
+import {WHISPER_ID,WHISPER_NAME,WHISPER_GRID} from './WhisperDungeon.js';
 import {AERIE_ID,AERIE_NAME,AERIE_GRID,aerieBodyBlocks} from './DragonAerie.js';
 // Tile centers, map bounds and exits are in metres; actors move at 50 units/m.
 export const EXPLORATION_ROOM_UNIT=50;
@@ -19,6 +20,7 @@ const make=(name,grid,entrance,far=null)=>{
 };
 export const EXPLORATION_ROOMS=Object.freeze({
   [AERIE_ID]:make(AERIE_NAME,AERIE_GRID,[7,12]),
+  [WHISPER_ID]:make(WHISPER_NAME,WHISPER_GRID,[5,12]),
   eco:make('Gruta do Eco',[
     '.........','...###...','..##l##..','..#ll##..','..###k#..','....##...','....#....','....#....'
   ],[4,7]),
