@@ -1,8 +1,9 @@
+import {TRAVEL_SUPPLIES,mayUseTravelSupply,useTravelSupply} from '../world/TravelSupplies.js';
 import {activeWeapon,GEAR_ATTACKS} from '../data/activeWeapon.js';
 import {adventureFinds} from './AdventureFinds.js';
 import {artFor,setAttackMode} from '../data/combatArts.js';
 import {bondDescription} from '../world/RangerBond.js';
-import {EQUIPMENT,gearChange,gearQuantity} from '../data/equipment.js';
+import {EQUIPMENT,gearChange,gearQuantity,gearStats,gearUpgradeOffer,improveGear,nearGearWorkshop} from '../data/equipment.js';
 import {TOWN_GOODS} from '../world/TownEconomy.js';
 import {saveTownWallet} from '../world/TownLife.js';
 import {hudStats} from './HudData.js';
@@ -47,15 +48,15 @@ export function createFieldKit(game,trigger){
  dialog.append(head,tabs,content,feedback);document.body.append(dialog);
 
  function gearButton(id){
-   const def=EQUIPMENT[id],w=game.town.wallet,on=w.equipment?.[def.slot]===id;
-   const card=element('section','kit-item');card.dataset.active=String(on);
+   const w=game.town.wallet,def=gearStats(id,w.gearRanks),on=w.equipment?.[def.slot]===id;
+   const card=element('section','kit-item');card.dataset.active=String(on);card.dataset.rarity=String(def.rank);
    const illustration=element('div','kit-illustration');illustration.append(art(def.kind));
    const details=element('div','kit-item-data');
    const bonus=def.power?'+'+def.power+'% de poder':'+'+def.guard+' de armadura';
    const amount=gearQuantity(id,w.stock);
    const profile=GEAR_ATTACKS[id];
    details.append(element('span','kit-kicker',(def.slot==='weapon'?'ARMA':'ARMADURA')+' · ×'+amount),
-     element('h4','',def.name),element('p','',bonus));
+     element('h4','',def.name),element('span','kit-rarity',def.tier+(def.rank?' · Vinculado':'')),element('p','',bonus));
    if(profile)details.append(element('p','','Dano base '+profile.damage+' · alcance '+(profile.reach/50).toFixed(1).replace('.',',')+' m · recarga '+profile.cooldown.toFixed(2).replace('.',',')+' s'));
    const b=makeButton('kit-action',on?'Retirar':'Equipar',()=>{
      const r=gearChange(game.player,w,id,saveTownWallet);
@@ -63,7 +64,25 @@ export function createFieldKit(game,trigger){
      if(r.ok){render();content.querySelector('[data-item="'+id+'"]')?.focus({preventScroll:true});}
    });
    b.dataset.item=id;b.setAttribute('aria-label',(on?'Retirar ':'Equipar ')+def.name);
-   card.append(illustration,details,b);return card;
+   const actions=element('div','kit-item-actions');
+   actions.append(b);
+   const offer=gearUpgradeOffer(w,id,game.getRpgStatus?.()?.level??1,nearGearWorkshop(game));
+   if(offer.cost){
+     const cost=Object.entries(offer.cost).map(([key,n])=>n+' '+TOWN_GOODS[key].label.toLowerCase()).join(' + ');
+     const bonus=def.slot==='weapon'?offer.power+'% de poder':offer.guard+' de armadura';
+     details.append(element('p','kit-upgrade-note','Próximo: '+offer.tier+' · Nv. '+offer.level+' · +'+bonus),
+       element('p','kit-upgrade-note',offer.coins+' moedas + '+cost));
+     if(!offer.ok)details.append(element('p','kit-upgrade-note',offer.message));
+     const improve=makeButton('kit-action kit-improve','Aprimorar',()=>{
+       const r=improveGear(game.player,w,id,game.getRpgStatus?.()?.level??1,nearGearWorkshop(game),saveTownWallet);
+       feedback.textContent=r.message;
+       if(r.ok){render();const next=content.querySelector('[data-improve="'+id+'"]');
+         (next&&!next.disabled?next:content.querySelector('[data-item="'+id+'"]'))?.focus({preventScroll:true});}
+     });
+     improve.dataset.improve=id;improve.disabled=!offer.ok;improve.setAttribute('aria-label','Aprimorar '+def.name+' para '+offer.tier);
+     actions.append(improve);
+   }
+   card.append(illustration,details,actions);return card;
  }
  function bag(){
    const w=game.town.wallet;
@@ -71,17 +90,24 @@ export function createFieldKit(game,trigger){
    const loadout=element('section','kit-loadout');loadout.append(title('01 / PREPARO','Em uso'));
    const slots=element('div','kit-slots');
    for(const [slot,name] of [['weapon','Mão principal'],['armor','Corpo']]){
-     const def=EQUIPMENT[w.equipment?.[slot]],s=element('div','kit-slot');
+     const def=gearStats(w.equipment?.[slot],w.gearRanks),s=element('div','kit-slot');
      s.append(art(def?.kind??(slot==='weapon'?'sword':'armor')));
-     const d=element('div');d.append(element('small','',name),element('strong','',def?.name??(slot==='weapon'?activeWeapon(game)?.name??'Sem equipamento':'Sem equipamento')));s.append(d);slots.append(s);
+     const d=element('div');d.append(element('small','',name+(def?' · '+def.tier:'')),element('strong','',def?.name??(slot==='weapon'?activeWeapon(game)?.name??'Sem equipamento':'Sem equipamento')));s.append(d);slots.append(s);
    }
    loadout.append(slots);main.append(loadout,title('02 / ARSENAL','Equipamentos'));
    const gear=element('div','kit-gear');for(const id of Object.keys(EQUIPMENT))if(gearQuantity(id,w.stock))gear.append(gearButton(id));
-   main.append(gear,element('p','kit-hint','O kit inicial é seu. Armas compradas na feira mudam seu golpe básico; a técnica da classe permanece. Armaduras protegem o corpo.'));
+   main.append(element('p','kit-hint kit-forge-hint',nearGearWorkshop(game)?'Hugo está na forja. Escolha as melhorias com suas moedas, materiais e nível de aventura.':'Forja do Hugo: aproxime-se dele em horário de trabalho e abra a mochila (B) para aprimorar suas peças. No Novo Santuário, procure a forja a oeste da praça.'),gear,element('p','kit-hint','O kit inicial é seu. Armas compradas na feira mudam seu golpe básico; a técnica da classe permanece. Armaduras protegem o corpo. Uma peça aprimorada é vinculada à mochila; cópias comuns ainda podem ser vendidas.'));
    aside.append(title('03 / SUPRIMENTOS','Na bolsa'));
    const stock=element('ul','kit-stock');for(const [id,def] of Object.entries(TOWN_GOODS)){
      if(!w.stock[id]||Object.hasOwn(EQUIPMENT,id))continue;
-     const li=element('li');li.append(art(id),element('span','',def.label),element('b','','×'+w.stock[id]));stock.append(li);
+     const li=element('li');li.append(art(id),element('span','',def.label),element('b','','×'+w.stock[id]));
+     if(Object.hasOwn(TRAVEL_SUPPLIES,id)){
+       const use=makeButton('kit-action','Usar +'+TRAVEL_SUPPLIES[id].hp+' PV',()=>{
+         const r=useTravelSupply(game,id,saveTownWallet);feedback.textContent=r.message;
+         if(r.ok){render();const next=content.querySelector('[data-supply="'+id+'"]');(next&&!next.disabled?next:buttons.get('bag')).focus({preventScroll:true});}
+       });use.disabled=!mayUseTravelSupply(game,id);use.dataset.supply=id;use.setAttribute('aria-label','Usar '+TRAVEL_SUPPLIES[id].label+' · até '+TRAVEL_SUPPLIES[id].hp+' PV');li.append(use);
+     }
+     stock.append(li);
    }
    if(!stock.childElementCount)stock.append(element('li','','Nenhum suprimento na bolsa.'));
    const coins=element('div','kit-coins');coins.append(element('span','','Moedas da feira'),element('b','',String(w.coins)));

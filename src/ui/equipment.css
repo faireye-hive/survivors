@@ -58,3 +58,17 @@
 @media(max-width:570px){.field-kit{width:calc(100vw - 16px);max-height:calc(100dvh - 22px);border-radius:10px}.kit-head{padding:12px 14px;gap:10px}.kit-seal{width:41px;height:41px}.kit-seal svg{width:33px;height:33px}.kit-nav{padding:0 8px}.kit-content{padding:15px}.kit-grid{grid-template-columns:minmax(0,1fr);gap:12px}.kit-aside{padding:12px 0 0;border-left:0;border-top:1px solid var(--line)}.kit-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kit-slots{margin-bottom:14px}.kit-stock li{padding:6px 0}.field-kit .kit-feedback{padding:7px 14px}.kit-illustration{width:39px}.field-kit h4{font-size:16px}}
 @media(max-width:480px) and (orientation:portrait){#hud.survivor-hud .hud-rail{gap:3px}#hud.survivor-hud[data-village] .hud-rail .hud-nav-button{width:44px}}
 @media(max-height:480px){.field-kit{max-height:calc(100dvh - 10px)}.kit-head{padding:6px 14px}.kit-nav .kit-tab{min-height:36px;padding:6px 15px}.kit-seal{width:35px;height:35px}.kit-head .kit-kicker{font-size:8px}.kit-head .kit-close{height:36px;width:36px}}
+/* Permanent gear grades are indicated with text and a contrasting seal. */
+.kit-item[data-rarity="1"] .kit-illustration{border-color:#648853;background:linear-gradient(125deg,#e5edce,#c6dcb6);color:#41633c}
+.kit-item[data-rarity="2"] .kit-illustration{border-color:#57729d;background:linear-gradient(125deg,#e6eef7,#c3d5e7);color:#405a82}
+.kit-item[data-rarity="3"] .kit-illustration{border-color:#977036;background:linear-gradient(125deg,#fff0c5,#e8c684);color:#795520}
+.kit-rarity{display:inline-block;margin:3px 0;padding:1px 6px;border-radius:3px;background:#e3d8bd;color:#5c5036;font-size:10px;font-weight:700}
+.kit-item[data-rarity="1"] .kit-rarity{color:#345733;background:#cfe0bd}
+.kit-item[data-rarity="2"] .kit-rarity{color:#374f6c;background:#d7e5f0}
+.kit-item[data-rarity="3"] .kit-rarity{color:#634510;background:#efd69f}
+.kit-item-actions{display:flex;flex-direction:column;gap:4px;align-self:center;flex:none}
+.field-kit .kit-improve{border-color:#7b6338;background:#70562d}
+.field-kit .kit-improve:disabled{background:#e1d9c7;color:#655b43;border-color:#baad92}
+.field-kit .kit-upgrade-note{font-size:11px;line-height:1.4}
+.field-kit .kit-forge-hint{margin:0 0 9px;padding:7px 9px;background:#e8dfc6;border-radius:4px}
+@media(max-width:390px){.kit-item{flex-wrap:wrap}.kit-item-actions{flex-direction:row;justify-content:flex-end;flex-basis:100%}}

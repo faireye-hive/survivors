@@ -1,3 +1,4 @@
+import {CITY_SUPPLY_SITES,CITY_PROVISIONS,supplyReady} from '../world/CitySupply.js';
 import {CAVE_ENCOUNTERS,caveRecord} from '../world/CaveCombat.js';
 import {CITY_RELICS,relicStatus} from '../world/CityRelics.js';
 import {AERIAL_SURVEY_SITES,aerialSurveyProgress} from '../world/AerialSurvey.js';
@@ -21,6 +22,8 @@ import {METEOR,meteorDistance} from '../world/Meteor.js';
 import {EXPLORATION_SITES} from '../world/Exploration.js';
 import {EXPLORATION_ROOMS,hasExplorationRoom} from '../world/ExplorationRooms.js';
 import {mapProjection,mapActor,mapYaw,surfaceMapView} from './MapProjection.js';
+import {waypointScope} from './AtlasWaypoint.js';
+import {placeAtlasLabels} from './AtlasMapLabels.js';
 import {VALLEY_PATHS} from '../render/three/ValleyPaths.js';
 import {WEST_FOUNTAIN,westSquare} from '../world/VillageDistrict.js';
 import {VILLAGE_STREET_PATHS} from '../render/three/VillageScenery.js';
@@ -51,10 +54,16 @@ const rect=(left,top,right,bottom)=>({left,top,right,bottom});
 const metric=(l,t,r,b)=>rect(l*U,t*U,r*U,b*U);
 const box=(x,y,width,depth)=>rect(x-width*.5,y-depth*.5,x+width*.5,y+depth*.5);
 const tileColors={sanctuary:'#c0c59d',meadow:'#acb58b',grove:'#82956e',blight:'#a79b9c',ruins:'#beb18a'};
-function shapes(ctx,map){
-  const {point,scale}=map;
+function shapes(ctx,map,labels){
+  const {point,scale,viewport:v}=map;
+  // Avoid canvas commands for distant geometry, especially the dense
+  // city/valley on a small local map. Include stroke/radius at the edge.
+  const visible=(left,top,right,bottom,pad=0)=>left-pad<=v.right&&right+pad>=v.left&&top-pad<=v.bottom&&bottom+pad>=v.top;
   function path(knots,color='#8c6950',width=1,fill=null){
     if(!knots.length)return;
+    const margin=Math.max(1,width)/scale;
+    if(!knots.some(([x])=>x+margin>=v.left)||!knots.some(([x])=>x-margin<=v.right)||
+       !knots.some(([,y])=>y+margin>=v.top)||!knots.some(([,y])=>y-margin<=v.bottom))return;
     ctx.beginPath();
     for(let i=0;i<knots.length;i++){
       const q=point(...knots[i]);if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);
@@ -64,27 +73,27 @@ function shapes(ctx,map){
   }
   return {path,
     box:(b,fill,stroke,line=1)=>{
+      if(!visible(b.left,b.top,b.right,b.bottom,(stroke?line:0)/scale))return;
       const p=point(b.left,b.top),w=(b.right-b.left)*scale,h=(b.bottom-b.top)*scale;
       if(fill){ctx.fillStyle=fill;ctx.fillRect(p.x,p.y,w,h);}
       if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.strokeRect(p.x,p.y,w,h);}
     },
-    dot:(x,y,color,size=2.5,label)=>{
+    dot:(x,y,color,size=2.5,label,priority=0)=>{
+      if(!visible(x,y,x,y,size/scale))return;
       const q=point(x,y);
       ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,size,0,TAU);ctx.fill();
-      if(label){
-        ctx.font='600 9px system-ui,sans-serif';ctx.textAlign='left';
-        ctx.lineWidth=2.5;ctx.strokeStyle='#f4e4b8';ctx.fillStyle='#3d2d20';
-        ctx.strokeText(label,q.x+5,q.y-4);ctx.fillText(label,q.x+5,q.y-4);
-      }
+      if(label&&q.x>=0&&q.y>=0)labels.push({...q,label,size,priority});
     },
     oval:(x,y,a,b,angle,fill,stroke)=>{
+      const r=Math.max(a,b);
+      if(!visible(x-r,y-r,x+r,y+r,stroke?1/scale:0))return;
       const q=point(x,y);ctx.beginPath();ctx.ellipse(q.x,q.y,a*scale,b*scale,angle,0,TAU);
       ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
     }
   };
 }
-function surface(ctx,map,game,view){
-  const m=shapes(ctx,map),{viewport:b,scale}=map;
+function surface(ctx,map,game,view,labels){
+  const m=shapes(ctx,map,labels),{viewport:b,scale}=map;
   // The cells are snapped to the real world grid, instead of screen-sized
   // samples that shift the apparent position of features as the player moves.
   const cell=96,step=Math.max(1,Math.ceil(4/(cell*scale)));
@@ -225,8 +234,8 @@ function interiorView(room){
   if(isPlanet(id))return {name:PLANETS[id].name.toUpperCase(),bounds:metric(-24,-24,24,24)};
   return {name:(DOORS[id]?.name??CAVE_NAMES[id]??'Interior').toUpperCase(),bounds:metric(ROOM_BOUNDS.left,ROOM_BOUNDS.top,ROOM_BOUNDS.right,ROOM_BOUNDS.bottom)};
 }
-function interior(ctx,map,game,expanded){
-  const room=game.interior,id=room.id,m=shapes(ctx,map);
+function interior(ctx,map,game,expanded,labels){
+  const room=game.interior,id=room.id,m=shapes(ctx,map,labels);
   if(id===CITY_ID){
     m.box(interiorView(room).bounds,'#b0b88b');
     const outline=[];for(const side of [-1,1])for(let i=0;i<=80;i++){const z=CITY_BOUNDS.top+(CITY_BOUNDS.bottom-CITY_BOUNDS.top)*(side<0?i:80-i)/80;outline.push([(cityRiverX(z)+side*6.7)*U,z*U]);}
@@ -238,15 +247,17 @@ function interior(ctx,map,game,expanded){
     for(const l of CITY_LOTS)m.box(metric(l.left,l.top,l.right,l.bottom),l.id===GUILD_LOT?'#406b56':l.tipo==='sobrado'?'#996348':'#ae8058','#745235',.7);
     for(const f of CITY_FIELDS)m.box(metric(f.x-f.w/2,f.z-f.d/2,f.x+f.w/2,f.z+f.d/2),'#a08c55','#71643e',.6);
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
-    for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null);
-    for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null);}
-    m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null);
-    for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null);}
-    m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null);
+    for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null,1);
+    for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null,2);}
+    for(const site of CITY_SUPPLY_SITES){const ready=supplyReady(game.town?.wallet,game.town?.economy,site.id);m.dot(site.x*U,site.z*U,ready?'#317b70':'#72796b',3,expanded?site.name+(ready?'':' · repouso'):null,2);}
+    m.dot(CITY_PROVISIONS.x*U,CITY_PROVISIONS.z*U,'#317b70',3,expanded?CITY_PROVISIONS.name:null,3);
+    m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
+    for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null,2);}
+    m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null,3);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
     if(stop)m.dot(stop.x*U,stop.z*U,'#8e4440',3.3,expanded?'Correio':null);
-    m.dot(CITY_SEWER.x*U,CITY_SEWER.z*U,'#51415d',3,expanded?'Galerias':null);
-    m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Vale antigo':null);return;
+    m.dot(CITY_SEWER.x*U,CITY_SEWER.z*U,'#51415d',3,expanded?'Galerias':null,4);
+    m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Vale antigo':null,4);return;
   }
   if(id===SEA_ID){
     m.box(interiorView(room).bounds,'#78a9ae');
@@ -317,15 +328,43 @@ function interior(ctx,map,game,expanded){
     m.dot(ROOM_EXIT.x,ROOM_EXIT.y,'#8b522a',3);
   }
 }
-export function paintMinimap(ctx,w,h,game,expanded,{showNorth=true,round=false}={}){
+export function paintMinimap(ctx,w,h,game,expanded,{showNorth=true,round=false,waypoint=null,onLayout=null}={}){
   const view=game.interior?{...interiorView(game.interior),mode:'interior',pad:13}:surfaceMapView(game,expanded);
   if(game.interior?.id===CITY_ID&&!expanded){const p=game.interior.actor,r=38*U;view.bounds=rect(p.x-r,p.y-r,p.x+r,p.y+r);}
   // Fit an interior inside the round bezel, including room corners and arrow.
   const pad=round&&game.interior?Math.max(view.pad,Math.min(w,h)*.16+7):view.pad;
   const map=mapProjection(w,h,view.bounds,pad);
+  onLayout?.({map,view,w,h,scope:waypointScope(game)});
   ctx.clearRect(0,0,w,h);ctx.fillStyle='#d1c096';ctx.fillRect(0,0,w,h);
-  if(game.interior)interior(ctx,map,game,expanded);else surface(ctx,map,game,view);
+  const labels=[];
+  if(game.interior)interior(ctx,map,game,expanded,labels);else surface(ctx,map,game,view,labels);
   const a=mapActor(game),q=map.point(a.x,a.y),yaw=mapYaw(game,a);
+  if(labels.length){
+    const reserved=[{x:q.x-10,y:q.y-10,w:20,h:20}];
+    if(expanded)reserved.push({x:w-49,y:0,w:49,h:49});
+    else if(showNorth)reserved.push({x:w-23,y:0,w:23,h:25});
+    if(waypoint?.scope===waypointScope(game)){
+      const p=map.point(waypoint.x,waypoint.y);
+      reserved.push({x:p.x-8,y:p.y-8,w:16,h:16});
+    }
+    // Keep landmark labels off the other landmark dots too.
+    for(const p of labels)reserved.push({x:p.x-p.size-1,y:p.y-p.size-1,w:2*p.size+2,h:2*p.size+2});
+    ctx.font='600 9px system-ui,sans-serif';ctx.textAlign='left';
+    const measure=label=>ctx.measureText?.(label).width??[...label].length*5.2;
+    for(const {label,box} of placeAtlasLabels(labels,w,h,measure,reserved)){
+      ctx.lineWidth=2.5;ctx.strokeStyle='#f4e4b8';ctx.fillStyle='#3d2d20';
+      ctx.strokeText(label,box.x+2,box.y+9);ctx.fillText(label,box.x+2,box.y+9);
+    }
+  }
+  if(waypoint?.scope===waypointScope(game)){
+    const p=map.point(waypoint.x,waypoint.y);
+    if(p.x>=6&&p.x<=w-6&&p.y>=6&&p.y<=h-6&&(!round||Math.hypot(p.x-w/2,p.y-h/2)<Math.min(w,h)/2-6)){
+      // Thin ivory outline keeps the marker separable from terrain and NPC dots.
+      ctx.beginPath();ctx.moveTo(p.x,p.y-6);ctx.lineTo(p.x+5,p.y);
+      ctx.lineTo(p.x,p.y+6);ctx.lineTo(p.x-5,p.y);ctx.closePath();
+      ctx.fillStyle='#275a8d';ctx.strokeStyle='#fff1c7';ctx.lineWidth=1.7;ctx.fill();ctx.stroke();
+    }
+  }
   if(showNorth){
     ctx.fillStyle='#f5dfb7e8';ctx.fillRect(w-23,5,18,19);
     ctx.fillStyle='#654a34';ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='center';

@@ -279,3 +279,55 @@
 #hud .guild-filter[aria-pressed=true]{background:#e8d4a1;color:#26382d;border-color:#e9d4a0}
 #hud .guild-filter:focus-visible{outline:2px solid #f3d99c;outline-offset:2px}
 @media(pointer:coarse){#hud .guild-filter{min-height:44px}}
+
+/* Personal navigation: an explicit map pin and distance, not an automatic
+   path. The small instrument stays non-interactive; expand it to edit. */
+#hud .hud-minimap.expanded .atlas-map-face {pointer-events:auto}
+#hud .hud-minimap.expanded #minimap {cursor:crosshair;touch-action:manipulation}
+#hud .hud-minimap.expanded #minimap:focus-visible {outline:2px solid #fce5ac;outline-offset:-4px}
+#hud .hud-minimap.expanded .minimap-foot {
+  height:auto;min-height:25px;padding:5px 8px;gap:4px;letter-spacing:.025em;flex-wrap:wrap;justify-content:center;
+}
+#hud .minimap-foot .map-neutral {color:#b2e1b0}
+#hud .minimap-foot .map-hostile {color:#ffc4b4}
+#hud .minimap-foot .map-pin {color:#a9d8fd}
+#hud .map-waypoint-controls {display:none}
+#hud .map-waypoint-status {
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
+  color:#f4e9c5;font:650 11px/1.25 system-ui,sans-serif;
+}
+#hud #map-waypoint-arrow {
+  display:grid;place-items:center;color:#a9d8fd;font:800 19px/1 system-ui;
+  width:20px;height:20px;flex:0 0 20px;text-shadow:0 1px #121d18;
+}
+#hud #map-waypoint-arrow.arrived {color:#a8dfa4}
+#hud .hud-minimap.expanded .map-waypoint-controls {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;
+  border-top:1px solid #a58a5850;padding:4px 5px 2px;pointer-events:auto;
+}
+#hud .hud-minimap.expanded .map-waypoint-status {justify-content:flex-start}
+#hud #map-waypoint-hint {
+  grid-column:1/-1;font:500 10px/1.3 system-ui;color:#cfd8bd;margin:0;
+  order:2;
+}
+#hud #map-waypoint-clear {
+  min-height:34px;border:1px solid #b3925f;border-radius:6px;padding:5px 9px;
+  color:#f8e9bd;font:650 11px/1.2 system-ui;background:#2a4236;cursor:pointer;
+}
+#hud #map-waypoint-clear:disabled {opacity:.52;cursor:default}
+#hud #map-waypoint-clear:focus-visible {outline:2px solid #fce5af;outline-offset:1px}
+#hud .hud-minimap:not(.expanded) .map-waypoint-controls[data-active=true] {
+  display:block;position:absolute;bottom:calc(100% + 12px);right:0;
+  min-width:104px;max-width:100%;padding:4px 8px;
+  background:#172b22e8;border:1px solid #ba9e68;border-radius:6px;box-shadow:var(--atlas-drop);
+  pointer-events:none;
+}
+#hud .hud-minimap:not(.expanded) :is(#map-waypoint-hint,#map-waypoint-clear) {display:none}
+@media (pointer:coarse) {#hud #map-waypoint-clear {min-height:44px}}
+@media (max-width:760px) and (orientation:portrait) {
+  #hud .hud-minimap:not(.expanded) .map-waypoint-controls[data-active=true] {bottom:auto;top:calc(100% + 8px)}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #hud.survivor-hud .hud-minimap.expanded #minimap {height:clamp(70px,calc(100dvh - 218px),250px)}
+  #hud .hud-minimap.expanded #map-waypoint-clear {min-height:44px}
+}

@@ -5,15 +5,17 @@ import {explorationRoomWalkable,moveInExplorationRoom,explorationRoomSpawn} from
 import {activeWeapon} from '../data/activeWeapon.js';
 import {guardedDamage} from '../systems/AdventureDefense.js';
 import {artFor} from '../data/combatArts.js';
+import {incomingCreatureDamage} from '../data/adventureSkills.js';
+import {SPIDER_MATRIARCH,enterSpiderFrenzy,stepSpiderBoss} from './SpiderBoss.js';
 
 const enemy=(id,name,x,z,hp,damage,kind,windup,reach)=>Object.freeze({id,name,x:x*50,y:z*50,hp,damage,kind,windup,reach,radius:21});
 const cave=(name,relic,coins,x,z,enemies)=>Object.freeze({name,relic,coins,cache:Object.freeze({x:x*50,y:z*50}),enemies:Object.freeze(enemies)});
 export const CAVE_ENCOUNTERS=Object.freeze({
  eco:cave('Gruta do Eco','Prisma das Águas',12,2.65,-6.625,[
   enemy('prismatic','Sentinela de cristal',2.65,1.325,70,10,'crystal',1.15,59)]),
- teia:cave('Covil das Teias','Medalhão da Expedição Perdida',17,5.3,-6.625,[
+ teia:cave('Covil das Teias','Medalhão da Expedição Perdida',30,5.3,-6.625,[
   enemy('weaver','Tecelã das sombras',-2.65,1.325,56,8,'spider',.88,52),
-  enemy('warden','Guardiã dos casulos',5.3,-3.975,84,12,'spider',1.05,64)])
+  Object.freeze({...enemy('warden','Matriarca das Teias',2.65,-3.975,196,12,'spider',1.24,67),radius:SPIDER_MATRIARCH.defenseRadius,boss:SPIDER_MATRIARCH})])
 });
 const valid=(id)=>Object.hasOwn(CAVE_ENCOUNTERS,id);
 export function cleanCaveCombat(raw){
@@ -44,7 +46,7 @@ export function beginCaveCombat(room,wallet){
  if(!valid(room?.id)||wallet?.quests?.caveCombat?.version>1)return null;
  if(room.caveCombat)return room.caveCombat;
  const r=caveRecord(wallet,room.id),c=CAVE_ENCOUNTERS[room.id];
- return room.caveCombat={enemies:c.enemies.map((e,i)=>({...e,hp:r.defeated&(1<<i)?0:e.hp,maxHp:e.hp,homeX:e.x,homeY:e.y,phase:'idle',timer:0,hit:0,yaw:0,aimX:e.x,aimY:e.y})),attackCooldown:0,flash:0,trace:null};
+ return room.caveCombat={enemies:c.enemies.map((e,i)=>({...e,hp:r.defeated&(1<<i)?0:e.hp,maxHp:e.hp,homeX:e.x,homeY:e.y,phase:'idle',timer:0,hit:0,yaw:0,aimX:e.x,aimY:e.y,...(e.boss?{bossStage:1,bossCycle:0,bossPattern:null}:{})})),attackCooldown:0,flash:0,trace:null};
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function clearLine(id,a,b){
@@ -78,7 +80,7 @@ function choose(g,c,range,arc,auto){
  .sort((a,b)=>distance(a,p)-distance(b,p));
 }
 export function caveAttack(g,action,write,auto=false){
- if(!canUseCaveCombat(g)||g.player.guardPose>0)return false;
+ if(!canUseCaveCombat(g)||g.player.guardPose>0||g.player.dodgePose>0)return false;
  const room=g.interior,c=room.caveCombat,p=room.actor,me=g.player,w=g.town.wallet;
  const technique=action==='art',spec=activeWeapon(g);if(!technique&&!spec)return false;
  if(!technique&&action!=='attack'||technique&&g.artCooldown>0||!technique&&(c.attackCooldown>0||!auto&&g.attackMode!=='manual'))return false;
@@ -95,12 +97,33 @@ export function caveAttack(g,action,write,auto=false){
  let notice='O golpe não encontrou um guardião ao alcance.';
  for(const e of hits){
   e.hit=.22;
-  if(e.hp>damage){e.hp-=damage;notice=e.name+' · '+e.hp+'/'+e.maxHp+' PV.';continue;}
+  if(e.hp>damage){e.hp-=damage;const frenzy=enterSpiderFrenzy(e);notice=e.name+' · '+e.hp+'/'+e.maxHp+' PV.'+(frenzy?' A carapaça rachou! Fase dois.':'');continue;}
   const i=c.enemies.indexOf(e),r=caveRecord(w,room.id);
   if(!saveCave(w,room.id,{...r,defeated:r.defeated|(1<<i)},0,write)){e.hp=Math.max(1,e.hp);notice='Falha ao salvar a derrota; tente novamente.';continue;}
   e.hp=0;notice=e.name+' · derrotado! '+(c.enemies.every(e=>e.hp===0)?'O relicário foi aberto.':'');
  }
  g.interactionMessage=notice;g.interactionMessageTime=2.1;g.audio?.play(kind==='blade'?'slash':'bolt');return true;
+}
+// Boss area attacks are ground hazards; a frontal guard (or an invulnerable
+// direct-hit dodge) must not negate them. Direct claws use the same defense
+// contract as ordinary cave creatures.
+function resolveSpiderImpact(g,state,e,impact){
+ const room=g.interior,p=room.actor,hero=g.player;
+ if(!impact)return false;
+ if(impact.notice){g.interactionMessage=impact.notice;g.interactionMessageTime=impact.duration;return false;}
+ const pose={...hero,x:p.x,y:p.y,armor:hero.armor||0};
+ const result=impact.ground?{damage:incomingCreatureDamage(pose,impact.damage),blocked:false}:guardedDamage(pose,impact.damage,e);
+ if(result.blocked){hero.guardPose=0;hero.guardFlash=.25;}
+ if(result.dodged)hero.dodgeFlash=.22;
+ const loss=result.damage;
+ hero.hp=Math.max(1,hero.hp-loss);
+ g.interactionMessage=result.dodged?'Esquiva! '+e.name+' não acertou você.':(result.blocked?'Guarda! ':'')+impact.label+' · −'+loss+' PV.';
+ g.interactionMessageTime=2;
+ if(hero.hp!==1||loss<=0)return false;
+ const spawn=explorationRoomSpawn(room.id);Object.assign(p,{x:spawn.x,y:spawn.y,vx:0,vy:0});
+ for(const other of state.enemies){other.x=other.homeX;other.y=other.homeY;other.phase='idle';other.timer=0;if(other.boss)other.bossPattern=null;}
+ g.interactionMessage='Você recuou à entrada com 1 PV. Pode sair em segurança.';g.interactionMessageTime=6;
+ return true;
 }
 export function stepCaveCombat(g,dt,write){
  const room=g.interior;if(!valid(room?.id))return;
@@ -111,11 +134,19 @@ export function stepCaveCombat(g,dt,write){
  for(const e of state.enemies){
   e.hit=Math.max(0,e.hit-d);if(e.hp<=0)continue;
   e.timer=Math.max(0,e.timer-d);
+  if(e.boss){
+   const impact=stepSpiderBoss(e,p,d,{clear:(a,b)=>clearLine(room.id,a,b),move:(a,dx,dy,r)=>moveInExplorationRoom(room.id,a,dx,dy,r)});
+   if(resolveSpiderImpact(g,state,e,impact))break;
+   continue;
+  }
   if(e.phase==='windup'){
    if(e.timer>0)continue;
    e.phase='recover';e.timer=.95;
    if(distance(p,{x:e.aimX,y:e.aimY})<=e.reach&&clearLine(room.id,e,p)){
     const result=guardedDamage({...hero,x:p.x,y:p.y,armor:hero.armor||0},e.damage,e);
+    if(result.dodged){
+     hero.dodgeFlash=.22;g.interactionMessage='Esquiva! '+e.name+' errou o golpe.';g.interactionMessageTime=1.5;continue;
+    }
     if(result.blocked){hero.guardPose=0;hero.guardFlash=.25;}
     const loss=result.damage;
     hero.hp=Math.max(1,hero.hp-loss);

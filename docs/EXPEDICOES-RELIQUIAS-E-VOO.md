@@ -10,7 +10,7 @@ O jogador encontra as expedições em **Diário > Exploração**, na seção Exp
 | As estrelas da serra | Portão norte, colina nordeste; recolher o Disco do Astrolábio e entregar no arquivo | 11 moedas |
 | O brilho depois da ponte | Portão leste, margem norte depois da ponte; recolher o Prisma do Farol e entregar no arquivo | 12 moedas |
 | Gruta do Eco | Portão sul para o Vale antigo; trilha norte, sentinela de cristal, Prisma das Águas no relicário | 12 moedas |
-| Covil das Teias | Vale antigo, trilha sudeste, selo de teia no caminho, duas aranhas, Medalhão da Expedição Perdida | 17 moedas |
+| Covil das Teias | Vale antigo, trilha sudeste, selo de teia no caminho, Tecelã e Matriarca das Teias, Medalhão da Expedição Perdida | 30 moedas |
 | Carta Celeste do Poente | Montar no poleiro do Vale antigo; pairar sobre três marcos em altitudes diferentes e retornar ao poleiro | 16 moedas |
 
 ### Relíquias

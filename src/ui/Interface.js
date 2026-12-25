@@ -30,6 +30,7 @@ import {createUpgradeIcon} from './UpgradeIcons.js';
 import {hudStats} from './HudData.js';
 import {paintMinimap} from './WorldMinimap.js';
 import {mapActor,mapYaw} from './MapProjection.js';
+import {waypointAtPixel,waypointHere,waypointScope,waypointStatus} from './AtlasWaypoint.js';
 import {campaignSummary,getCampaign} from '../storage/Campaign.js';
 import {potteryReserved} from '../world/PotteryQuarter.js';
 import {WEST_DISTRICT_EDGE} from '../world/VillageDistrict.js';
@@ -49,6 +50,7 @@ export class Interface {
       'end-kicker','end-title','end-description','end-time','end-kills','end-level',
       'sound-toggle','camera-toggle','camera-controls','minimap','minimap-name','minimap-position','minimap-panel','hud-map-button','hud-info',
       'hud-info-title','hud-info-content','hud-info-close',
+      'map-waypoint-controls','map-waypoint-clear','map-waypoint-arrow','map-waypoint-text',
       'shop-screen','shop-grid','shop-gold','shop-message','menu-gold',
       'end-gold-earned','end-gold-wallet','run-gold-preview',
       'world-interact','atlas-action-label','atlas-farm','flight-controls','flight-up','flight-down','flight-help','celestial-jump','world-safe-zone','world-farm-seed','world-action-feedback','sea-guide','village-hud-coins','village-hud-fields','village-area-name','interior-exit',
@@ -61,6 +63,7 @@ export class Interface {
     const preview=document.getElementById('hero-preview');
     if(preview)this.heroPreview=new HeroPreview(preview);
     this.currentPanel=null;this.questSection='all';this.guildDesk=false;this.miniExpanded=false;this.shopTrigger=null;
+    this.mapLayout=null;this.atlasWaypoint=null;this.waypointPlayer=null;
     for(const id of ['level-screen','pause-screen','end-screen','shop-screen']){
       this.el[id].addEventListener('keydown',event=>this.handleDialogKeys(event,this.el[id]));
     }
@@ -139,6 +142,29 @@ export class Interface {
       }
     });
     action('hud-map-button',()=>this.setMapExpanded(!this.miniExpanded));
+    action('map-waypoint-clear',()=>{this.setWaypoint(null);this.focus(this.el.minimap);});
+    const map=this.el.minimap;
+    map.addEventListener('click',event=>{
+      if(!this.miniExpanded||!this.mapLayout||this.mapLayout.scope!==waypointScope(game))return;
+      const rect=map.getBoundingClientRect();
+      const pin=waypointAtPixel(game,this.mapLayout,event.clientX-rect.left-map.clientLeft,event.clientY-rect.top-map.clientTop);
+      if(pin)this.setWaypoint(pin);
+    });
+    map.addEventListener('keydown',event=>{
+      if(!this.miniExpanded)return;
+      const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if(event.key!=='Enter'&&!directions[event.key])return;
+      event.preventDefault();event.stopPropagation();
+      if(event.key==='Enter'){if(!event.repeat)this.setWaypoint(waypointHere(game));return;}
+      const layout=this.mapLayout;
+      if(!layout||layout.scope!==waypointScope(game))return;
+      const current=this.atlasWaypoint?.scope===layout.scope?this.atlasWaypoint:waypointHere(game);
+      const {map,view}=layout,[dx,dy]=directions[event.key];
+      const p=map.point(current.x,current.y),a=map.point(view.bounds.left,view.bounds.top),b=map.point(view.bounds.right,view.bounds.bottom);
+      const pin=waypointAtPixel(game,layout,Math.max(a.x+.01,Math.min(b.x-.01,p.x+dx*9)),
+        Math.max(a.y+.01,Math.min(b.y-.01,p.y+dy*9)));
+      if(pin)this.setWaypoint(pin);
+    });
     this.el['minimap-panel'].addEventListener('keydown',event=>{
       if(event.key==='Escape'&&this.miniExpanded){
         event.preventDefault();event.stopPropagation();this.setMapExpanded(false);
@@ -149,7 +175,9 @@ export class Interface {
   }
   setMapExpanded(expanded){
     if(expanded&&this.currentPanel)this.closeInfo();
+    if(expanded)this.game?.input.reset();
     this.miniExpanded=expanded;
+    this.el.minimap.tabIndex=expanded?0:-1;
     this.el['minimap-panel'].classList.toggle('expanded',expanded);
     const button=this.el['hud-map-button'];
     const label=expanded?'Reduzir o mapa':'Ampliar o mapa';
@@ -158,6 +186,28 @@ export class Interface {
     button.querySelector('.sr-only').textContent=label;
     button.firstElementChild.textContent=expanded?'×':'⌖';
     if(this.game)this.renderMinimap(this.game,true);
+    if(expanded)this.focus(this.el.minimap);
+    else this.focus(button);
+  }
+  setWaypoint(pin){
+    this.atlasWaypoint=pin;this.waypointPlayer=pin?this.game.player:null;
+    this.renderMinimap(this.game,true);
+  }
+  updateWaypoint(game){
+    if(this.atlasWaypoint&&(this.waypointPlayer!==game.player||this.atlasWaypoint.scope!==waypointScope(game))){
+      this.atlasWaypoint=null;this.waypointPlayer=null;
+    }
+    const marker=waypointStatus(game,this.atlasWaypoint),controls=this.el['map-waypoint-controls'];
+    const active=Boolean(marker);
+    if(controls.dataset.active!==String(active))controls.dataset.active=String(active);
+    const clear=this.el['map-waypoint-clear'];
+    if(clear.disabled===active)clear.disabled=!active;
+    const label=marker?(marker.arrived?'Você chegou':Math.round(marker.metres)+' m · '+marker.direction):'Sem marcador';
+    if(this.el['map-waypoint-text'].textContent!==label)this.el['map-waypoint-text'].textContent=label;
+    const arrow=this.el['map-waypoint-arrow'];
+    const rotation=marker&&!marker.arrived?'rotate('+Math.round(marker.relativeYaw*180/Math.PI)+'deg)':'rotate(0deg)';
+    if(arrow.style.transform!==rotation)arrow.style.transform=rotation;
+    arrow.classList.toggle('arrived',Boolean(marker?.arrived));
   }
   focus(element){
     element?.focus({preventScroll:true});
@@ -211,6 +261,8 @@ export class Interface {
     this.hideScreens();this.el.hud.hidden=true;this.el.hud.inert=false;this.el.menu.hidden=false;
     this.el['world-interact'].hidden=true;this.el['world-farm-seed'].hidden=true;this.el['world-action-feedback'].hidden=true;this.el['flight-controls'].hidden=true;
     this.closeInfo();
+    this.atlasWaypoint=null;this.waypointPlayer=null;this.mapLayout=null;
+    if(this.miniExpanded)this.setMapExpanded(false);
     const best=getProfile();
     this.el['menu-gold'].textContent=best.gold.toLocaleString('pt-BR');
     this.el['best-label'].textContent=best.runs?formatTime(best.bestTime):'—';
@@ -417,7 +469,7 @@ export class Interface {
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
       add('p','Roda do mouse: aproximar ou afastar a câmera 3D.');
-      add('p','F/clique esquerdo: ataque na direção da mira. G/clique direito: guarda frontal. R: técnica da classe. Também há botões na tela. Criaturas neutras não são alvejadas.');
+      add('p','F/clique esquerdo: ataque na direção da mira. G/clique direito: guarda frontal (16 de fôlego). C: esquiva (34 de fôlego) na direção do movimento, ou para trás se parado. R: técnica da classe. Também há botões na tela. Criaturas neutras não são alvejadas.');
       add('p','Cristais elevam o nível da expedição sem pausar. Abra B → Técnicas para investir pontos de aventura e alternar o ataque automático.');
       add('p','Limos, morcegos e esporões ficam perto de seus abrigos. Esqueletos, aranhas e espectros podem atacar de perto, mas voltam ao território quando você se afasta.');
       add('p','Cada monstro derrotado rende ouro na hora. Alguns deixam madeira ou pedra; explore bosques para cortar madeira e ruínas para minerar pedra.');
@@ -430,7 +482,7 @@ export class Interface {
       add('p','Os chefes anunciam suas investidas e ataques de área; sobreviva, derrote-os e ganhe XP e ouro bônus.');
       add('p','Na evolução, escolha pelo ícone e pelo ganho curto em destaque. Cada arma e atributo possui símbolo próprio.');
       add('p','O ouro dos monstros é guardado imediatamente, mesmo se você for derrotado. Ao fim de cada expedição também há uma recompensa adicional.');
-      add('p','Esc ou P: pausar. No minimapa, a seta marca sua posição e a direção para onde você olha. Abra Mapa para ver sua localização entre ruas, portões e pontos de referência.');
+      add('p','Esc ou P: pausar. No minimapa, a seta marca sua posição e a direção para onde você olha. Abra Mapa e clique ou toque em um ponto para criar um marcador pessoal. A seta azul e a distância mostram a direção direta (não uma rota), sem revelar segredos e sem calcular desvios de obstáculos. O marcador é limpo ao mudar de área.');
     }
     if(type==='records'){
       panel.scrollTop=scroll;
@@ -442,6 +494,7 @@ export class Interface {
   }
   renderMinimap(game,force=false){
     const ctx=this.miniCtx,canvas=this.el.minimap;
+    this.updateWaypoint(game);
     if(!ctx)return;
     const now=performance.now(),w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -455,7 +508,8 @@ export class Interface {
     const dpi=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*dpi),ph=Math.round(h*dpi);
     if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     ctx.setTransform(pw/w,0,0,ph/h,0,0);
-    const view=paintMinimap(ctx,w,h,game,Boolean(this.miniExpanded),{showNorth:this.miniExpanded,round:!this.miniExpanded});
+    const view=paintMinimap(ctx,w,h,game,Boolean(this.miniExpanded),{showNorth:this.miniExpanded,round:!this.miniExpanded,
+      waypoint:this.atlasWaypoint,onLayout:layout=>{this.mapLayout=layout;}});
     canvas.dataset.mapMode=view.mode;
     const name=this.el['minimap-name'],pos=this.el['minimap-position'];
     if(name.textContent!==view.name)name.textContent=view.name;
@@ -560,13 +614,16 @@ export class Interface {
       bonusGold:game.bonusGold||0
     }).toLocaleString('pt-BR');
     this.el['kills-label'].textContent=game.kills;
-    const mainBoss=!room&&game.enemies.find(e=>e.boss&&e.hp>0&&(!e.territory||e.territory.state==='chase'));
+    const caveBoss=room?.caveCombat?.enemies.find(e=>e.boss&&e.hp>0&&(e.phase!=='idle'||e.hp<e.maxHp));
+    const mainBoss=caveBoss||(!room&&game.enemies.find(e=>e.boss&&e.hp>0&&(!e.territory||e.territory.state==='chase')));
+    this.el.hud.dataset.caveBoss=String(Boolean(caveBoss));
+    this.el.hud.dataset.caveCombat=String(Boolean(room?.caveCombat?.enemies.some(e=>e.hp>0)));
     this.el['boss-health'].hidden=!mainBoss;
     if(mainBoss){
       const hp=Math.max(0,Math.ceil(mainBoss.hp));
       const max=Math.max(1,mainBoss.maxHp);
       this.el['boss-health-name'].textContent=mainBoss.name||'Guardião da Névoa';
-      this.el['boss-health-level'].textContent='Nv. '+(mainBoss.milestoneLevel||10);
+      this.el['boss-health-level'].textContent=caveBoss?'Fase '+caveBoss.bossStage+'/2':'Nv. '+(mainBoss.milestoneLevel||10);
       this.el['boss-health-fill'].style.width=(hp/max*100).toFixed(2)+'%';
       this.el['boss-health-numbers'].textContent=hp+' / '+max+' PV';
       const bar=this.el['boss-health-fill'].parentElement;

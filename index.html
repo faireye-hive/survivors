@@ -129,18 +129,25 @@
         <div id="hud-info-content"></div>
       </aside>
       <div id="combat-dock" role="group" aria-label="Ações de combate" hidden>
+        <label class="combat-stamina">Fôlego <meter data-stamina min="0" max="100" low="34" optimum="100" value="100" aria-label="Fôlego disponível"></meter><span data-stamina-number>100</span></label>
         <button type="button" data-attack title="Atacar na direção da mira" aria-keyshortcuts="F"><kbd>F</kbd><span>Atacar</span></button>
         <button type="button" data-art aria-keyshortcuts="R"><kbd>R</kbd><span>Técnica</span></button>
         <button type="button" data-guard title="Guarda frontal" aria-keyshortcuts="G"><kbd>G</kbd><span>Defender</span></button>
+        <button type="button" data-dodge title="Esquivar na direção do movimento; sem direção, recuar" aria-keyshortcuts="C"><kbd>C</kbd><span>Esquivar</span></button>
       </div>
       <aside class="hud-minimap panel" id="minimap-panel" aria-label="Mapa e localização">
         <div class="minimap-title"><span id="minimap-name">ARREDORES</span><span id="minimap-position"></span></div>
         <div class="atlas-map-face">
-          <canvas id="minimap" width="200" height="200" aria-label="Mapa da posição do herói"></canvas>
+          <canvas id="minimap" width="200" height="200" aria-label="Mapa da posição do herói" tabindex="-1"></canvas>
           <span class="atlas-map-north" aria-hidden="true">N</span>
           <button type="button" id="hud-map-button" aria-controls="minimap-panel" title="Ampliar o mapa" aria-pressed="false"><span aria-hidden="true">⌖</span><span class="sr-only">Ampliar o mapa</span></button>
         </div>
-        <div class="minimap-foot"><span class="map-neutral">● NEUTROS</span> <span class="map-hostile">● HOSTIS</span> <span>▲ VOCÊ</span></div>
+        <div class="minimap-foot"><span class="map-neutral">● NEUTROS</span> <span class="map-hostile">● HOSTIS</span> <span class="map-pin">◆ MARCADOR</span> <span>▲ VOCÊ</span></div>
+        <div id="map-waypoint-controls" class="map-waypoint-controls" data-active="false">
+          <div id="map-waypoint-status" class="map-waypoint-status"><span id="map-waypoint-arrow" aria-hidden="true">↑</span><span id="map-waypoint-text">Sem marcador</span></div>
+          <p id="map-waypoint-hint">Toque no mapa para marcar. Teclado: Enter marca onde está, setas ajustam.</p>
+          <button id="map-waypoint-clear" type="button" disabled>Apagar marcador</button>
+        </div>
       </aside>
       <div class="sr-only atlas-run-values">
         <span id="bottom-hp"></span><span id="bottom-armor"></span>

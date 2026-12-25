@@ -1,6 +1,8 @@
-import {stepGuard} from '../systems/AdventureDefense.js';
+import {avoidSpiderCore} from '../world/SpiderBoss.js';
+import {stepGuard,dodgeVector,cancelDodge} from '../systems/AdventureDefense.js';
 import {CITY_RELICS,relicStatus,cityRelicTarget,visitCityRelic,visitCityRelicArchive} from '../world/CityRelics.js';
 import {WHISPER_ID,WHISPER_START,nearWhisperLink,nearWhisperExit,whisperTarget,whisperAction,whisperState,moveInWhisper,stepWhisper} from '../world/WhisperDungeon.js';
+import {citySupplyTarget,visitCitySupply} from '../world/CitySupply.js';
 import {cityTrailTarget,visitCityTrail} from '../world/CityTrailWorks.js';
 import {CITY_ID,CITY_ENTRY,cityRoom,nearCityReturn,nearCitySewer,nearCityStoryWell,moveInCity,stepCityPeople,cityPresence,cityInteraction,cityNearResident} from '../world/SantuarioCity.js';
 import {visitGuild} from '../world/Guild.js';
@@ -42,7 +44,7 @@ import { Renderer3D } from '../render/three/Renderer3D.js';
 import { AudioEngine } from '../audio/Audio.js';
 import { updateEnemies } from '../systems/Enemies.js';
 import { readAttackMode } from '../data/combatArts.js';
-import { updateCombat,useCombatAction } from '../systems/Combat.js';
+import { updateCombat,useCombatAction,canUseCombatActions } from '../systems/Combat.js';
 import { updateProgression, applyChoice, xpForLevel } from '../systems/Progression.js';
 import { getProfile,recordRun } from '../storage/Profile.js';
 import {permanentBonuses} from '../data/metaUpgrades.js';
@@ -114,7 +116,7 @@ export class Game {
     this.goldEarned=0;this.towerTimer=0;this.raidTimer=55;this.campaignSync=0;this.productionTimer=15;
     this.interactionHint=null;this.nearbyInteraction=null;this.interactionMessage='';this.interactionMessageTime=0;this.constructionDepositTimer=0;
     this.upgrades={};this.weapons=[{id:hero.weapon,level:1,cooldown:.2}];
-    applyEquipment(this.player,null,this.town.wallet.equipment);
+    applyEquipment(this.player,null,this.town.wallet.equipment,{},this.town.wallet.gearRanks);
     this.currentChoices=null;this.safeZoneOpen=false;this.interior=null;this.beaconLatched=false;this.meteorKnown=knowsMeteor();this.paused=false;this.pauseReason=null;this.input.reset();
   }
   getRpgStatus(){return getAdventureStatus();}
@@ -247,6 +249,8 @@ export class Game {
     this.afterValleyTransition();
   }
   afterValleyTransition(){
+    cancelDodge(this.player);
+    if(this.player?.attackPose>0)this.player.attackPose=0;
     this.interactionMessage='';this.interactionMessageTime=0;
     this.gaze={yaw:0,pitch:-.035};this.input.reset();this.syncLook();
     this.ui.closeInfo?.();this.updateInteractionTarget();this.ui.update(this,true);
@@ -498,7 +502,7 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
@@ -604,10 +608,12 @@ export class Game {
       }
     }else{
       const speed=this.player.speed*.82*(room.caveCombat&&this.player.guardPose>0?.72:1);
-      const dx=v.x*speed*dt,dy=v.y*speed*dt;
-      const next=room.id===WHISPER_ID?moveInWhisper(whisperState(this.town.wallet),p,dx,dy,this.player.radius):isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
+      const motion=room.caveCombat?(dodgeVector(this.player)??v):v;
+      const dx=motion.x*speed*dt,dy=motion.y*speed*dt;
+      const rawNext=room.id===WHISPER_ID?moveInWhisper(whisperState(this.town.wallet),p,dx,dy,this.player.radius):isValleyRoom(room.id)?moveInRuin(room.id,this.valley,p,dx,dy,this.player.radius):
         hasExplorationRoom(room.id)?moveInExplorationRoom(room.id,p,dx,dy,this.player.radius):
           moveInRoom(room,dx,dy,this.player.radius);
+      const next=avoidSpiderCore(room,p,rawNext,this.player.radius);
       p.vx=(next.x-p.x)/Math.max(dt,.001);p.vy=(next.y-p.y)/Math.max(dt,.001);
       p.x=next.x;p.y=next.y;
     }
@@ -642,8 +648,10 @@ export class Game {
       if(e.tick-this.calendarSavedTick>=8){writeCalendar(e);this.calendarSavedTick=e.tick;}
     }
     // Consume even indoors or in safe areas; never queue a key through a doorway.
-    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR'),guard=this.input.consumeKey('KeyG');
+    const strike=this.input.consumeKey('KeyF'),technique=this.input.consumeKey('KeyR'),guard=this.input.consumeKey('KeyG'),dodge=this.input.consumeKey('KeyC');
     stepGuard(this.player,dt);
+    if(this.player?.dodgePose>0&&!canUseCombatActions(this))cancelDodge(this.player);
+    if(dodge)useCombatAction(this,'dodge');
     if(this.player?.guardPose>0&&(this.eagleFlight||this.interior&&!this.interior.caveCombat))this.player.guardPose=0;
     this.artCooldown=Math.max(0,(this.artCooldown||0)-dt);
     if(this.eagleFlight){tickFlight(this,dt);return;}
@@ -653,13 +661,19 @@ export class Game {
     const movement=this.input.vector(),p=this.player;
     const v=this.viewMode===FIRST?cameraRelativeMove(movement,this.gaze.yaw):movement;
     const pace=p.guardPose>0?.72:1;
-    p.vx=v.x*p.speed*pace;p.vy=v.y*p.speed*pace;
+    const motion=dodgeVector(p)??v;
+    p.vx=motion.x*p.speed*pace;p.vy=motion.y*p.speed*pace;
     const x=p.x,y=p.y;
-    const next=moveAtVillageWall(this,p,x+p.vx*dt,y+p.vy*dt);
-    const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
-    const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
-    const foot=this.villageActive?walkPastRoost(p,pos,p.radius):pos;
-    p.x=foot.x;p.y=foot.y;
+    // Keep the existing collision order and subdivide the fast dodge so
+    // narrow walls and riverbanks do not become shortcuts.
+    const segments=p.dodgePose>0?Math.max(1,Math.ceil(Math.max(Math.abs(p.vx),Math.abs(p.vy))*dt/8)):1;
+    for(let i=0;i<segments;i++){
+      const next=moveAtVillageWall(this,p,p.x+p.vx*dt/segments,p.y+p.vy*dt/segments);
+      const physical=this.villageActive?moveAtValleySurface(p,moveOnVolcano(p,moveAtFacades(p,next,p.radius,Boolean(this.town?.wallet.kitchen?.served)),p.radius),p.radius):next;
+      const pos=this.villageActive?moveAtOrcVillage(p,moveAtExplorationWall(p,physical,p.radius),p.radius):physical;
+      const foot=this.villageActive?walkPastRoost(p,pos,p.radius):pos;
+      p.x=foot.x;p.y=foot.y;
+    }
     if(this.villageActive){
       if(crossesMeteor({x,y},p)&&this.fallToCinder())return;
       const distance=Math.hypot(p.x/VOLCANO_UNIT-VOLCANO.x,p.y/VOLCANO_UNIT-VOLCANO.z);
@@ -672,7 +686,7 @@ export class Game {
       const update=this.missionEvent('orc:commons');
       if(update){this.interactionMessage=update.trim();this.interactionMessageTime=5;this.ui.update(this,true);}
     }
-    if(pos.x===x)p.vx=0;if(pos.y===y)p.vy=0;
+    if(p.x===x)p.vx=0;if(p.y===y)p.vy=0;
     const protectedPlayer=insideFortress(this,p)||onVolcanicTrail(this,p),quiet=nearVillageFrontier(this,p);
     if(!protectedPlayer&&!quiet)this.elapsed+=dt;
     this.farmTimer-=dt;
@@ -912,7 +926,7 @@ export class Game {
       if(!result.ok){if(result.message)this.explorationNotice(result.message);return false;}
       this.explorationNotice(result.message,7);
       if(target.key==='atlas'){this.ui.setMapExpanded?.(true);this.input.reset();return true;}
-      this.ui.openGuildBoard?.(target.key==='archive'?'story':'requests');return true;
+      this.ui.openGuildBoard?.(result.section??(target.key==='archive'?'story':'requests'));return true;
     }
     if(target.kind==='city-story-well'){
       const s=storyState(this.town.wallet);
@@ -931,6 +945,11 @@ export class Game {
     if(target.kind==='dispatch-stop'){
       if(!completeStop(this,target))return false;
       this.explorationNotice('Correio: etapa registrada. Consulte a próxima instrução no Diário.',6);this.updateInteractionTarget();return true;
+    }
+    if(target.kind==='city-supply'){
+      const result=visitCitySupply(this,target.key,saveTownWallet);
+      if(result.message)this.explorationNotice(result.message,8);
+      this.updateInteractionTarget();this.ui.update(this,true);return result.ok;
     }
     if(target.kind==='city-trail'){
       const result=visitCityTrail(this,target.key,saveTownWallet);
