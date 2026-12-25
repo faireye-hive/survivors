@@ -1,3 +1,4 @@
+import {cityYardReserve} from '../../world/CityYards.js';
 // Low rooted border flowers in the garden strips beside house approaches.
 // Soft foliage only (no gameplay obstacle). One static mesh per sector.
 import * as T from 'three';
@@ -10,7 +11,7 @@ function paved(x,z){
  return (ax<10.25&&az<9.25)||ax<2.85||az<2.95||Math.abs(az-21.5)<2.65||Math.abs(ax-28)<1.40||Math.abs(ax-44)<1.45;
 }
 export function safeGardenPoint(x,z){
- if(paved(x,z)||cityLotAt(x,z)||Math.max(Math.abs(x)-46,Math.abs(z)-38)>0)return false;
+ if(cityYardReserve(x,z,.05)||paved(x,z)||cityLotAt(x,z)||Math.max(Math.abs(x)-46,Math.abs(z)-38)>0)return false;
  if([...Object.values(CITY_STATIONS),CITY_STORY_WELL,CITY_SEWER].some(p=>Math.hypot(x-p.x,z-p.z)<1.65))return false;
  // Keep the centre of every house approach clear.
  if(CITY_LOTS.some(l=>Math.abs(x-l.doorX)<1.35&&Math.abs(z-l.doorZ)<4.5))return false;

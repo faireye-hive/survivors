@@ -1,3 +1,7 @@
+import {buildCitySquares} from './CitySquareScene.js';
+import {buildCityYards} from './CityYardScene.js';
+import {buildCityCompassMosaic} from './CityCompassMosaic.js';
+import {cityYardReserve} from '../../world/CityYards.js';
 import {buildCityDao} from './CityDaoScene.js';
 import {CITY_DAO} from '../../world/CityDaoSite.js';
 import {CITY_ADVENTURE_SITES,cityAdventureReserve} from '../../world/CityAdventureSites.js';
@@ -110,7 +114,7 @@ export function buildSantuarioCity(){
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
  const naturalAssets=['abeto','betula','carvalho','macieira','rochas-musgosas','sub-bosque'];
- const cityInstances=CITY_ART.instances.filter(a=>!naturalAssets.includes(a.asset)||!cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)).filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
+ const cityInstances=CITY_ART.instances.filter(a=>!naturalAssets.includes(a.asset)||(!cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)&&!cityYardReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48))).filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
  for(const key of [...Object.keys(CITY_ART.assets),GUILD_ART.asset]){
   const instances=cityInstances.filter(a=>a.asset===key);if(!instances.length)continue;
   const meshes={};
@@ -127,6 +131,7 @@ export function buildSantuarioCity(){
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
  const roads=buildCityRoads(room),adventure=buildCityAdventure(room),dao=buildCityDao(room);
+ const yards=buildCityYards(room),squares=buildCitySquares(room),mosaic=buildCityCompassMosaic(room);
  room.add(marker('Pico Sem Nome|Inscrições e arquivo',CITY_DAO.x+2.1,CITY_DAO.z+5.5,cityGround(CITY_DAO.x+2.1,CITY_DAO.z+5.5)));
  for(const s of CITY_ADVENTURE_SITES){
   const x=s.x+Math.cos(s.yaw)*1.6+Math.sin(s.yaw)*1.5,z=s.z-Math.sin(s.yaw)*1.6+Math.cos(s.yaw)*1.5;
@@ -152,7 +157,7 @@ export function buildSantuarioCity(){
  room.add(marker('Galerias|E · Descer',CITY_SEWER.x+1.15,CITY_SEWER.z,cityGround(CITY_SEWER.x+1.15,CITY_SEWER.z))); // return orientation visible from gate
  let lastX=Infinity,lastZ=Infinity,lastFar=0,lastYaw=Infinity;
  function update(game,x,z,first,reduced){
-  dao.update(game.town?.wallet);updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);trailWorks.update(x,z,game.town?.wallet);relics.update(x,z,game.town?.wallet);supply.update(x,z,game.town);
+  yards.update(x,z);squares.update(x,z);dao.update(game.town?.wallet);updateFarm(game.farm);gardens.update(x,z);plaza.update(x,z);facades.update(x,z,game.town?.economy);trailWorks.update(x,z,game.town?.wallet);relics.update(x,z,game.town?.wallet);supply.update(x,z,game.town);
   const guildNear=Math.hypot(x-GUILD_CENTRE.x,z-GUILD_CENTRE.z)<13;
   for(const light of guildLights)light.visible=guildNear;
   const clerk=guildClerk(game.town),people=clerk?[...game.interior.people,clerk]:game.interior.people;
@@ -176,5 +181,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();adventure.dispose();dao.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }
