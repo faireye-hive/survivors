@@ -3,10 +3,11 @@
 O Novo Santuário era um mapa 3D novo, mas quase toda a exploração
 original estava em outro mapa, acessível pelo portão sul. Esta etapa
 traz **seis entradas físicas e seis ramais** ao espaço onde o jogador
-nasce, conectando às mesmas cavernas e ambientes do Vale. Agora há
-21 vias externas e cerca de 473 m de eixos, sem criar um mapa vazio
-adicional. Abra o Atlas maior para localizar as entradas e caminhe até
-elas. Pressione E ou toque na ação quando chegar.
+nasce, conectando às mesmas cavernas e ambientes do Vale.
+Naquela etapa havia 21 vias externas e cerca de 473 m de eixos.
+As expansões posteriores acrescentaram outras rotas sem substituir o
+circuito original. Abra o Atlas maior para localizar as entradas e
+caminhe até elas. Pressione E ou toque na ação quando chegar.
 
 | Destino | A partir da cidade | O que você encontra |
 |---|---|---|
@@ -16,6 +17,7 @@ elas. Pressione E ou toque na ação quando chegar.
 | Entrada do Barranco | Depois da ponte, desvio para sul | Outra boca da mesma galeria; atravesse por baixo do rio |
 | Furna das Três Brasas | Oeste, estrada do Poente, desvio ao sul | Dragão adulto, filhotes e missão de observação |
 | Sumidouro da Estrela Caída | Sul, caminho dos talhões do Poente | Cidade subterrânea, lava, memorial e posto misterioso |
+| Serra de Brasa | Portão norte, estrada da Vigia, ramal sinalizado | Passo da serra, subida, ponte sobre lava, templo e três planetas |
 
 A pequena fenda desta primeira etapa foi substituída pelo
 [Sumidouro da Estrela Caída](SUMIDOURO-NOVO-SANTUARIO.md), uma cratera
@@ -64,18 +66,21 @@ A história e o Diário apontam para as entradas novas.
 - O teste não foi uma nova luta completa contra cada boss: a fase
   de combate da Matriarca foi validada no ciclo anterior.
 
+## Expansões posteriores
+
+- [Serra de Brasa](SERRA-DE-BRASA.md): acesso pelo norte, passo para uma região
+  serrana separada, subida de 139 m, ponte e feixe para o templo existente
+  com as rotas de Selene, Nimbo e Âmbar.
+- As [Ruínas do Dao e o Arquivo da Chuva](PICO-NOVO-SANTUARIO.md) e as
+  [expedições da Abadia, Cisternas, Estelas e Mina](EXPEDICOES-NOVO-SANTUARIO.md)
+  já têm entradas no Novo Santuário, incluindo os atalhos subterrâneos.
+
 ## Ainda no Vale antigo: próximos estágios de migração
 
-1. Montanha e vulcão com verdadeira subida. Trazer o acesso ao Templo
-   do Firmamento e às rotas de Selene, Nimbo e Âmbar, sem reduzir o
-   relevo a um portal na cidade.
-2. As [Ruínas do Dao e o Arquivo da Chuva](PICO-NOVO-SANTUARIO.md) e as
-   [expedições da Abadia, Cisternas, Estelas e Mina](EXPEDICOES-NOVO-SANTUARIO.md)
-   já têm entradas no Novo Santuário, incluindo os atalhos subterrâneos.
-3. Portos, mar e ilhas: cais e rotas de barco na geografia da nova região.
-4. Vilas dos orcs e dos elfos, fortalezas, minigames, torre e poleiro
+1. Portos, mar e ilhas: cais e rotas de barco na geografia da nova região.
+2. Vilas dos orcs e dos elfos, fortalezas, minigames, torre e poleiro
    da Águia do Poente; migrar as populações e seus papéis.
-5. Conectar a geografia em uma expansão contínua por regiões, com
+3. Conectar a geografia em uma expansão contínua por regiões, com
    limites naturais e carregamento modular, não sobrepor duas cidades.
 
 O mapa antigo continua preservado durante a migração; esta não é a

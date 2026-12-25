@@ -2,13 +2,14 @@ import * as T from 'three';
 import {CITY_DAO} from '../../world/CityDaoSite.js';
 import {cityGround} from '../../world/SantuarioCity.js';
 import {createDaoRuins} from './assets/DaoRuins.js';
+import {buildDaoAtmosphere} from './CityDaoAtmosphere.js';
 
 // A small raised earthen terrace, grounded continuously into the existing
 // landscape. Geometry and walks sample the same height function.
 export function buildCityDao(room){
  const root=new T.Group();root.name='Pico Sem Nome · terraço de inscrições';room.add(root);
  const step=.25,nx=75,nz=65,positions=[],colors=[],indices=[];
- const earth=new T.Color('#8e896a'),edge=new T.Color('#87935d'),color=new T.Color();
+ const earth=new T.Color('#a39b7e'),edge=new T.Color('#87935d'),color=new T.Color();
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
   const dx=-9.25+i*step,dz=-9.5+j*step,x=CITY_DAO.x+dx,z=CITY_DAO.z+dz;
   positions.push(x,cityGround(x,z)+.012,z);
@@ -24,10 +25,11 @@ export function buildCityDao(room){
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,4));geometry.setIndex(indices);geometry.computeVertexNormals();
  const material=new T.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  const ground=new T.Mesh(geometry,material);ground.receiveShadow=true;ground.renderOrder=1;root.add(ground);
- const model=createDaoRuins();model.position.set(CITY_DAO.x,CITY_DAO.level+.02,CITY_DAO.z);root.add(model);
+ const model=createDaoRuins({weathered:true});model.position.set(CITY_DAO.x,CITY_DAO.level+.02,CITY_DAO.z);root.add(model);
  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ const atmosphere=buildDaoAtmosphere();root.add(atmosphere);
  return {root,update:wallet=>model.userData.rain?.(wallet?.rainArchive),dispose(){
-  root.removeFromParent();geometry.dispose();material.dispose();
+  root.removeFromParent();geometry.dispose();material.dispose();atmosphere.geometry.dispose();atmosphere.material.dispose();
   model.traverse(o=>{if(!o.isMesh)return;if(o.userData.ownGeometry)o.geometry.dispose();if(o.userData.ownMaterial){if(o.userData.ownTexture)o.material.map?.dispose();o.material.dispose();}});
  }};
 }

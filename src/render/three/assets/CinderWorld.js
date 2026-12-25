@@ -4,7 +4,7 @@ import {createBellYard} from './CinderBell.js';
 import {createCinderCity} from './CinderCity.js';
 import {createCinderSea} from './CinderSea.js';
 import {compileModel,part,group} from '../Models.js';
-const ash=['#3d3842','#4a4045','#49414b','#54464a','#3b3942'],fault=['#40313a','#2d2633','#5a3a3d'];
+const ash=['#514952','#60545a','#63575f','#69585b','#514b57'],fault=['#40313a','#2d2633','#5a3a3d'];
 const sine=(x,z)=>Math.sin(31.5*x+83.81*z);
 const top=new T.Color();
 function at(p,x,z){return (p.ramp?cinderRamp(z):p.height)-(p.id.endsWith('-bridge')?.028:0);}
@@ -61,20 +61,39 @@ function platformSurface(){
   return mesh;
 }
 function routes(){
-  const root=group(),road='#756264',joint='#9c7161',edge='#392e38';
+  const root=group(),road=['#7b6e71','#72666b','#887879','#786b71','#827476'],joint='#b18562',edge='#392e38';
   const b=(c,x,y,z,w,h,d)=>part(root,'box',c,[x,y,z],[w,h,d]);
   function marker(x,y,z){
-    b(edge,x,y+.31,z,.27,.67,.26);b('#93705d',x,y+.63,z,.33,.11,.30);
-    part(root,'crystal','#f69b5a',[x,y+.77,z],[.13,.30,.13],true);
+    b(edge,x,y+.31,z,.27,.67,.26);b('#93705d',x,y+.63,z,.35,.11,.34);
+    b('#67575c',x,y+.08,z,.36,.13,.36);b('#af825c',x,y+.18,z,.30,.055,.30);
+    b('#b0875f',x,y+.65,z,.32,.045,.32);
+    part(root,'crystal','#f69b5a',[x,y+.80,z],[.15,.32,.15],true);
   }
   function walkway(x1,z1,x2,z2,width,height,pillars=true){
     const l=Math.hypot(x2-x1,z2-z1),dx=(x2-x1)/l,dz=(z2-z1)/l;
     const steps=Math.ceil(l/.82),step=l/steps;
     for(let i=0;i<steps;i++){
       const r=(i+.5)*step,x=x1+r*dx,z=z1+r*dz,h=height(z);
-      const across=.27*Math.sin(i*2.1);
-      const o=b(i%5===0?joint:road,x+across*dz,h+.014,z-across*dx,width-.29,.06,step-.052);
-      o.rotation.y=Math.atan2(dx,dz);o.rotation.x=dz*(height(z-step/2)-height(z+step/2))/step;
+      // Continuous alignment; individual offset masonry seams replace the
+      // previous whole-width zig-zag slabs. All tiles remain under 5 cm high.
+      const slope=dz*(height(z-step/2)-height(z+step/2))/step,yaw=Math.atan2(dx,dz);
+      const tile=(color,across,w,depth,level=.012)=>{
+        const xx=x+across*dz,zz=z-across*dx;
+        const o=part(root,'plane',color,[xx,height(zz)+level+.017,zz],[w,depth,1]);
+        o.rotation.set(-Math.PI/2+slope,yaw,0,'YXZ');return o;
+      };
+      tile('#544b52',0,width-.20,step-.006,-.008);
+      const inner=width-.67,columns=4,unit=inner/columns;
+      for(let j=-1;j<columns;j++){
+        const lo=Math.max(-inner/2,-inner/2+(j+(i%2)*.5)*unit+.018);
+        const hi=Math.min(inner/2,-inner/2+(j+1+(i%2)*.5)*unit-.018);
+        if(hi-lo>.07)tile(road[((i*7+j*3)%road.length+road.length)%road.length],(lo+hi)/2,hi-lo,step-.026);
+      }
+      for(const side of [-1,1]){
+        tile('#65555d',side*(width*.5-.19),.24,step-.015,.017);
+        tile(joint,side*(width*.5-.32),.045,step-.006,.024);
+      }
+      if(i%6===0)tile(joint,0,inner,.045,.026);
       if(i%7===2)for(const s of [-1,1]){
         const dx0=dz*s*(width*.50-.22),dz0=-dx*s*(width*.50-.22);
         marker(x+dx0,h,z+dz0);
@@ -110,13 +129,33 @@ function routes(){
     }else if(p.id==='plaza'){
       const circle=part(root,'ring','#d69974',[p.x,height+.075,p.z],[.85,.85,.85],true);
       circle.rotation.x=-Math.PI/2;
-      part(root,'cylinder','#5e4f59',[p.x,.15,p.z],[1.28,.30,1.28]);
+      part(root,'cylinder','#76636a',[p.x,.025,p.z],[1.28,.05,1.28]);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,x=p.x+Math.sin(a)*.72,z=p.z+Math.cos(a)*.72;
+        const n=b('#ad8b67',x,.056,z,.055,.012,.32);n.rotation.y=a;
+      }
+      for(let i=0;i<5;i++)b('#b79b82',p.x-.21,.058,p.z-.27+i*.13,.40+i%2*.16,.010,.026);
     }else{
       for(let i=0;i<8;i++){
-        const a=i*Math.PI/4,r=3.0+.66*Math.sin(i*2.16),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
-        const h=.64+.73*Math.cos(i*.81)**2;
-        part(root,'shard',p.id==='garden'?'#8f5260':'#655768',[x,h*.44,z],[.66,h,.57]).rotation.z=.19*Math.sin(i*2.8);
-        if(p.id==='garden')part(root,'crystal','#eb7b63',[x,h*.56,z],[.25,h*.74,.22],true).rotation.z=.32*Math.sin(i);
+        const a=i*Math.PI/4,r=p.id==='garden'?4.3+.45*Math.sin(i*2.16):3.0+.66*Math.sin(i*2.16),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
+        // The west approach and the bell site stay clear of decorative minerals.
+        if(p.id==='garden'&&Math.cos(a)<-.55&&Math.abs(Math.sin(a))<.82)continue;
+        const h=p.id==='garden'?.25+.30*Math.cos(i*.81)**2:.64+.73*Math.cos(i*.81)**2;
+        part(root,'shard',p.id==='garden'?'#73515e':'#655768',[x,h*.44,z],[.66,h,.57]).rotation.z=.19*Math.sin(i*2.8);
+        if(p.id==='garden')for(let j=-1;j<=1;j++){
+          const v=h*(.72+(1-Math.abs(j))*.38);
+          const o=part(root,'crystal','#eb7b63',[x+j*.18,h*.84+v*.44,z],[.16,v*.70,.16],true);
+          o.rotation.z=.35*j;
+        }
+      }
+      if(p.id==='garden'){
+        const circle=part(root,'ring','#a17a6b',[p.x,.021,p.z],[4.65,4.65,.24]);
+        circle.rotation.x=-Math.PI/2;
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6,x=p.x+Math.cos(a)*2.45,z=p.z+Math.sin(a)*2.45;
+          // A flat copper inlay records the mineral garden's circular plan.
+          const n=b('#81656b',x,.025,z,.38,.024,.73);n.rotation.y=-a+Math.PI/2;
+        }
       }
       marker(p.x+.80,0,p.z-.60);
     }

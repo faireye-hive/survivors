@@ -79,7 +79,7 @@ function engraving(panel,index){
   return tex;
 }
 
-export function createDaoRuins(){
+export function createDaoRuins({weathered=false}={}){
   const root=group();root.name='Ruínas · Pico Sem Nome';
   const stonework=group(root);
   const b=(c,x,y,z,w,h,d,ry=0,rz=0)=>{const m=part(stonework,'box',c,[x,y,z],[w,h,d]);m.rotation.set(0,ry,rz,'YXZ');return m;};
@@ -156,5 +156,19 @@ export function createDaoRuins(){
   for(const statue of DAO_STATUES)addDaoStatue(group(root,[statue.x,0,statue.z]),statue.kind);
   const archive=makeRainArchive();root.add(archive);root.userData.rain=archive.userData.sync;
   compileModel(stonework);
+  if(weathered){
+    // Only the city's copy receives this lighter stone patina; the historic
+    // Vale retains its original palette. No shared material is mutated.
+    stonework.traverse(mesh=>{
+      if(!mesh.isMesh||!mesh.userData.ownGeometry)return;
+      const colors=mesh.geometry.getAttribute('color');
+      if(!colors)return;
+      for(let i=0;i<colors.count;i++){
+        const r=colors.getX(i),g=colors.getY(i),b=colors.getZ(i);
+        colors.setXYZ(i,r*1.13+.040,g*1.11+.035,b*1.10+.022);
+      }
+      colors.needsUpdate=true;
+    });
+  }
   return root;
 }
