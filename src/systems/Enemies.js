@@ -171,7 +171,8 @@ export function updateEnemyShots(g,dt){
     if(blockedShot(g,from,end,radius)){shot.life=0;continue;}
     if(!Number.isFinite(t))continue;
     shot.life=0;
-    const {damage,blocked}=guardedDamage(p,shot.damage,from);
+    const {damage,blocked,dodged}=guardedDamage(p,shot.damage,from);
+    if(dodged){g.addText('ESQUIVA',p.x,p.y-55,'#a8e6dc');continue;}
     p.hp=Math.max(0,p.hp-damage);p.inv=.7;
     g.addText((blocked?'GUARDA · ':'')+'-'+damage,p.x,p.y-55,blocked?'#8ee6cf':'#faa6d5');
     g.audio.play('hit');g.burst(p.x,p.y,'#f2b6dc',7);
@@ -314,7 +315,8 @@ export function updateEnemies(g,dt){
     }
     if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
     if(!e.retired&&engaged&&!protectedPlayer&&(deliberate?swing&&Math.hypot(e.x-p.x,e.y-p.y)<=meleeReach&&!blockedShot(g,e,p):Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8)&&p.inv<=0){
-      const {damage,blocked}=guardedDamage(p,e.damage,e);
+      const {damage,blocked,dodged}=guardedDamage(p,e.damage,e);
+      if(dodged){g.addText('ESQUIVA',p.x,p.y-55,'#a8e6dc');continue;}
       p.hp=Math.max(0,p.hp-damage);p.inv=.7;
       g.addText((blocked?'GUARDA · ':'')+'-'+damage,p.x,p.y-55,blocked?'#8ee6cf':'#ff8a9b');
       g.audio.play('hit');g.burst(p.x,p.y,'#ed9baa',7);

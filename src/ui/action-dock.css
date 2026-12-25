@@ -8,10 +8,10 @@
 
 /* Cave warnings and cache prompts are in a separate overlay. Reserve enough
    vertical space for them to remain clickable without covering F/R. */
-#app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:calc(clamp(78px,13vh,110px) + 52px)}
+#app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:calc(clamp(78px,13vh,110px) + 76px)}
 #app:has(#combat-dock[data-cave]:not([hidden])) #camera-controls{display:none}
 @media(max-width:600px){
- #app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:130px}
+ #app:has(#combat-dock[data-cave]:not([hidden])) .world-action-stack{bottom:154px}
 }
 
 #combat-dock button[data-guard]{border-color:#7eaeab}
@@ -20,3 +20,10 @@
  #combat-dock button{padding:5px 6px;gap:4px}
  #combat-dock button span{max-width:90px;overflow-wrap:anywhere}
 }
+
+#combat-dock .combat-stamina{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;background:#20372aee;border:1px solid #719b80;border-radius:5px;padding:3px 8px;color:#f4ecd5;font:600 11px/1 system-ui;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px #0007}
+#combat-dock .combat-stamina meter{width:94px;height:10px;accent-color:#92c888}
+#combat-dock .combat-stamina span{min-width:19px;text-align:right;font-variant-numeric:tabular-nums}
+#combat-dock button[data-dodge]{border-color:#a6c481}
+@media(max-width:420px){#combat-dock button{min-width:0;padding:5px;gap:3px}#combat-dock button span{max-width:60px}}
+@media(max-width:350px){#combat-dock button kbd{display:none}}

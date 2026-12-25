@@ -86,3 +86,16 @@ O próximo incremento precisa ser testável, não apenas uma lista de modelos:
   completas, não apenas aumentar o mapa.
 - **Polimento:** um roteiro de nível 1 ao primeiro chefe e de volta à vila,
   com registros, HUD, controle touch, animações e economia validados.
+
+## Fôlego e esquiva
+
+- **C** ou **Esquivar** no toque: impulso curto na direção do movimento; se parado, recuo em relação à mira. A direção fica fixa até terminar a esquiva. O impulso respeita as mesmas colisões do caminho normal.
+- Fôlego começa em 100; guarda gasta 16, esquiva 34. A reserva recupera 24 por segundo, após 0,8 s sem usar defesa. Golpes básicos e técnicas continuam usando suas próprias recargas, sem custo de fôlego.
+- A esquiva dura até 0,30 s, com recarga de 0,72 s. Evita ataques diretos e projéteis de inimigos nesse intervalo, mas não ignora fogo, esporos no chão, lava, armadilhas ou quedas. Não se esquiva enquanto ataca ou guarda; não se ataca durante o impulso.
+- O medidor e o botão aparecem nas zonas de combate (exterior e cavernas com guardiões ativos); não alteram o modo clássico, o voo nem os enigmas das plataformas.
+
+Capturas reais no Chromium: entrada do Novo Santuário, passagem pelo portão, Gruta do Eco, tecla C e toque no botão. Na caverna usamos uma posição de QA próxima ao guardião para repetir a esquiva de forma controlada.
+
+![Esquiva e medidor no computador](art/combate-aventura/esquiva.webp)
+
+![Botão no celular](art/combate-aventura/esquiva-mobile.webp)

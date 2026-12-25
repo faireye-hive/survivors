@@ -1,5 +1,5 @@
 import {activeWeapon} from '../data/activeWeapon.js';
-import {beginGuard} from './AdventureDefense.js';
+import {beginGuard,beginDodge} from './AdventureDefense.js';
 import {canUseCaveCombat,caveAttack} from '../world/CaveCombat.js';
 import {saveTownWallet} from '../world/TownLife.js';
 import {isAdventure} from '../data/territories.js';
@@ -10,7 +10,7 @@ import {creditGold} from '../storage/Profile.js';
 import {artFor} from '../data/combatArts.js';
 import {insideFortress} from '../world/FortressBounds.js';
 import {onVolcanicTrail} from '../world/Volcano.js';
-import {FIRST} from '../core/CameraView.js';
+import {FIRST,cameraRelativeMove} from '../core/CameraView.js';
 import {impactFraction,blockedShot,atFraction} from './CombatTrace.js';
 
 function nearest(g,range,area=false,includeRadius=false){
@@ -103,13 +103,21 @@ export function useCombatAction(g,action){
   if(!canUseCombatActions(g))return false;
   const actor=g.interior?.caveCombat?g.interior.actor:g.player;
   const p=g.player, angle=g.viewMode===FIRST?(g.gaze?.yaw??0)-Math.PI/2:actor.facing;
+  if(action==='dodge'){
+    if(actor.attackPose>0)return false;
+    const movement=g.input?.vector?.()??{x:0,y:0};
+    const v=g.viewMode===FIRST?cameraRelativeMove(movement,g.gaze?.yaw??0):movement;
+    if(!beginDodge(p,v,angle))return false;
+    g.interactionMessage='Esquiva · afaste-se do perigo.';g.interactionMessageTime=.75;
+    return true;
+  }
   if(action==='guard'){
     if(actor.attackPose>0||!beginGuard(p,angle))return false;
     // Cave actor and player use the same defense state and facing.
     g.interactionMessage='Guarda preparada · proteja a frente.';g.interactionMessageTime=.85;
     return true;
   }
-  if(p.guardPose>0)return false;
+  if(p.guardPose>0||p.dodgePose>0)return false;
   if(g.interior?.caveCombat)return caveAttack(g,action,saveTownWallet);
   if(action==='attack'){
     const w=activeWeapon(g);
@@ -141,7 +149,7 @@ export function updateCombat(g,dt){
   for(const w of g.weapons){
     w.cooldown=Math.max(0,w.cooldown-dt);
     if(isAdventure(g)){
-      if(g.attackMode==='manual'||g.player.guardPose>0||g.ui?.currentPanel||g.ui?.miniExpanded||w!==g.weapons[0])continue;
+      if(g.attackMode==='manual'||g.player.guardPose>0||g.player.dodgePose>0||g.ui?.currentPanel||g.ui?.miniExpanded||w!==g.weapons[0])continue;
       const spec=activeWeapon(g);if(!spec||w.cooldown>0)continue;
       const target=nearest(g,spec.reach,spec.kind==='aura',spec.kind==='blade'||spec.kind==='aura');
       if(!target){w.cooldown=.14;continue;}

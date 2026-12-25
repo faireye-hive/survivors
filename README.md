@@ -4,7 +4,7 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 
 ## História principal: O mapa dos ausentes
 
-No **Diário de missões**, abra a carta de Gia para começar uma campanha opcional em três capítulos. A história aceita duas trilhas de investigação e termina com uma decisão sua; não interrompe a fazenda nem obriga a visitar todos os planetas. [Guia e detalhes do enredo](docs/HISTORIA_PRINCIPAL.md).
+No **Novo Santuário**, procure Elara na recepção da Casa da Rosa dos Ventos: escolha no Diário um vestígio para investigar e leve a pista à guilda. O prólogo desbloqueia a campanha de Gia em três capítulos. A história aceita duas trilhas de investigação e termina com uma decisão sua; não interrompe a fazenda nem obriga a visitar todos os planetas. [Guia e detalhes do enredo](docs/HISTORIA_PRINCIPAL.md).
 
 ## Jogar
 
@@ -13,8 +13,8 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — disparos arcanos em linha reta.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para mover. **F** / clique esquerdo ataca na direção da mira; **G** / clique direito prepara a guarda frontal; **R** ativa a técnica da classe. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional. [Guia de combate](docs/COMBATE-DE-AVENTURA.md).
-- **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
+- WASD ou setas para mover. **F** / clique esquerdo ataca na direção da mira; **G** / clique direito prepara a guarda frontal; **C** esquiva na direção do movimento (ou recua quando parado); **R** ativa a técnica da classe. Guarda e esquiva consomem fôlego regenerável. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional. [Guia de combate](docs/COMBATE-DE-AVENTURA.md).
+- **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, use refeições e remédios, confira os atributos atuais. No celular, toque na mochila do Atlas. Na forja do Hugo, aprimore peças até obra-prima conforme seu nível de aventura.
 - Colete XP sem interromper a exploração; invista seus pontos de aventura no Caderno quando quiser. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.
 - Colete recursos em exploração, construa e melhore edifícios e contrate trabalhadores para automatizar produção e defesa.
@@ -22,6 +22,18 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 - Lenhadores e mineradores continuam produzindo por até 24 horas offline. Construções e incursões só avançam enquanto o jogo está aberto.
 - A área interna de cada base bloqueia monstros, investidas, projéteis inimigos e esporos. A entrada continua livre para o herói.
 - Torres e sentinelas enfrentam incursões; muralhas reduzem danos. Repare uma fortaleza violada no núcleo da base.
+
+## Primeira aventura: preparar, explorar, voltar
+
+O jogo agora liga seis sistemas em um ciclo inicial de RPG:
+
+1. Procure Elara na guilda, escolha uma trilha e investigue a carta ([história](docs/HISTORIA_PRINCIPAL.md)).
+2. Use o [Atlas](docs/ATLAS-MARCADORES.md) para marcar um ponto no mapa e acompanhar distância e direção. O marcador não atravessa obstáculos nem transporta o herói.
+3. Recolha grãos, madeira, minério, fibras, água e ervas no entorno do Novo Santuário. Prepare provisões, venda excedentes à Lia e [fortaleça equipamentos na forja](docs/PROGRESSAO-DE-EQUIPAMENTOS.md). Veja a [rota comunitária](docs/ECONOMIA-COMUNITARIA.md).
+4. Aprenda a usar sua arma, guarda e esquiva antes de sair do portão sul. Explore o Vale e o Covil das Teias. A Matriarca alterna golpes anunciados e uma onda de teias; as teias exigem sair da área.
+5. Recolha a recompensa do relicário e retorne à cidade. Herói e carteira mantêm descobertas, equipamento e registros de coleta. Consulte [cavernas e relíquias](docs/CAVERNAS_E_RELIQUIAS.md).
+
+Este é um primeiro ciclo interligado, não um RPG de campanha completa: outros bosses, equipamentos de saque, mais capítulos e a conexão com a fazenda pessoal ainda podem evoluir.
 
 ## Zona Segura
 

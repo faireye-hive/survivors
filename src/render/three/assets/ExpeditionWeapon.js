@@ -87,10 +87,10 @@ function stretch(mesh,a,b){
 export function poseExpeditionWeapon(model,id,aspect,t,moving,reduced,actor,player){
  const a=Math.max(.25,aspect),scale=Math.min(.76,a*.98),attack=clamp((actor?.attackPose||0)/.27,0,1),
   phase=1-attack,stroke=attack>0?Math.sin(phase*Math.PI):0,
-  guard=player?.guardPose>0?1:0,bob=reduced||!moving?0:Math.sin(t*7)*.013;
+  guard=player?.guardPose>0?1:0,evade=reduced?0:clamp((player?.dodgePose||0)/.30,0,1),bob=reduced||!moving?0:Math.sin(t*7)*.013;
  const root=model.root;
- root.scale.setScalar(scale);root.position.set(a*(a<.8?.54:.57)-stroke*.20*scale-guard*.22*scale,-.66+bob+guard*.26+stroke*.18,0);
- root.rotation.set(-.18-stroke*.20,stroke*.23,id==='bow'?-.16+stroke*.11:-.37+stroke*.90+guard*.76);
+ root.scale.setScalar(scale);root.position.set(a*(a<.8?.54:.57)-stroke*.20*scale-guard*.22*scale,-.66+bob+guard*.26+stroke*.18-evade*.18,0);
+ root.rotation.set(-.18-stroke*.20+evade*.28,stroke*.23,id==='bow'?-.16+stroke*.11:-.37+stroke*.90+guard*.76);
  if(model.cord){
   const pull=attack>0?.22*Math.max(0,1-phase*3):.08;
   const middle=new T.Vector3(-.18-pull,0,-.015);

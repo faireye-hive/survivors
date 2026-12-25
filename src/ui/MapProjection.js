@@ -18,6 +18,7 @@ export function mapProjection(width,height,bounds,pad=10){
     Math.max(1,height-pad*2)/(bounds.bottom-bounds.top));
   const cx=(bounds.left+bounds.right)*.5,cy=(bounds.top+bounds.bottom)*.5;
   return {scale,point:(x,y)=>({x:width*.5+(x-cx)*scale,y:height*.5+(y-cy)*scale}),
+    worldPoint:(x,y)=>({x:cx+(x-width*.5)/scale,y:cy+(y-height*.5)/scale}),
     viewport:rect(cx-width/(scale*2),cy-height/(scale*2),cx+width/(scale*2),cy+height/(scale*2))};
 }
 export const mapActor=game=>game.interior?.actor??game.player;

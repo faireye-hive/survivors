@@ -1,10 +1,11 @@
+import {normalizeCitySupply} from './CitySupply.js';
 import {normalizeCityRelics} from './CityRelics.js';
 import {normalizeAerialSurvey} from './AerialSurvey.js';
 import {normalizeCityTrail} from './CityTrailWorks.js';
 import {readRain} from './RainArchive.js';
 import {normalizeBond} from './RangerBond.js';
 import {cleanKitchen,kitchenDiners} from './CommunityKitchen.js';
-import {cleanEquipment} from '../data/equipment.js';
+import {cleanEquipment,cleanGearRanks} from '../data/equipment.js';
 import {cleanContracts,clockOrigin} from './TownContracts.js';
 import {normalizeQuestLog} from './Quests.js';
 import {TOWN_RESIDENTS,TOWN_GOODS,createTownEconomy,townActivity,stepTownEconomy} from './TownEconomy.js';
@@ -52,17 +53,18 @@ export function loadTownWallet(storage){
   try{
     const raw=JSON.parse((storage??globalThis.localStorage)?.getItem(TOWN_WALLET_KEY)??'null');
     if(raw&&Number.isSafeInteger(raw.coins)&&raw.coins>=0){
-      return {coins:raw.coins,...(raw.contracts?{contracts:cleanContracts(raw.contracts)}:{}),quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
+      return {coins:raw.coins,...(raw.contracts?{contracts:cleanContracts(raw.contracts)}:{}),quests:normalizeQuestLog(raw.quests),equipment:cleanEquipment(raw.equipment,raw.stock),gearRanks:cleanGearRanks(raw.gearRanks,raw.stock),stock:Object.fromEntries(Object.keys(TOWN_GOODS).map(id=>
         [id,Number.isInteger(raw.stock?.[id])?Math.max(0,Math.min(100,raw.stock[id])):0])),
         ...(raw.rangerBond?.version>1?{rangerBond:raw.rangerBond}:normalizeBond(raw.rangerBond)?{rangerBond:normalizeBond(raw.rangerBond)}:{}),
         ...(raw.rainArchive?.version>1?{rainArchive:raw.rainArchive}:readRain(raw.rainArchive)?{rainArchive:readRain(raw.rainArchive)}:{}),
         ...(raw.kitchen?{kitchen:raw.kitchen.version>1?raw.kitchen:cleanKitchen(raw.kitchen)}:{}),
+        ...(raw.citySupply?.version>1?{citySupply:raw.citySupply}:normalizeCitySupply(raw.citySupply)?{citySupply:normalizeCitySupply(raw.citySupply)}:{}),
         ...(raw.cityTrail?.version>1?{cityTrail:raw.cityTrail}:normalizeCityTrail(raw.cityTrail)?{cityTrail:normalizeCityTrail(raw.cityTrail)}:{}),
         ...(raw.cityRelics?.version>1?{cityRelics:raw.cityRelics}:normalizeCityRelics(raw.cityRelics)?{cityRelics:normalizeCityRelics(raw.cityRelics)}:{}),
         ...(raw.aerialSurvey?.version>1?{aerialSurvey:raw.aerialSurvey}:normalizeAerialSurvey(raw.aerialSurvey)?{aerialSurvey:normalizeAerialSurvey(raw.aerialSurvey)}:{})};
     }
   }catch{}
-  return {coins:32,stock:{water:1,meals:1},quests:{},equipment:cleanEquipment()};
+  return {coins:32,stock:{water:1,meals:1},quests:{},equipment:cleanEquipment(),gearRanks:{}};
 }
 export function saveTownWallet(wallet,storage){
   try{const target=storage??globalThis.localStorage;if(!target)return false;target.setItem(TOWN_WALLET_KEY,JSON.stringify(wallet));return true;}catch{return false;}

@@ -2,6 +2,7 @@
 // All X/Z values are metres in the Novo Santuário coordinate system.
 import data from './Guild.data.json' with {type:'json'};
 import {acceptQuest,noteQuestEvent,questStatus,QUESTS} from './Quests.js';
+import {prologueDesk} from './StoryPrologue.js';
 export const GUILD_LOT='sobrado-10';
 export const GUILD_NAME='Casa da Rosa dos Ventos';
 export const GUILD_ID='guild-intro';
@@ -51,11 +52,14 @@ export function visitGuild(g,key,persist){
  if(key==='desk')changed=acceptQuest(next,GUILD_ID)||changed;
  const event={desk:'guild:desk',board:'guild:board',atlas:'guild:atlas'}[key];
  if(event)changed=Boolean(noteQuestEvent(next,event))||changed;
+ const story=key==='desk'?prologueDesk(next):null;
+ if(story?.changed)changed=true;
  if(changed){
-  if(typeof persist!=='function'||!persist(next))return {ok:false,message:'Não foi possível salvar a visita. Tente novamente.'};
-  w.quests=next.quests;
+  let saved=false;try{saved=typeof persist==='function'&&persist(next)===true;}catch{}
+  if(!saved)return {ok:false,message:'Não foi possível salvar a visita. Tente novamente.'};
+  w.quests=next.quests;w.coins=next.coins;
  }
  const ready=questStatus(w,q)==='ready',status=questStatus(w,q);
  const message=ready?'Rosa dos Ventos: apresentação concluída. Receba o registro no Diário.':status==='available'?'Fale com Elara na recepção para iniciar a apresentação.':key==='desk'?'Elara: “Bem-vindo. Leia o mural e consulte nossa mesa de mapas; escolha o que explorar.”':key==='atlas'?'Atlas consultado. O portão sul mantém acesso ao Vale antigo.':'O mural reúne pedidos dos moradores e expedições.';
- return {ok:true,changed,message};
+ return {ok:true,changed,message:story?.message??message,...(story?{section:'story'}:{})};
 }
