@@ -1,4 +1,8 @@
+import {NORTH_VOLCANO_ID,NORTH_VOLCANO_NAME,NORTH_VOLCANO_BOUNDS,NORTH_VOLCANO_EXIT,NORTH_VOLCANO_APPROACH} from '../world/NorthVolcano.js';
+import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
+import {CELLAR_ID,CELLAR_NAME,CELLAR_BOUNDS,CELLAR_STAIRS} from '../world/CityHousing.js';
 import {CITY_DAO} from '../world/CityDaoSite.js';
+import {CITY_METEOR} from '../world/CityMeteor.js';
 import {CITY_ADVENTURE_SITES} from '../world/CityAdventureSites.js';
 import {CITY_ROAD_LINES} from '../world/CityRoads.js';
 import {CITY_SUPPLY_SITES,CITY_PROVISIONS,supplyReady} from '../world/CitySupply.js';
@@ -222,7 +226,9 @@ function ruinGrid(room,state){
 }
 function interiorView(room){
   const id=room.id;
+  if(id===NORTH_VOLCANO_ID){const b=NORTH_VOLCANO_BOUNDS;return {name:NORTH_VOLCANO_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};}
   if(id===CITY_ID)return {name:CITY_NAME.toUpperCase(),bounds:metric(CITY_BOUNDS.left,CITY_BOUNDS.top,CITY_BOUNDS.right,CITY_BOUNDS.bottom)};
+  if(id===CELLAR_ID)return {name:(CELLAR_NAME+' · '+room.lotName).toUpperCase(),bounds:metric(CELLAR_BOUNDS.left,CELLAR_BOUNDS.top,CELLAR_BOUNDS.right,CELLAR_BOUNDS.bottom)};
   if(id===SEA_ID)return {name:SEA_NAME.toUpperCase(),bounds:metric(-SEA_LIMIT,-SEA_LIMIT,SEA_LIMIT,SEA_LIMIT)};
   if(id===CINDER_ID){
     const b=CINDER_MAP;return {name:CINDER_NAME.toUpperCase(),bounds:metric(b.left,b.top,b.right,b.bottom)};
@@ -245,6 +251,7 @@ function interior(ctx,map,game,expanded,labels){
     m.path(outline,'#527d80',1,'#82b0ac');m.path([[55*U,0],[85*U,0]],'#efdbac',Math.max(2,3.7*U*map.scale));
     for(const z of [-21.5,0,21.5])m.path([[-48*U,z*U],[48*U,z*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
     m.path([[0,-40*U],[0,40*U]],'#efdbac',Math.max(1,4.6*U*map.scale));
+    m.oval(CITY_METEOR.x*U,CITY_METEOR.z*U,CITY_METEOR.outer*U,CITY_METEOR.outer*U,0,'#b49b86','#79584c');
     // The very same polylines as the outdoor geometry, not fictional marks.
     for(const r of CITY_ROAD_LINES)m.path(r.points.filter((_,i)=>i%3===0||i===r.points.length-1).map(([x,z])=>[x*U,z*U]),r.kind==='main'?'#e4bf87':'#bf945e',Math.max(r.kind==='main'?1.7:1.1,r.width*U*map.scale));
     for(const z of [-40,40])for(const [a,b] of [[-48,-2],[2,48]])m.path([[a*U,z*U],[b*U,z*U]],'#745235',2);
@@ -258,13 +265,31 @@ function interior(ctx,map,game,expanded,labels){
     m.dot(CITY_PROVISIONS.x*U,CITY_PROVISIONS.z*U,'#317b70',3,expanded?CITY_PROVISIONS.name:null,3);
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
     for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null,2);}
-    for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,{'fissure':'#d8763a','dragon-aerie':'#8e4440','amber-mine':'#b88132','abbey-ruins':'#7b6652','cistern-ruins':'#427871','estelas-pass':'#99804c'}[s.kind]??'#69548b',4.2,expanded?s.name:null,s.sign?6:4);
+    for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,{'fissure':'#d8763a','dragon-aerie':'#8e4440','amber-mine':'#b88132','abbey-ruins':'#7b6652','cistern-ruins':'#427871','estelas-pass':'#99804c'}[s.kind]??'#69548b',4.2,expanded?(s.id==='meteor'?'Sumidouro':s.name):null,s.sign?6:4);
+    m.dot(NORTH_VOLCANO_PASS.x*U,NORTH_VOLCANO_PASS.z*U,'#aa6342',4.3,expanded?'Serra de Brasa':null,9);
     m.dot(CITY_DAO.x*U,CITY_DAO.z*U,'#8c6748',4.2,expanded?'Pico Sem Nome':null,8);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null,3);
     const active=game.town?.wallet?.contracts?.active,event=BY_CONTRACT.get(active?.id)?.steps[active?.step]?.event,stop=event?.startsWith('stop:')&&contractStopPoint(game,event.slice(5));
     if(stop)m.dot(stop.x*U,stop.z*U,'#8e4440',3.3,expanded?'Correio':null);
     m.dot(CITY_SEWER.x*U,CITY_SEWER.z*U,'#51415d',3,expanded?'Galerias':null,4);
     m.dot(CITY_RETURN.x,CITY_RETURN.y,'#274b40',3,expanded?'Vale antigo':null,4);return;
+  }
+  if(id===NORTH_VOLCANO_ID){
+    const v=VOLCANO;
+    m.box(interiorView(room).bounds,'#8d7965');
+    for(const [radius,fill] of [[45,'#a58b71'],[v.mantle,'#746366'],[22,'#66545a'],[v.crater,'#d5653c'],[v.island,'#4d414b']])m.oval(v.x*U,v.z*U,radius*U,radius*U,0,fill,'#493c39');
+    const route=[...NORTH_VOLCANO_APPROACH,...Array.from({length:151},(_,i)=>volcanoTrail(i/150))];
+    m.path(route.map(p=>[p.x*U,p.z*U]),'#e8c493',Math.max(1.5,v.trailHalf*2*U*map.scale));
+    const a=v.bridgeAngle;
+    m.path([[v.x*U,v.z*U],[(v.x+Math.cos(a)*v.bridgeTo)*U,(v.z+Math.sin(a)*v.bridgeTo)*U]],'#b9a18f',Math.max(2,v.bridgeHalf*2*U*map.scale));
+    m.dot(v.x*U,v.z*U,'#ffe2a5',4,expanded?'Feixe do Firmamento':null,9);
+    m.dot(NORTH_VOLCANO_EXIT.x*U,NORTH_VOLCANO_EXIT.z*U,'#386354',4,expanded?'Passo · Santuário':null,9);
+    return;
+  }
+  if(id===CELLAR_ID){
+    m.box(interiorView(room).bounds,'#b6a58a','#755a42');
+    for(const o of room.obstacles??[])m.box(o,'#876c50','#493a2f',.65);
+    const s=CELLAR_STAIRS;m.box(metric(s.left,s.start,s.right,s.end),'#b99662','#71533a',.6);m.dot(0,s.end*U,'#5e765c',3,expanded?'Alçapão':null);return;
   }
   if(id===SEA_ID){
     m.box(interiorView(room).bounds,'#78a9ae');

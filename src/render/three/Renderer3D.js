@@ -142,7 +142,7 @@ export class Renderer3D{
     const first=game.viewMode===FIRST;
     const fov=first?(this.camera.aspect<.8?77:67):43;
     this.firstPerson=first;
-    const far=setting.city?150:setting.celestial?420:setting.cinder?205:110;
+    const far=setting.city||setting.northVolcano?150:setting.celestial?420:setting.cinder?205:110;
     if(this.camera.fov!==fov||this.camera.far!==far){
       this.camera.fov=fov;this.camera.far=far;this.camera.updateProjectionMatrix();
     }
@@ -156,7 +156,7 @@ export class Renderer3D{
       setting.update(time,first,Boolean(this.motionPreference?.matches));
     }
     const x=actor.x/UNIT,z=actor.y/UNIT,reduced=Boolean(this.motionPreference?.matches);
-    const ground=setting.city?actor.h:setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
+    const ground=setting.city||setting.northVolcano||setting.cellar?actor.h:setting.celestial?actor.h:setting.cave?caveGround(x,z):setting.cinder?(cinderHeight(x,z)??0):0;
     setting.room.userData.updateFamily?.(time,reduced,game.interior.guardTime||0);
     if(setting.cinder)setting.room.userData.update?.(time,reduced,game.town?.wallet?.quests?.cinderBell,game.interior.bellBoatAt);
     if(setting.valleyMarker)setting.valleyMarker.visible=Boolean(game.valley?.[setting.valleyKey]);
@@ -167,6 +167,7 @@ export class Renderer3D{
     if(setting.celestial)setting.room.userData.update?.(time,reduced,{x,z,expedition:game.expeditions?.[id]});
     if(setting.sea)setting.update(game.interior,reduced);
     if(setting.city)setting.update(game,x,z,first,reduced);
+    if(setting.northVolcano)setting.update(time,reduced);
     setting.whisper?.(game,time,reduced);
     setting.combat?.(game,time,reduced);
     const walkingLevel=setting.sea?groundAt(ISLES.find(i=>i.id===game.interior.ashore),x,z):ground;
@@ -183,7 +184,7 @@ export class Renderer3D{
       if(setting.sea){
         const h=Math.max(13,12/Math.max(.6,this.camera.aspect));this.camera.position.set(x+3.2,h,z+h*.81);
         this.camera.lookAt(x,0,z-2.5);
-      }else if(setting.city){
+      }else if(setting.city||setting.northVolcano){
         this.camera.position.set(x+7,ground+29,z+20);this.camera.lookAt(x,ground,z-4);
       }else if(setting.celestial){
         // Follow the player and show the next steps, rather than shrinking

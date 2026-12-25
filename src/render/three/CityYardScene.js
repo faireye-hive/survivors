@@ -1,4 +1,4 @@
-// Six planted, human-scale garden enclosures. Each lot is one static mesh
+// Six human-scale property enclosures with planted gardens. Each lot is one static mesh
 // and one shared material; no lights, timers, live plants or per-piece draws.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -49,14 +49,23 @@ class Batch{
  }
 }
 function point(f,t){return [f.ax+(f.bx-f.ax)*t,f.az+(f.bz-f.az)*t];}
-function fence(b,f,i,posts){
+function fence(b,f,i,posts,yard){
  const length=Math.hypot(f.bx-f.ax,f.bz-f.az),yaw=Math.atan2(f.bx-f.ax,f.bz-f.az),dirX=Math.sin(yaw),dirZ=Math.cos(yaw),railYaw=Math.atan2(dirX,dirZ);
  const ground=t=>cityGround(...point(f,t));
  const addPost=(t)=>{
   const [x,z]=point(f,t),id=x.toFixed(4)+':'+z.toFixed(4);if(posts.has(id))return;posts.add(id);
   const g=ground(t),shade=wood[(i+posts.size)%wood.length];
-  if(f.style==='stone'){
-   b.box(x,g+.32,z,.34,.74,.34,stone[0],yaw);b.box(x,g+.72,z,.41,.12,.41,stone[3],yaw);
+  const pier=yard.gates.some(g=>Math.abs(z-g.z)<.001&&Math.abs(Math.abs(x-g.x)-g.width/2)<.001);
+  const corner=Math.abs(x-yard.left)<.001||Math.abs(x-yard.right)<.001;
+  if(pier||corner&&(Math.abs(z-yard.front)<.001||Math.abs(z-yard.back)<.001)){
+   const h=pier?1.04:.86;
+   b.box(x,g+.08,z,.40,.16,.40,stone[3],yaw);
+   b.box(x,g+(h+.13)/2,z,.33,h-.13,.33,stone[1],yaw);
+   for(let y=.25;y<h-.08;y+=.19)b.box(x,g+y,z,.335,.018,.335,stone[0],yaw);
+   b.box(x,g+h,z,.40,.095,.40,stone[3],yaw);
+   b.box(x,g+h+.067,z,.33,.045,.33,stone[1],yaw);
+  }else if(f.style==='stone'){
+   b.box(x,g+.39,z,.34,.85,.34,stone[0],yaw);b.box(x,g+.83,z,.41,.12,.41,stone[3],yaw);
   }else{
    b.box(x,g+.40,z,.16,.88,.16,shade,yaw);
    b.box(x,g+.87,z,.19,.065,.19,wood[1],yaw);
@@ -65,23 +74,33 @@ function fence(b,f,i,posts){
  };
  if(f.style==='stone'){
   // Staggered individual blocks, dark joints, and paler coping.
-  for(let row=0;row<3;row++){
+  for(let row=0;row<4;row++){
    const start=row===1?-.26:0,cell=.57;
    for(let p=start,j=0;p<length;p+=cell,j++){
     const a=Math.max(0,p),d=Math.min(length,p+cell);if(d-a<.045)continue;
     const t=(a+d)/2/length,[x,z]=point(f,t),g=ground(t);
     b.box(x,g+.08+.178*row,z,.32,.17,d-a-.014,stone[(row+j+i)%stone.length],railYaw);
-    if(row===2)b.box(x,g+.544,z,.38,.087,d-a-.011,stone[(j+i+1)%stone.length],railYaw);
+    if(row===3)b.box(x,g+.727,z,.38,.087,d-a-.011,stone[(j+i+1)%stone.length],railYaw);
    }
   }
   addPost(0);addPost(1);
   return;
  }
- const spans=Math.max(1,Math.ceil(length/1.55));
+ // Low ashlar footing beneath the timber, with visible staggered joints:
+ // a garden wall rather than floating short fence fragments.
+ for(let row=0;row<2;row++){
+  const cell=.68;
+  for(let p=row?-.34:0,j=0;p<length;p+=cell,j++){
+   const a=Math.max(0,p),d=Math.min(length,p+cell);if(d-a<.025)continue;
+   const t=(a+d)/2/length,[x,z]=point(f,t),g=ground(t);
+   b.box(x,g+.055+.105*row,z,.24,.106,d-a-.012,stone[(row+j+i)%stone.length],railYaw);
+  }
+ }
+ const spans=Math.max(1,Math.ceil(length/1.7));
  for(let n=0;n<=spans;n++)addPost(n/spans);
  for(let n=0;n<spans;n++){
   const a=n/spans,d=(n+1)/spans,[x,z]=point(f,a),[xx,zz]=point(f,d);
-  for(const height of f.style==='rail'?[.28,.61]:[.26,.60]){
+  for(const height of f.style==='rail'?[.36,.67]:[.35,.65]){
    b.beam([x,ground(a)+height,z],[xx,ground(d)+height,zz],.075,.096,wood[(n+i)%wood.length]);
   }
  }
@@ -90,7 +109,7 @@ function fence(b,f,i,posts){
   for(let n=1;n<count;n++){
    const t=n/count,[x,z]=point(f,t),g=ground(t),h=.71+rng(n,i)*.075;
    if(Array.from({length:spans+1},(_,k)=>Math.abs(t-k/spans)*length).some(v=>v<.105))continue;
-   b.box(x,g+h/2,z,.065,h+.04,.109,wood[(n+i+2)%wood.length],yaw);
+   b.box(x,g+.16+(h-.16)/2,z,.065,h-.16+.04,.109,wood[(n+i+2)%wood.length],yaw);
    const tip=new T.ConeGeometry(.069,.106,4,1);tip.rotateY(Math.PI/4);tip.scale(.75,1,1.12);
    b.add(tip,wood[(n+i+2)%wood.length],x,g+h+.046,z,new T.Quaternion().setFromAxisAngle(up,yaw));
   }
@@ -148,9 +167,30 @@ export function buildCityYards(room){
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});
  const meshes=CITY_YARDS.map((yard,i)=>{
   const b=new Batch(),posts=new Set();
-  yard.fences.forEach((f,j)=>fence(b,f,i*7+j,posts));
+  yard.fences.forEach((f,j)=>fence(b,f,i*7+j,posts,yard));
+  // The hinged leaves are shown fully swung apart against the adjacent
+  // frontage; their thickness fits within the fence's physical envelope.
+  for(const g of yard.gates){
+   for(const side of [-1,1]){
+    const hinge=g.x+side*g.width/2,limit=side<0?yard.left:yard.right;
+    // Small corner-adjacent garden gates have no room for long folded doors.
+    const leafWidth=Math.min(g.width*.42,Math.abs(limit-hinge)-.26);
+    if(leafWidth<.25)continue;
+    const other=yard.gates.filter(q=>q!==g&&Math.sign(q.x-g.x)===side)[0];
+    const room=other?Math.abs(other.x-other.width/2*side-hinge)-.15:leafWidth;
+    const width=Math.min(leafWidth,room);if(width<.25)continue;
+    const xx=hinge+side*(width/2+.10),zz=g.z+yard.s*.075;
+    const ground=cityGround(xx,zz),count=Math.max(2,Math.ceil(width/.19));
+    for(let k=0;k<count;k++)b.box(xx-width/2+(k+.5)*width/count,ground+.49,zz,width/count-.008,.58,.055,wood[(k+i)%wood.length]);
+    for(const y of [.28,.70])b.box(xx,ground+y,zz,width,.062,.102,'#5b4437');
+   }
+  }
   yard.beds.forEach((bed,j)=>flowers(b,bed,yard.palette,i*2+j));
-  for(const [j,p] of yard.path.entries())b.terrainRect(p.x,p.z,j%2?.58:.65,.31,stone[(j+i)%stone.length],.029);
+  for(const [j,p] of yard.paving.entries()){
+   // Alternating bond of broad paving slabs instead of tiny floating steps.
+   const columns=j%2?2:3;
+   for(let k=0;k<columns;k++)b.terrainRect(p.x-p.w/2+(k+.5)*p.w/columns,p.z,p.w/columns-.018,p.d,stone[(j+k+i)%stone.length],.029);
+  }
   const geometry=b.finish(),mesh=new T.Mesh(geometry,material);mesh.name='Quintal • '+yard.name;
   mesh.castShadow=false;mesh.receiveShadow=true;room.add(mesh);
   return mesh;

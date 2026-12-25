@@ -90,3 +90,13 @@ test('the new descent leads into the original Cidade de Cinza and either lift re
   assert.equal(city.actor.x,site.returnX*50);assert.equal(city.actor.y,site.returnZ*50);
  }
 });
+
+test('walking onto the luminous city core triggers descent without interaction and return cannot immediately retrigger',()=>{
+ const {g,city}=mock(),site=CITY_ADVENTURE_BY_ID.meteor;
+ g.input.vector=()=>({x:0,y:0});g.input.consumeKey=()=>false;g.player.speed=205;g.farmTimer=1;
+ at(city,{x:site.x+1.5,z:site.z});g.stepRoom(.05);assert.equal(g.interior,city);
+ at(city,site);g.stepRoom(.05);assert.equal(g.interior.id,CINDER_ID);
+ g.interior.fall=0;const lift=CINDER_POINTS.find(q=>q.id==='lift');
+ Object.assign(g.interior.actor,{x:lift.x*50,y:lift.z*50});assert(g.cinderInteraction());
+ g.stepRoom(.05);assert.equal(g.interior,city);
+});

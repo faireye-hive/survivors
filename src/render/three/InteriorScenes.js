@@ -1,3 +1,7 @@
+import {NORTH_VOLCANO_ID} from '../../world/NorthVolcano.js';
+import {buildNorthVolcano} from './NorthVolcanoScene.js';
+import {CELLAR_ID} from '../../world/CityHousing.js';
+import {createCityCellar} from './assets/CityCellar.js';
 import {WHISPER_ID} from '../../world/WhisperDungeon.js';
 import {populateWhisper} from './assets/WhisperScenery.js';
 import {AERIE_ID} from '../../world/DragonAerie.js';
@@ -68,6 +72,8 @@ const layouts={
 };
 export const roomObstacles=id=>layouts[id]?.obstacles??[];
 export function buildInteriorScene(id){
+  if(id===NORTH_VOLCANO_ID)return buildNorthVolcano();
+  if(id===CELLAR_ID)return createCityCellar();
   if(id===SEA_ID)return buildArchipelago();
   if(id===CINDER_ID){
     const scene=new T.Scene();scene.name=CINDER_NAME;
