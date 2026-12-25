@@ -1,3 +1,4 @@
+import {buildExpeditionWeapon,poseExpeditionWeapon,releaseExpeditionWeapon} from './ExpeditionWeapon.js';
 // Real meshes baked from the editable Blender source. One draw for the fixed
 // grip/case and one for the rotating rose and needle; no runtime model fetch.
 import * as T from 'three';
@@ -81,11 +82,17 @@ export class ExpeditionCompass{
     // positive rotation on the face moves the north tip left as expected.
     this.needle.rotation.z=(Number.isFinite(yaw)?yaw:0)+.075;
   }
-  render(renderer,aspect,gaze,time,moving,reduced){
+  render(renderer,aspect,gaze,time,moving,reduced,combat){
+    const id=combat?.weapon?.id??null;
+    if(id!==this.weaponId){
+      releaseExpeditionWeapon(this.weapon);this.weapon=null;this.weaponId=id;
+      if(id){this.weapon=buildExpeditionWeapon(id,this.type);this.scene.add(this.weapon.root);}
+    }
+    if(this.weapon)poseExpeditionWeapon(this.weapon,id,aspect,time,moving,reduced,combat.actor,combat.player);
     this.pose(aspect,gaze?.yaw??0,time,moving,reduced);
     const auto=renderer.autoClear;
     try{renderer.autoClear=false;renderer.clearDepth();renderer.render(this.scene,this.camera);}
     finally{renderer.autoClear=auto;}
   }
-  dispose(){this.hand.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();});}
+  dispose(){releaseExpeditionWeapon(this.weapon);this.hand.traverse(o=>{if(o.userData.ownGeometry)o.geometry.dispose();});}
 }

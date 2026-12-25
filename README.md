@@ -13,7 +13,7 @@ No **Diário de missões**, abra a carta de Gia para começar uma campanha opcio
 - **Guerreiro** — espada e resistência.
 - **Arcanista** — disparos arcanos em linha reta.
 - **Andarilho** — adagas rápidas.
-- WASD ou setas para mover. **F** ataca na direção da mira; **R** ativa a técnica da classe. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional.
+- WASD ou setas para mover. **F** / clique esquerdo ataca na direção da mira; **G** / clique direito prepara a guarda frontal; **R** ativa a técnica da classe. No celular, mova à esquerda, mire à direita e toque nas ações. Em **B → Técnicas** também há ataque básico automático opcional. [Guia de combate](docs/COMBATE-DE-AVENTURA.md).
 - **B · [Mochila e ficha de campo](docs/MOCHILA.md):** equipe armas e proteção, confira os suprimentos da feira e os atributos atuais. No celular, toque na mochila do Atlas.
 - Colete XP sem interromper a exploração; invista seus pontos de aventura no Caderno quando quiser. `Esc` ou `P` pausa o jogo.
 - As expedições não têm duração fixa; níveis 5 e 10 liberam os primeiros desafios nos covis, não em cima do herói.

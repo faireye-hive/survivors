@@ -1,3 +1,4 @@
+import {activeWeapon} from '../data/activeWeapon.js';
 import {GUILD_LOT} from '../world/Guild.js';
 import {CITY_ID,CITY_NAME,cityLotAt} from '../world/SantuarioCity.js';
 import {AIRSPACE,adjustFlightHeight} from '../world/SunsetFlight.js';
@@ -380,13 +381,13 @@ export class Interface {
     };
     if(type==='skills'){
       this.el['hud-info-title'].textContent='Armas da expedição';
-      for(const w of game.weapons){
-        const def=WEAPONS[w.id],card=document.createElement('div');
+      for(const w of (game.mode==='adventure'?game.weapons.slice(0,1):game.weapons)){
+        const def=game.mode==='adventure'?activeWeapon(game)??WEAPONS[w.id]:WEAPONS[w.id],card=document.createElement('div');
         card.className='popover-entry';
         const name=document.createElement('strong');
         name.textContent=def.glyph+' '+def.name+' · Nv. '+w.level;
         const desc=document.createElement('small');
-        desc.textContent=def.description+(game.attackMode==='manual'?' Use F ou Atacar.':' Ataque automático.');
+        desc.textContent=(def.description??('Dano base '+def.damage+' · alcance '+(def.reach/50).toFixed(1)+' m.'))+(game.attackMode==='manual'?' Use F ou clique esquerdo.':' Ataque automático.');
         card.append(name,desc);box.append(card);
       }
     }else if(type==='records'){
@@ -416,7 +417,7 @@ export class Interface {
       this.el['hud-info-title'].textContent='Como jogar';
       add('p','WASD ou teclas de seta: movimentar.');
       add('p','Roda do mouse: aproximar ou afastar a câmera 3D.');
-      add('p','F: ataque na direção da mira. R: técnica da classe. Também há botões na tela. Criaturas neutras não são alvejadas.');
+      add('p','F/clique esquerdo: ataque na direção da mira. G/clique direito: guarda frontal. R: técnica da classe. Também há botões na tela. Criaturas neutras não são alvejadas.');
       add('p','Cristais elevam o nível da expedição sem pausar. Abra B → Técnicas para investir pontos de aventura e alternar o ataque automático.');
       add('p','Limos, morcegos e esporões ficam perto de seus abrigos. Esqueletos, aranhas e espectros podem atacar de perto, mas voltam ao território quando você se afasta.');
       add('p','Cada monstro derrotado rende ouro na hora. Alguns deixam madeira ou pedra; explore bosques para cortar madeira e ruínas para minerar pedra.');

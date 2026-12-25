@@ -59,7 +59,7 @@ export function solveHeroLeg(upper, lower, y, z) {
 }
 
 function profileAt(kind, phase) {
-  const keys = GESTURES[kind];
+  const keys = GESTURES[kind==='bow'?'bolt':kind];
   if (!keys || phase >= 1) return GESTURE_NEUTRAL;
   let i = 1;
   while (i < keys.length - 1 && phase > keys[i][0]) i++;

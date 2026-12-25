@@ -1,3 +1,5 @@
+import {activeWeapon} from '../data/activeWeapon.js';
+import {beginGuard} from './AdventureDefense.js';
 import {canUseCaveCombat,caveAttack} from '../world/CaveCombat.js';
 import {saveTownWallet} from '../world/TownLife.js';
 import {isAdventure} from '../data/territories.js';
@@ -52,60 +54,69 @@ function hurt(g,e,damage){
   g.burst(e.x,e.y,e.boss?'#ebc780':'#a5e2c5',3);
   if(e.hp<=0)defeatEnemy(g,e);
 }
-function shoot(g,kind,level,target){
+function shoot(g,kind,level,target,spec=WEAPONS[kind]){
   const p=g.player,aim=normalize(target.x-p.x,target.y-p.y);
   p.facing=Math.atan2(aim.y,aim.x);
   const count=kind==='dagger'&&level>=3?2:1;
   for(let i=0;i<count;i++){
     const angle=Math.atan2(aim.y,aim.x)+(count===2?(i===0?-.12:.12):0);
-    const speed=kind==='dagger'?610:430;
+    const speed=spec?.speed??(kind==='dagger'?610:430);
     g.projectiles.push({kind,x:p.x,y:p.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-      radius:kind==='dagger'?10:12,damage:WEAPONS[kind].damage*(1+(level-1)*.5),
-      pierce:kind==='dagger'?1+Math.floor(level/2):0,life:1.6,hitIds:new Set()});
+      radius:spec.projectileRadius??(kind==='dagger'?10:12),damage:spec.damage*(1+(level-1)*.5),
+      pierce:kind==='dagger'?1+Math.floor(level/2):0,life:spec.reach&&kind==='bow'?spec.reach/speed:1.6,hitIds:new Set()});
   }
   g.audio.play(kind==='dagger'?'slash':'bolt');
 }
-function fire(g,w,target){
+function fire(g,w,target,spec=WEAPONS[w.id]){
   const p=g.player,lv=w.level;
   p.attackPose=.27;
-  if(w.id==='blade'){
+  const kind=spec.kind??w.id;
+  if(kind==='blade'){
     const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.facing;
     p.facing=angle;
-    const r=96+lv*10;
+    const r=spec.reach??96+lv*10;
     g.effects.push({kind:'slash',x:p.x,y:p.y-22,angle,radius:r,life:.23,duration:.23});
     g.audio.play('slash');
     for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius&&!blockedShot(g,p,e)){
       const a=Math.atan2(e.y-p.y,e.x-p.x),diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
-      if(Math.abs(diff)<1.03)hurt(g,e,WEAPONS.blade.damage*(1+(lv-1)*.5));
+      if(Math.abs(diff)<(spec.arc??1.03))hurt(g,e,spec.damage*(1+(lv-1)*.5));
     }
-  }else if(w.id==='aura'){
-    const r=92+lv*11;
+  }else if(kind==='aura'){
+    const r=spec.reach??92+lv*11;
     g.effects.push({kind:'aura',x:p.x,y:p.y,radius:r,life:.38,duration:.38});
-    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius&&!blockedShot(g,p,e))hurt(g,e,WEAPONS.aura.damage*(1+(lv-1)*.55));
+    for(const e of g.enemies)if(e.hp>0&&canAutoTarget(g,e)&&Math.hypot(e.x-p.x,e.y-p.y)<r+e.radius&&!blockedShot(g,p,e))hurt(g,e,spec.damage*(1+(lv-1)*.55));
     g.audio.play('bolt');
   }else{
-    if(target)shoot(g,w.id,lv,target);
+    if(target)shoot(g,kind,lv,target,spec);
   }
   // Game.step updates facing to travel direction on the next frame. Keep
   // the actual fire direction for the renderer without altering either.
-  p.visualAttack={kind:w.id,facing:p.facing};
+  p.visualAttack={kind,facing:p.facing,...(spec.id&&spec.id!==w.id?{weapon:spec.id}:{})};
 }
 // Only explicit actions create manual attacks. The same hurt/trace functions
 // used by auto combat enforce armor, cover, pierce, ownership and rewards.
 export function canUseCombatActions(g){
-  return canUseCaveCombat(g)||isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.interior&&!g.eagleFlight&&g.player.hp>0&&
+  return canUseCaveCombat(g)||isAdventure(g)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.ui?.currentPanel&&!g.ui?.miniExpanded&&!g.interior&&!g.eagleFlight&&g.player.hp>0&&
     !insideFortress(g,g.player)&&!onVolcanicTrail(g,g.player);
 }
 export function useCombatAction(g,action){
-  if(g.interior?.caveCombat)return caveAttack(g,action,saveTownWallet);
   if(!canUseCombatActions(g))return false;
-  const p=g.player, angle=g.viewMode===FIRST?g.gaze.yaw-Math.PI/2:p.facing;
+  const actor=g.interior?.caveCombat?g.interior.actor:g.player;
+  const p=g.player, angle=g.viewMode===FIRST?(g.gaze?.yaw??0)-Math.PI/2:actor.facing;
+  if(action==='guard'){
+    if(actor.attackPose>0||!beginGuard(p,angle))return false;
+    // Cave actor and player use the same defense state and facing.
+    g.interactionMessage='Guarda preparada · proteja a frente.';g.interactionMessageTime=.85;
+    return true;
+  }
+  if(p.guardPose>0)return false;
+  if(g.interior?.caveCombat)return caveAttack(g,action,saveTownWallet);
   if(action==='attack'){
-    const w=g.weapons[0];
-    if(!w||w.cooldown>0||g.attackMode!=='manual')return false;
+    const w=activeWeapon(g);
+    if(!w||w.slot.cooldown>0||g.attackMode!=='manual')return false;
     // Camera direction rather than closest enemy: a miss still costs cooldown.
     const target={x:p.x+Math.cos(angle)*10,y:p.y+Math.sin(angle)*10};
-    fire(g,w,target);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);return true;
+    fire(g,w.slot,target,w);w.slot.cooldown=w.period;return true;
   }
   if(action!=='art'||g.artCooldown>0)return false;
   const a=artFor(p),damage=a.damage*(1+.1*(p.techniqueRank||0));
@@ -129,11 +140,17 @@ export function useCombatAction(g,action){
 export function updateCombat(g,dt){
   for(const w of g.weapons){
     w.cooldown=Math.max(0,w.cooldown-dt);
-    if(isAdventure(g)&&g.attackMode==='manual')continue;
+    if(isAdventure(g)){
+      if(g.attackMode==='manual'||g.player.guardPose>0||g.ui?.currentPanel||g.ui?.miniExpanded||w!==g.weapons[0])continue;
+      const spec=activeWeapon(g);if(!spec||w.cooldown>0)continue;
+      const target=nearest(g,spec.reach,spec.kind==='aura',spec.kind==='blade'||spec.kind==='aura');
+      if(!target){w.cooldown=.14;continue;}
+      fire(g,w,target,spec);w.cooldown=spec.period;continue;
+    }
     if(w.cooldown<=0){
       const ranged=w.id==='bolt'||w.id==='dagger',range=w.id==='blade'?96+w.level*10:w.id==='aura'?92+w.level*11:w.id==='bolt'?688:720;
       const target=nearest(g,range,w.id==='aura',!ranged);
-      if(!target&&(isAdventure(g)||ranged)){w.cooldown=.14;continue;}
+      if(!target&&ranged){w.cooldown=.14;continue;}
       fire(g,w,target);w.cooldown=WEAPONS[w.id].cooldown*Math.pow(.88,w.level-1);
     }
   }

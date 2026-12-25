@@ -36,6 +36,14 @@ export class Input {
     this.blur = () => this.reset();
     this.pointerDown = (e) => {
       if (canvas.style.pointerEvents === 'none') return;
+      // First unlocked click captures the mouse; only subsequent clicks
+      // attack. Looking, touch dragging and choosing UI controls never fire.
+      if(e.pointerType==='mouse'&&this.lookEnabled&&this.locked()){
+        if(e.button===0)this.pressed.add('KeyF');
+        else if(e.button===2)this.pressed.add('KeyG');
+        if(e.button===0||e.button===2)e.preventDefault();
+        return;
+      }
       if (this.lookEnabled) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const rect = canvas.getBoundingClientRect();
@@ -84,6 +92,7 @@ export class Input {
       }
       if (e.pointerId === this.touchId) this.endJoystick();
     };
+    this.contextMenu=e=>{if(this.lookEnabled&&this.locked())e.preventDefault();};
     this.mouseMove = (e) => {
       if (this.lookEnabled && this.locked()) this.onLook?.(e.movementX, e.movementY);
     };
@@ -111,6 +120,7 @@ export class Input {
     window.addEventListener('keyup', this.up);
     window.addEventListener('blur', this.blur);
     canvas.addEventListener('pointerdown', this.pointerDown);
+    canvas.addEventListener('contextmenu',this.contextMenu);
     canvas.addEventListener('pointermove', this.pointerMove);
     canvas.addEventListener('pointerup', this.pointerUp);
     canvas.addEventListener('pointercancel', this.pointerUp);
@@ -178,6 +188,7 @@ export class Input {
     window.removeEventListener('keyup', this.up);
     window.removeEventListener('blur', this.blur);
     this.canvas.removeEventListener('pointerdown', this.pointerDown);
+    this.canvas.removeEventListener('contextmenu',this.contextMenu);
     this.canvas.removeEventListener('pointermove', this.pointerMove);
     this.canvas.removeEventListener('pointerup', this.pointerUp);
     this.canvas.removeEventListener('pointercancel', this.pointerUp);

@@ -1,3 +1,4 @@
+import {guardedDamage} from './AdventureDefense.js';
 import {impactFraction,blockedShot,atFraction} from './CombatTrace.js';
 import {incomingCreatureDamage} from '../data/adventureSkills.js';
 import {isAdventure} from '../data/territories.js';
@@ -170,9 +171,9 @@ export function updateEnemyShots(g,dt){
     if(blockedShot(g,from,end,radius)){shot.life=0;continue;}
     if(!Number.isFinite(t))continue;
     shot.life=0;
-    const damage=incomingCreatureDamage(p,shot.damage);
+    const {damage,blocked}=guardedDamage(p,shot.damage,from);
     p.hp=Math.max(0,p.hp-damage);p.inv=.7;
-    g.addText('-'+damage,p.x,p.y-55,'#faa6d5');
+    g.addText((blocked?'GUARDA · ':'')+'-'+damage,p.x,p.y-55,blocked?'#8ee6cf':'#faa6d5');
     g.audio.play('hit');g.burst(p.x,p.y,'#f2b6dc',7);
     if(p.hp<=0){g.finish(false);break;}
   }
@@ -236,7 +237,7 @@ export function updateEnemies(g,dt){
     const forward=dist>0?e.speed/dist:0;
     const engaged=!adventure||updateTerritoryIntent(g,e,dt,protectedPlayer);
     if(!engaged){
-      e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;
+      e.novaWarmup=0;e.rushWarmup=0;e.rushTime=0;e.meleeWindup=0;e.meleeRecovery=0;
     }else if(e.patrol){
       steerPatrol(g,e,dt,rects);
     }else if(protectedPlayer){
@@ -283,6 +284,20 @@ export function updateEnemies(g,dt){
         }
       }
     }
+    // Ordinary territorial creatures announce and commit to a swing.
+    // Unlike the legacy survival contact damage, the hero can step away
+    // or time a frontal guard. Boss charge/nova logic remains independent.
+    const deliberate=adventure&&!e.boss&&!e.miniBoss;
+    let swing=false;
+    const meleeReach=e.radius+p.radius+18;
+    if(deliberate&&engaged&&!protectedPlayer){
+      e.meleeRecovery=Math.max(0,(e.meleeRecovery||0)-dt);
+      if(e.meleeWindup>0){
+        e.vx=e.vy=0;e.meleeWindup-=dt;
+        if(e.meleeWindup<=0){e.meleeWindup=0;e.meleeRecovery=.65;swing=true;}
+      }else if(e.meleeRecovery>0){e.vx=e.vy=0;}
+      else if(dist<=meleeReach){e.meleeWindup=e.type==='spider'?.48:.62;e.vx=e.vy=0;}
+    }
     if(adventure)moveTerritorialEnemy(g,e,dt);
     else moveWithPerimeterCap(e,dt,rects,counts,(enemy,from)=>excludeEnemyFromFortresses(g,enemy,from)||keepEnemyOffVolcano(g,enemy));
 
@@ -298,10 +313,10 @@ export function updateEnemies(g,dt){
       }
     }
     if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
-    if(!e.retired&&engaged&&!protectedPlayer&&Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8&&p.inv<=0){
-      const damage=incomingCreatureDamage(p,e.damage);
+    if(!e.retired&&engaged&&!protectedPlayer&&(deliberate?swing&&Math.hypot(e.x-p.x,e.y-p.y)<=meleeReach&&!blockedShot(g,e,p):Math.hypot(e.x-p.x,e.y-p.y)<(e.radius+p.radius)*.8)&&p.inv<=0){
+      const {damage,blocked}=guardedDamage(p,e.damage,e);
       p.hp=Math.max(0,p.hp-damage);p.inv=.7;
-      g.addText('-'+damage,p.x,p.y-55,'#ff8a9b');
+      g.addText((blocked?'GUARDA · ':'')+'-'+damage,p.x,p.y-55,blocked?'#8ee6cf':'#ff8a9b');
       g.audio.play('hit');g.burst(p.x,p.y,'#ed9baa',7);
       if(p.hp<=0){g.finish(false);break;}
     }

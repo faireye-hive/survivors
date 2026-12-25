@@ -103,3 +103,11 @@ test('overhead preserves joystick anywhere; browser shortcuts and destroyed list
   key('KeyP');
   assert.equal(pauses(), 0);
 });
+test('pointer lock first click only looks, subsequent left/right click request attack or guard',t=>{
+ const {input,canvas,document,pointer}=setup(t);input.setLookEnabled(true);
+ canvas.requestPointerLock=()=>{document.pointerLockElement=canvas;document.dispatchEvent(new Event('pointerlockchange'));};
+ pointer('down');pointer('up');assert.equal(input.consumeKey('KeyF'),false);
+ pointer('down');assert.equal(input.consumeKey('KeyF'),true);
+ pointer('down',{button:2});assert.equal(input.consumeKey('KeyG'),true);
+ input.reset();assert.equal(input.consumeKey('KeyF'),false);assert.equal(input.consumeKey('KeyG'),false);
+});

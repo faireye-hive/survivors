@@ -2,7 +2,8 @@
 // Distances are normal game units (50/m). Nothing here uses the exterior
 // enemy spawn loop, which keeps these territories independent of the town.
 import {explorationRoomWalkable,moveInExplorationRoom,explorationRoomSpawn} from './ExplorationRooms.js';
-import {WEAPONS} from '../data/weapons.js';
+import {activeWeapon} from '../data/activeWeapon.js';
+import {guardedDamage} from '../systems/AdventureDefense.js';
 import {artFor} from '../data/combatArts.js';
 
 const enemy=(id,name,x,z,hp,damage,kind,windup,reach)=>Object.freeze({id,name,x:x*50,y:z*50,hp,damage,kind,windup,reach,radius:21});
@@ -68,7 +69,7 @@ export function collectCaveRelic(g,key,write){
  return {ok:true,message:'Relíquia recuperada: '+c.relic+' · +'+c.coins+' moedas.'};
 }
 export function canUseCaveCombat(g){
- return Boolean(valid(g?.interior?.id)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.ui?.currentPanel&&g.player?.hp>0&&!(g.town?.wallet?.quests?.caveCombat?.version>1)&&g.interior.caveCombat?.enemies.some(e=>e.hp>0));
+ return Boolean(valid(g?.interior?.id)&&g.state==='playing'&&!g.paused&&!g.safeZoneOpen&&!g.ui?.currentPanel&&!g.ui?.miniExpanded&&g.player?.hp>0&&!(g.town?.wallet?.quests?.caveCombat?.version>1)&&g.interior.caveCombat?.enemies.some(e=>e.hp>0));
 }
 function choose(g,c,range,arc,auto){
  const p=g.interior.actor,a=g.viewMode==='first'?(g.gaze?.yaw??0)-Math.PI/2:p.facing;
@@ -77,17 +78,17 @@ function choose(g,c,range,arc,auto){
  .sort((a,b)=>distance(a,p)-distance(b,p));
 }
 export function caveAttack(g,action,write,auto=false){
- if(!canUseCaveCombat(g))return false;
+ if(!canUseCaveCombat(g)||g.player.guardPose>0)return false;
  const room=g.interior,c=room.caveCombat,p=room.actor,me=g.player,w=g.town.wallet;
- const technique=action==='art',weapon=g.weapons?.[0],spec=WEAPONS[weapon?.id]??WEAPONS.blade;
+ const technique=action==='art',spec=activeWeapon(g);if(!technique&&!spec)return false;
  if(!technique&&action!=='attack'||technique&&g.artCooldown>0||!technique&&(c.attackCooldown>0||!auto&&g.attackMode!=='manual'))return false;
- const art=artFor(me),kind=technique?art.kind:weapon?.id??'blade',lvl=Math.max(1,weapon?.level||1);
- const range=technique?(art.reach??235):kind==='blade'?95:kind==='aura'?104:245;
- const arc=kind==='aura'?0:technique?art.arc??.62:kind==='blade'?1.05:.52;
+ const art=artFor(me),kind=technique?art.kind:spec.kind,lvl=spec?.level??1;
+ const range=technique?(art.reach??235):spec.id==='bow'?spec.reach:spec.kind==='blade'?spec.reach:spec.kind==='aura'?spec.reach:Math.min(spec.reach,360);
+ const arc=kind==='aura'?0:technique?art.arc??.62:spec.arc;
  const damage=Math.max(1,Math.round((technique?art.damage*(1+.10*(me.techniqueRank||0)):spec.damage*(1+.50*(lvl-1)))*(me.might||1)));
- const targets=choose(g,c,range,arc,auto),hits=(kind==='bolt'||kind==='dagger'&&!technique)?targets.slice(0,1):targets;
- if(technique)g.artCooldown=art.cooldown;else c.attackCooldown=spec.cooldown*Math.pow(.88,lvl-1);
- p.attackPose=.27;p.visualAttack={kind,facing:g.viewMode==='first'?(g.gaze?.yaw??0)-Math.PI/2:p.facing};
+ const targets=choose(g,c,range,arc,auto),hits=(kind==='bolt'||kind==='bow'||kind==='dagger'&&!technique)?targets.slice(0,1):targets;
+ if(technique)g.artCooldown=art.cooldown;else {c.attackCooldown=spec.period;spec.slot.cooldown=spec.period;}
+ p.attackPose=.27;p.visualAttack={kind,weapon:technique?kind:spec.id,facing:g.viewMode==='first'?(g.gaze?.yaw??0)-Math.PI/2:p.facing};
  c.flash=.22;
  const target=targets[0];
  c.trace={x:p.x,y:p.y,tx:target?.x??p.x+Math.cos(p.visualAttack.facing)*Math.min(range,75),ty:target?.y??p.y+Math.sin(p.visualAttack.facing)*Math.min(range,75),kind};
@@ -103,9 +104,9 @@ export function caveAttack(g,action,write,auto=false){
 }
 export function stepCaveCombat(g,dt,write){
  const room=g.interior;if(!valid(room?.id))return;
- const state=beginCaveCombat(room,g.town?.wallet);if(!state||g.ui?.currentPanel)return;
+ const state=beginCaveCombat(room,g.town?.wallet);if(!state||(g.ui?.currentPanel||g.ui?.miniExpanded))return;
  const d=Math.max(0,Math.min(.1,dt)),p=room.actor,hero=g.player;
- state.attackCooldown=Math.max(0,state.attackCooldown-d);state.flash=Math.max(0,state.flash-d);
+ state.attackCooldown=Math.max(0,state.attackCooldown-d);if(g.weapons?.[0])g.weapons[0].cooldown=state.attackCooldown;state.flash=Math.max(0,state.flash-d);
  p.attackPose=Math.max(0,(p.attackPose||0)-d);
  for(const e of state.enemies){
   e.hit=Math.max(0,e.hit-d);if(e.hp<=0)continue;
@@ -114,9 +115,11 @@ export function stepCaveCombat(g,dt,write){
    if(e.timer>0)continue;
    e.phase='recover';e.timer=.95;
    if(distance(p,{x:e.aimX,y:e.aimY})<=e.reach&&clearLine(room.id,e,p)){
-    const loss=Math.max(1,e.damage-(hero.armor||0));
+    const result=guardedDamage({...hero,x:p.x,y:p.y,armor:hero.armor||0},e.damage,e);
+    if(result.blocked){hero.guardPose=0;hero.guardFlash=.25;}
+    const loss=result.damage;
     hero.hp=Math.max(1,hero.hp-loss);
-    g.interactionMessage=e.name+' atingiu você · −'+loss+' PV.';g.interactionMessageTime=2;
+    g.interactionMessage=(result.blocked?'Guarda! ':'')+e.name+' atingiu você · −'+loss+' PV.';g.interactionMessageTime=2;
     if(hero.hp===1){
      const spawn=explorationRoomSpawn(room.id);Object.assign(p,{x:spawn.x,y:spawn.y,vx:0,vy:0});
      for(const other of state.enemies){other.x=other.homeX;other.y=other.homeY;other.phase='idle';other.timer=0;}
@@ -142,5 +145,5 @@ export function stepCaveCombat(g,dt,write){
    if(distance(n,{x:e.homeX,y:e.homeY})<130){e.x=n.x;e.y=n.y;e.yaw=Math.atan2(target.x-e.x,target.y-e.y);}
   }
  }
- if(g.attackMode==='auto'&&state.attackCooldown<=0&&choose(g,state,100,0,true).length)caveAttack(g,'attack',write,true);
+ if(g.attackMode==='auto'&&state.attackCooldown<=0&&choose(g,state,activeWeapon(g)?.reach??100,0,true).length)caveAttack(g,'attack',write,true);
 }
