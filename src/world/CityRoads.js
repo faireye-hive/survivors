@@ -1,3 +1,4 @@
+import {CITY_DAO_ROAD} from './CityDaoSite.js';
 import {CITY_ADVENTURE_SITES} from './CityAdventureSites.js';
 // The roads of the new Santuário, not the old Vale. Coordinates in metres.
 // These lines are also used by the Atlas and edge decoration. Existing gates,
@@ -19,6 +20,7 @@ export const CITY_ROADS=Object.freeze([
  road('horta','Alameda das Hortas',4.7,'main',[[0,40.3],[0,44],[0,49],[0,57],[0,61],[0,68],[0,76],[0,83]]),
  road('campos-oeste','Caminho dos Talhões do Poente',3.1,'branch',[[0,61],[-7,61],[-12,61],[-18,61],[-24,61],[-32,61],[-34.5,65],[-34.5,76],[-32,79]]),
  road('campos-leste','Caminho dos Talhões do Nascente',3.1,'branch',[[0,61],[7,61],[13,61],[19,61],[25,61],[32,61],[34.5,65],[34.5,76],[32,79]]),
+ CITY_DAO_ROAD,
  ...CITY_ADVENTURE_SITES.map(s=>road(s.road,s.name,1.6,'branch',s.approach))
 ]);
 // Rounded, resampled line for consistent mesh footprint. Catmull-like

@@ -6,11 +6,11 @@ import {paintRoadAt,ROAD_ATLAS,valleyRoadAtlas} from '../src/render/three/assets
 import {cityGround} from '../src/world/SantuarioCity.js';
 import {surfaceElevation} from '../src/world/Volcano.js';
 
-test('every named Valley trail and four exterior city roads have repeatable, distinct verge art',()=>{
+test('every named Valley trail and five exterior city scenery themes have repeatable, distinct verge art',()=>{
  const v=valleyMarginSites(),c=cityMarginSites();
  assert.deepEqual(v,valleyMarginSites());assert.deepEqual(c,cityMarginSites());
  assert.deepEqual(new Set(v.map(p=>p.id)),new Set(VALLEY_PATHS.map(p=>p.id)));
- assert.equal(new Set(c.map(p=>p.id)).size,4);
+ assert.equal(new Set(c.map(p=>p.id)).size,5);
  assert.equal(new Set(Object.values(SCENIC_THEMES).map(a=>a.join('|'))).size,19);
  for(const p of v){assert.ok(safeValleyMargin(p.x,p.z));assert.ok(distanceToPathEdge(p.x,p.z)>.65);assert.ok(Math.abs(p.y-surfaceElevation(p.x,p.z)-.018)<1e-7);}
  for(const p of c){assert.ok(safeCityMargin(p.x,p.z));assert.ok(Math.abs(p.y-cityGround(p.x,p.z)-.018)<1e-7);}

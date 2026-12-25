@@ -1,3 +1,4 @@
+import {cityDaoReserve} from "./CityDaoSite.js";
 // Authored entrances within the Novo Santuário terrain (metres).
 // Existing dungeon IDs and progress are reused, never duplicated.
 function entrance(id,kind,name,mx,mz,yaw,front,road,approach) {
@@ -28,5 +29,5 @@ export function cityAdventureBlocked(x,z,r=.28){
  });
 }
 export function cityAdventureReserve(x,z,pad=0){
- return CITY_ADVENTURE_SITES.some(p=>{const {l,d}=local(p,x,z);const a=p.kind==='dragon-aerie'?[7.45,11.45,3.6]:p.kind==='fissure'?[2.6,2.6,1.7]:p.kind==='tunnel'?[2.7,2.4,1.3]:[3.5,3.2,1.3];return Math.abs(l)<a[0]+pad&&d>-a[1]-pad&&d<a[2]+pad;});
+ return cityDaoReserve(x,z,pad)|| CITY_ADVENTURE_SITES.some(p=>{const {l,d}=local(p,x,z);const a=p.kind==='dragon-aerie'?[7.45,11.45,3.6]:p.kind==='fissure'?[2.6,2.6,1.7]:p.kind==='tunnel'?[2.7,2.4,1.3]:[3.5,3.2,1.3];return Math.abs(l)<a[0]+pad&&d>-a[1]-pad&&d<a[2]+pad;});
 }

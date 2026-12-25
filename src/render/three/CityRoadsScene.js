@@ -45,6 +45,7 @@ const labels=[
  {id:'pedreira',text:['PEDREIRA','↖ trilha da serra'],p:[-59,-3],yaw:0},
  {id:'bosque',text:['BOSQUE','↓ fibras e lenha'],p:[-57,5.4],yaw:Math.PI},
  {id:'vigia',text:['VIGIA','↑ marco antigo'],p:[3,-46],yaw:0},
+ {id:'pico-sem-nome',text:['PICO SEM NOME','← inscrições antigas'],p:[-3.4,-50.2],yaw:0},
  {id:'serra',text:['ASTROLÁBIO','↗ trilha da serra'],p:[3,-59],yaw:0},
  {id:'travessia',text:['TRAVESSIA','↑ caminho do leste'],p:[85,3.5],yaw:Math.PI/2},
  {id:'farol',text:['FAROL','↖ trilha setentrional'],p:[98,-4.5],yaw:Math.PI/2},

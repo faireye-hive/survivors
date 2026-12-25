@@ -121,7 +121,7 @@ export function makeRainArchive(){
     const mesh=obj.children[0];obj.remove(mesh);return mesh.geometry;
   });
   const baked=mergeGeometries(pieces),draw=new T.Mesh(baked,surface);
-  draw.name='Arquivo · lote único';draw.castShadow=true;draw.receiveShadow=true;root.add(draw);
+  draw.name='Arquivo · lote único';draw.userData.ownGeometry=true;draw.castShadow=true;draw.receiveShadow=true;root.add(draw);
   const bp=baked.attributes.position,bn=baked.attributes.normal,v=new T.Vector3(),m=new T.Matrix3();
   const refresh=()=>{
     let offset=0;

@@ -16,9 +16,9 @@ export function readRain(s){
   if(d.opened)d.disks=[0,1,2];
   return d;
 }
-export function rainTarget(p,device,wallet){
+export function rainTarget(p,device,wallet,origin=DAO_RUINS){
   if(!p||!device||wallet?.rainArchive?.version>1)return null;
-  const x=(DAO_RUINS.x+device.x)*DAO_RUINS.unit,y=(DAO_RUINS.z+device.z)*DAO_RUINS.unit;
+  const x=(origin.x+device.x)*origin.unit,y=(origin.z+device.z)*origin.unit;
   const dist=Math.hypot(p.x-x,p.y-y);
   if(dist>64)return null;
   const s=wallet?.rainArchive;

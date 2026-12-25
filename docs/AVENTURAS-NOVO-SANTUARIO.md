@@ -68,8 +68,9 @@ A história e o Diário apontam para as entradas novas.
 1. Montanha e vulcão com verdadeira subida. Trazer o acesso ao Templo
    do Firmamento e às rotas de Selene, Nimbo e Âmbar, sem reduzir o
    relevo a um portal na cidade.
-2. Ruínas do Dao, Abadia, Cisternas e Estelas: entradas, inscrições,
-   puzzles, conexões com o lago subterrâneo e a casa abandonada.
+2. Abadia, Cisternas e Estelas: entradas, inscrições e conexões com o
+   lago subterrâneo e a casa abandonada. As [Ruínas do Dao e o
+   Arquivo da Chuva](PICO-NOVO-SANTUARIO.md) já têm acesso no novo mapa.
 3. Portos, mar e ilhas: cais e rotas de barco na geografia da nova região.
 4. Vilas dos orcs e dos elfos, fortalezas, minigames, torre e poleiro
    da Águia do Poente; migrar as populações e seus papéis.

@@ -1,3 +1,4 @@
+import {cityDaoTargets} from '../world/CityDaoAccess.js';
 import {cityAdventureTarget,cityAdventureReturnSite,positionAtCityAdventureExit} from '../world/CityAdventureAccess.js';
 import {avoidSpiderCore} from '../world/SpiderBoss.js';
 import {stepGuard,dodgeVector,cancelDodge} from '../systems/AdventureDefense.js';
@@ -547,7 +548,7 @@ export class Game {
     if(room.id===CITY_ID){
       const local=cityInteraction(room,this),post=contractStop(this),p=room.actor;
       const animal=cityFaunaTarget(room,p),fauna=animal&&this.renderer?.isCityAnimalVisible(animal.key)?animal:null;
-      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
+      this.nearbyInteraction=[local,post,fauna,cityTrailTarget(room,this.town.wallet),cityRelicTarget(room,this.town.wallet),citySupplyTarget(room,this.town),cityAdventureTarget(room),...cityDaoTargets(room,this.town.wallet)].filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]??null;
       if(this.nearbyInteraction?.kind==='guild-point'&&this.nearbyInteraction.key==='archive'&&CITY_RELICS.some(q=>relicStatus(this.town.wallet,q.id)==='carried'))this.nearbyInteraction={...this.nearbyInteraction,label:'E · Entregar relíquias ao arquivo'};
       this.interactionHint=this.nearbyInteraction?.label??null;return;
     }
@@ -1056,13 +1057,15 @@ export class Game {
     if(target.kind==='cinder-point')return this.cinderInteraction();
     if(target.kind==='rain-archive'){
       const w=this.town?.wallet,station=RAIN_DEVICES.find(s=>s.id===target.key);
-      if(this.state!=='playing'||this.interior||!this.villageActive||!w||!rainTarget(this.player,station,w))return false;
+      const reachable=this.interior?.id===CITY_ID?cityDaoTargets(this.interior,w).some(t=>t.kind===target.kind&&t.key===target.key):!this.interior&&rainTarget(this.player,station,w);
+      if(this.state!=='playing'||!this.villageActive||!w||!reachable)return false;
       const result=commitRain(w,target.key,saveTownWallet);if(!result)return false;
       this.explorationNotice(result.text,18);this.updateInteractionTarget();this.ui.update(this,true);return true;
     }
     if(target.kind==='dao-reading'){
       const panel=DAO_PANELS.find(q=>q.id===target.key);
-      if(!panel||this.state!=='playing'||this.interior||!this.villageActive||!daoReadTarget(this.player,panel))return false;
+      const reachable=this.interior?.id===CITY_ID?cityDaoTargets(this.interior,this.town?.wallet).some(t=>t.kind===target.kind&&t.key===target.key):!this.interior&&panel&&daoReadTarget(this.player,panel);
+      if(!panel||this.state!=='playing'||!this.villageActive||!reachable)return false;
       const found=recordDiscovery(this.discoveries,DAO_RUINS.id);
       const story=panel.id==='immortality'?this.recordStory('dao'):'';
       this.explorationNotice((story||'“'+panel.lines.join(' ')+'”')+this.missionEvent('dao:'+panel.id),13);

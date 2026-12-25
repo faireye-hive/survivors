@@ -29,17 +29,17 @@ export const RAIN_DEVICES=Object.freeze([
   {id:'archive',name:'Arquivo da Chuva',x:0,z:-2.63}
 ].map(Object.freeze));
 const SOLIDS=[...DAO_WALLS,...DAO_COLUMNS,...DAO_STATUES,...RAIN_DEVICES.map(q=>({...q,w:q.id==='archive'?1.64:.72,d:q.id==='archive'?1.20:.72}))];
-export function daoReserve(x,z,pad=0){
-  return Math.abs(x-DAO_RUINS.x)<7+pad&&z-DAO_RUINS.z>-7.3-pad&&z-DAO_RUINS.z<4.1+pad;
+export function daoReserve(x,z,pad=0,origin=DAO_RUINS){
+  return Math.abs(x-origin.x)<7+pad&&z-origin.z>-7.3-pad&&z-origin.z<4.1+pad;
 }
-export function daoBlocked(x,z,r=0){
-  if(!daoReserve(x,z,r))return false;
-  const a=x-DAO_RUINS.x,b=z-DAO_RUINS.z;
+export function daoBlocked(x,z,r=0,origin=DAO_RUINS){
+  if(!daoReserve(x,z,r,origin))return false;
+  const a=x-origin.x,b=z-origin.z;
   return SOLIDS.some(o=>
     Math.abs(a-o.x)<o.w/2+r&&Math.abs(b-o.z)<o.d/2+r);
 }
-export function daoReadTarget(p,panel){
-  const {x,z,unit}=DAO_RUINS;
+export function daoReadTarget(p,panel,origin=DAO_RUINS){
+  const {x,z,unit}=origin;
   const px=(x+panel.x)*unit,py=(z+panel.z)*unit;
   // Face of the stone only; a traveler behind the wall cannot inspect the text.
   const dist=Math.hypot(p.x-px,p.y-py);

@@ -4,7 +4,7 @@ RPG de aventura, cultivo e exploração para navegador, **3D em WebGL com Three.
 
 ## História principal: O mapa dos ausentes
 
-Explore o [Novo Santuário vivo](docs/SANTUARIO-VIVO.md): jardins com fauna, estradas, placas e ramais até as hortas, bosques e relíquias. As [aventuras do Vale conectadas ao Novo Santuário](docs/AVENTURAS-NOVO-SANTUARIO.md) incluem grutas, Matriarca das Teias, túnel, furna dos dragões e Cidade de Cinza.
+Explore o [Novo Santuário vivo](docs/SANTUARIO-VIVO.md): jardins com fauna, estradas, placas e ramais até as hortas, bosques e relíquias. As [aventuras do Vale conectadas ao Novo Santuário](docs/AVENTURAS-NOVO-SANTUARIO.md) incluem grutas, Matriarca das Teias, túnel, furna dos dragões e Cidade de Cinza. A [Trilha das Inscrições](docs/PICO-NOVO-SANTUARIO.md) leva às ruínas do Dao e ao enigma do Arquivo da Chuva sem sair do novo mapa.
 
 No **Novo Santuário**, procure Elara na recepção da Casa da Rosa dos Ventos: escolha no Diário um vestígio para investigar e leve a pista à guilda. O prólogo desbloqueia a campanha de Gia em três capítulos. A história aceita duas trilhas de investigação e termina com uma decisão sua; não interrompe a fazenda nem obriga a visitar todos os planetas. [Guia e detalhes do enredo](docs/HISTORIA_PRINCIPAL.md).
 

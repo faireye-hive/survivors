@@ -11,7 +11,7 @@ export const QUESTS=Object.freeze([
       ['fair:sell','Venda um item da bolsa a Lia (07:00–20:00).']]},
   {id:'stone',title:'O que a pedra guarda',source:'Mara · Bairro Norte',coins:18,
     goals:[['site:eco','Entre na Gruta do Eco pelo ramal indicado no Atlas do Novo Santuário, ou pelo caminho antigo.'],
-      ['dao:immortality','Leia “Os que voltaram” nas Ruínas do Pico Sem Nome.'],
+      ['dao:immortality','Leia “Os que voltaram” nas Ruínas do Pico Sem Nome, pela Trilha das Inscrições no Novo Santuário.'],
       ['dao:dao','Leia “O Dao da pedra” nas mesmas ruínas.']]},
   {id:'orcs',title:'Além da paliçada',source:'Conselho · Santuário',coins:24,
     goals:[['site:orcs','Examine o Posto dos Orcs no caminho a leste.'],
