@@ -1,3 +1,9 @@
+import {buildCityFerryScene} from './CityFerryScene.js';
+import {clearNewRoadCover} from './CityRoadCover.js';
+import {buildCityWestRoadScene} from './CityWestRoadScene.js';
+import {buildCitySouthRoad} from './CitySouthRoadScene.js';
+import {southRoadReserve} from '../../world/CitySouthRoads.js';
+import {buildCityEastRoads} from './CityEastRoadScene.js';
 import {buildNorthPass} from './NorthVolcanoScene.js';
 import {buildCitySquares} from './CitySquareScene.js';
 import {buildCityYards} from './CityYardScene.js';
@@ -112,12 +118,13 @@ export function buildSantuarioCity(){
   const source=cityArt.get(entry.name);
   // The continuously sampled exterior ribbons replace the old separate dirt tiles.
   if(stone.appliesGravel(source))continue;
-  const changed=cityMeteorGeometry(source);if(changed)meteorGeometry.push(changed);
+  const crater=cityMeteorGeometry(source),cleared=clearNewRoadCover(source,crater??source.geometry),changed=cleared??crater;
+  if(crater&&cleared)crater.dispose();if(changed)meteorGeometry.push(changed);
   const o=new T.Mesh(changed??source.geometry,stone.applies(source)?stone.material:source.material);o.name=entry.name;o.receiveShadow=true;o.matrixAutoUpdate=false;o.matrix.copy(source.matrixWorld);o.geometry.computeBoundingSphere();statics.add(o);
  }
  const batches=new Map(),dummy=new T.Object3D(),matrix=new T.Matrix4();
  const naturalAssets=['abeto','betula','carvalho','macieira','rochas-musgosas','sub-bosque'];
- const cityInstances=CITY_ART.instances.filter(a=>!naturalAssets.includes(a.asset)||(!cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)&&!cityYardReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48))).filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
+ const cityInstances=CITY_ART.instances.filter(a=>!naturalAssets.includes(a.asset)||(!cityAdventureReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)&&!cityYardReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48)&&!southRoadReserve(a.x,-a.y,a.asset==='rochas-musgosas'?1.25:.48))).filter(a=>a.asset!=='sub-bosque'||cityRoadDistance(a.x,-a.y)>.65).map(a=>a.name===GUILD_LOT?{...a,asset:GUILD_ART.asset}:a);
  for(const key of [...Object.keys(CITY_ART.assets),GUILD_ART.asset]){
   const instances=cityInstances.filter(a=>a.asset===key);if(!instances.length)continue;
   const meshes={};
@@ -133,9 +140,12 @@ export function buildSantuarioCity(){
  const guildLights=[[-24,-11,2.80],[-16,-11,2.80],[-16,-16,2.80],[-24,-12,5.90]].map(([x,z,y])=>{
   const light=new T.PointLight('#ffd9ac',22,5.7,2);light.position.set(x,y,z);light.visible=false;room.add(light);return light;
  });
- const roads=buildCityRoads(room),adventure=buildCityAdventure(room),dao=buildCityDao(room);
+ const ferry=buildCityFerryScene(room);
+ const westRoad=buildCityWestRoadScene(room);
+ const eastRoads=buildCityEastRoads(room),roads=buildCityRoads(room),adventure=buildCityAdventure(room),dao=buildCityDao(room);
  const yards=buildCityYards(room),squares=buildCitySquares(room),mosaic=buildCityCompassMosaic(room);
  buildNorthPass(room);
+ const southRoad=buildCitySouthRoad(room);
  room.add(marker('Pico Sem Nome|Inscrições e arquivo',CITY_DAO.x+2.1,CITY_DAO.z+5.5,cityGround(CITY_DAO.x+2.1,CITY_DAO.z+5.5)));
  for(const s of CITY_ADVENTURE_SITES){
   const x=s.x+Math.cos(s.yaw)*1.6+Math.sin(s.yaw)*1.5,z=s.z-Math.sin(s.yaw)*1.6+Math.cos(s.yaw)*1.5;
@@ -185,5 +195,5 @@ export function buildSantuarioCity(){
    for(const mesh of Object.values(meshes))mesh.instanceMatrix.needsUpdate=true;
   }
  }
- return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();meteorGeometry.forEach(g=>g.dispose());adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();roads.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
+ return {scene,room,cutaway:[],city:true,update,sky,fauna,dispose:()=>{margins.removeFromParent();margins.traverse(o=>{if(o.isMesh&&o.userData.ownGeometry)o.geometry.dispose();});stone.dispose();meteorGeometry.forEach(g=>g.dispose());adventure.dispose();dao.dispose();yards.dispose();squares.dispose();mosaic.dispose();ferry.dispose();westRoad.dispose();eastRoads.dispose();roads.dispose();southRoad.dispose();gardens.dispose();plaza.dispose();facades.dispose();trailWorks.dispose();relics.dispose();supply.dispose();disposeWaters();fauna.dispose();residents.dispose();sky.dispose();sun.shadow.dispose();}};
 }

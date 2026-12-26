@@ -1,3 +1,4 @@
+import {ROAD_DISCOVERIES,ROAD_DISCOVERY_REWARD,roadDiscovered} from '../world/CityRoadDiscoveries.js';
 import {CITY_RELICS,relicStatus} from '../world/CityRelics.js';
 import {AERIAL_SURVEY_SITES,aerialSurveyProgress} from '../world/AerialSurvey.js';
 import {caveProgress} from '../world/CaveCombat.js';
@@ -128,6 +129,12 @@ export function renderQuestJournal(game,refresh,{section='all',onSelect=()=>{}}=
       node('p',done?site.note:site.hint+' '+site.action+'.'));
   }
   list.append(trails);
+  const routes=node('details','');routes.className='popover-entry';
+  const explored=ROAD_DISCOVERIES.filter(site=>roadDiscovered(wallet,site.id)).length;
+  routes.append(node('summary','Carta dos Caminhos · '+explored+' / '+ROAD_DISCOVERIES.length+(wallet.roadDiscoveries?.rewarded?' · concluída':'')),
+    node('p','Explore os três novos ramais sinalizados no Atlas e registre os marcos de viagem. Ao completar a carta, receba '+ROAD_DISCOVERY_REWARD+' moedas uma única vez.'));
+  for(const s of ROAD_DISCOVERIES){const seen=roadDiscovered(wallet,s.id);routes.append(node('strong',(seen?'✓ ':'◇ ')+s.name),node('p',seen?s.description:s.hint??'Siga a estrada indicada no Atlas.'));}
+  list.append(routes);
   const dungeon=node('details','');dungeon.className='popover-entry';
   const ws=whisperState(wallet);
   dungeon.append(node('summary','Galerias dos Sussurros · '+(ws.completed?'Concluída':'Expedição opcional')),

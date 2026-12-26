@@ -1,3 +1,5 @@
+import {CITY_FERRY} from '../world/CityFerry.js';
+import {ROAD_DISCOVERIES,roadDiscovered} from '../world/CityRoadDiscoveries.js';
 import {NORTH_VOLCANO_ID,NORTH_VOLCANO_NAME,NORTH_VOLCANO_BOUNDS,NORTH_VOLCANO_EXIT,NORTH_VOLCANO_APPROACH} from '../world/NorthVolcano.js';
 import {NORTH_VOLCANO_PASS} from '../world/NorthVolcanoRoad.js';
 import {CELLAR_ID,CELLAR_NAME,CELLAR_BOUNDS,CELLAR_STAIRS} from '../world/CityHousing.js';
@@ -261,11 +263,14 @@ function interior(ctx,map,game,expanded,labels){
     for(const r of room.people??[])if(r.visible)m.dot(r.x*U,r.z*U,'#576c54',1.3);
     for(const h of CITY_FAUNA_HABITATS)m.dot(h.x*U,h.z*U,'#3f7e65',2.7,expanded?h.name:null,1);
     for(const site of CITY_TRAIL_SITES){const recovered=trailCompleted(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,recovered?'#476f55':'#b77a2e',3.5,expanded?site.name+(recovered?' ✓':''):null,2);}
+    for(const site of ROAD_DISCOVERIES){const seen=roadDiscovered(game.town?.wallet,site.id);m.dot(site.x*U,site.z*U,seen?'#477967':'#ab7e45',3.4,expanded?site.name+(seen?' ✓':''):null,4);}
     for(const site of CITY_SUPPLY_SITES){const ready=supplyReady(game.town?.wallet,game.town?.economy,site.id);m.dot(site.x*U,site.z*U,ready?'#317b70':'#72796b',3,expanded?site.name+(ready?'':' · repouso'):null,2);}
     m.dot(CITY_PROVISIONS.x*U,CITY_PROVISIONS.z*U,'#317b70',3,expanded?CITY_PROVISIONS.name:null,3);
     m.dot(GUILD_CENTRE.x*U,GUILD_CENTRE.z*U,'#30634d',3.6,expanded?'Guilda':null,4);
     for(const site of CITY_RELICS){const status=relicStatus(game.town?.wallet,site.id);if(status==='available')m.dot(site.x*U,site.z*U,'#9d65b0',3.3,expanded?site.name:null,2);}
     for(const s of CITY_ADVENTURE_SITES)m.dot(s.x*U,s.z*U,{'fissure':'#d8763a','dragon-aerie':'#8e4440','amber-mine':'#b88132','abbey-ruins':'#7b6652','cistern-ruins':'#427871','estelas-pass':'#99804c'}[s.kind]??'#69548b',4.2,expanded?(s.id==='meteor'?'Sumidouro':s.name):null,s.sign?6:4);
+    m.path([[CITY_FERRY.startX*U,CITY_FERRY.z*U],[CITY_FERRY.endX*U,CITY_FERRY.z*U]],'#af8859',Math.max(1.5,CITY_FERRY.deckHalf*2*U*map.scale));
+    m.dot(CITY_FERRY.x*U,CITY_FERRY.z*U,'#2b7081',4.2,expanded?'Cais · Mar das Três Marés':null,9);
     m.dot(NORTH_VOLCANO_PASS.x*U,NORTH_VOLCANO_PASS.z*U,'#aa6342',4.3,expanded?'Serra de Brasa':null,9);
     m.dot(CITY_DAO.x*U,CITY_DAO.z*U,'#8c6748',4.2,expanded?'Pico Sem Nome':null,8);
     m.dot(CITY_STORY_WELL.x*U,CITY_STORY_WELL.z*U,'#957149',2.2,expanded?'Fonte':null,3);

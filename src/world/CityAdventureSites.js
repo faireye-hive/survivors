@@ -1,3 +1,5 @@
+import {cityFerryReserve,cityFerryLandmarkReserve,cityFerryBlocked} from './CityFerry.js';
+import {westRoadReserve,westRoadLandmarkReserve,westRoadBlocked} from './CityWestRoads.js';
 import {CITY_METEOR,cityMeteorReserve} from './CityMeteor.js';
 import {northVolcanoReserve,northPassBlocked} from './NorthVolcanoRoad.js';
 import {cityDaoReserve} from "./CityDaoSite.js";
@@ -27,7 +29,7 @@ function local(p,x,z){const dx=x-p.mx,dz=z-p.mz,c=Math.cos(p.yaw),n=Math.sin(p.y
 // Reserve only the visible model body. Its front is walkable and leads to a
 // real room transition rather than allowing players through a dark backdrop.
 export function cityAdventureBlocked(x,z,r=.28){
- return northPassBlocked(x,z,r)||CITY_ADVENTURE_SITES.some(p=>{
+ return cityFerryBlocked(x,z,r)||westRoadBlocked(x,z,r)||northPassBlocked(x,z,r)||CITY_ADVENTURE_SITES.some(p=>{
   const {l,d}=local(p,x,z);
   const f=FOOTPRINTS[p.kind];if(f)return Math.abs(l)<f[0]+r&&d>-f[1]-r&&d<f[2]+r;
   if(p.kind==='dragon-aerie')return Math.abs(l)<7.4+r&&d>-11.4-r&&d<3.55+r;
@@ -37,11 +39,11 @@ export function cityAdventureBlocked(x,z,r=.28){
  });
 }
 export function cityAdventureLandmarkReserve(x,z,pad=0){
- return northVolcanoReserve(x,z,pad)||cityMeteorReserve(x,z,pad)||cityDaoReserve(x,z,pad)|| CITY_ADVENTURE_SITES.some(p=>{if(p.kind==='fissure')return false;const {l,d}=local(p,x,z);const a=FOOTPRINTS[p.kind]??(p.kind==='dragon-aerie'?[7.45,11.45,3.6]:p.kind==='fissure'?[2.6,2.6,1.7]:p.kind==='tunnel'?[2.7,2.4,1.3]:[3.5,3.2,1.3]);return Math.abs(l)<a[0]+pad&&d>-a[1]-pad&&d<a[2]+pad;});
+ return cityFerryLandmarkReserve(x,z,pad)||westRoadLandmarkReserve(x,z,pad)||northVolcanoReserve(x,z,pad)||cityMeteorReserve(x,z,pad)||cityDaoReserve(x,z,pad)|| CITY_ADVENTURE_SITES.some(p=>{if(p.kind==='fissure')return false;const {l,d}=local(p,x,z);const a=FOOTPRINTS[p.kind]??(p.kind==='dragon-aerie'?[7.45,11.45,3.6]:p.kind==='fissure'?[2.6,2.6,1.7]:p.kind==='tunnel'?[2.7,2.4,1.3]:[3.5,3.2,1.3]);return Math.abs(l)<a[0]+pad&&d>-a[1]-pad&&d<a[2]+pad;});
 }
 
 export function cityAdventureReserve(x,z,pad=0){
- return cityAdventureLandmarkReserve(x,z,pad)||expeditionPathReserve(x,z,pad);
+ return cityFerryReserve(x,z,pad)||westRoadReserve(x,z,pad)||cityAdventureLandmarkReserve(x,z,pad)||expeditionPathReserve(x,z,pad);
 }
 function expeditionPathReserve(x,z,pad){
  return CITY_ADVENTURE_SITES.some(s=>{

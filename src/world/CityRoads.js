@@ -1,3 +1,7 @@
+import {CITY_FERRY_ROAD} from './CityFerry.js';
+import {WEST_ROADS} from './CityWestRoads.js';
+import {CITY_SOUTH_ROADS} from './CitySouthRoads.js';
+import {EAST_ROADS} from './CityEastRoads.js';
 import {NORTH_VOLCANO_ROAD} from './NorthVolcanoRoad.js';
 import {CITY_DAO_ROAD} from './CityDaoSite.js';
 import {CITY_ADVENTURE_SITES} from './CityAdventureSites.js';
@@ -23,7 +27,11 @@ export const CITY_ROADS=Object.freeze([
  road('campos-leste','Caminho dos Talhões do Nascente',3.1,'branch',[[0,61],[7,61],[13,61],[19,61],[25,61],[32,61],[34.5,65],[34.5,76],[32,79]]),
  CITY_DAO_ROAD,
  NORTH_VOLCANO_ROAD,
- ...CITY_ADVENTURE_SITES.map(s=>road(s.road,s.name,s.width,'branch',s.approach))
+ ...CITY_ADVENTURE_SITES.map(s=>road(s.road,s.name,s.width,'branch',s.approach)),
+ ...WEST_ROADS,
+ ...EAST_ROADS,
+ ...CITY_SOUTH_ROADS,
+ CITY_FERRY_ROAD
 ]);
 // Rounded, resampled line for consistent mesh footprint. Catmull-like
 // quadratic smoothing only at authored corners; no interpolation beyond endpoints.
